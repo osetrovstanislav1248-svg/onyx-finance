@@ -148,6 +148,28 @@ nav{padding-bottom:max(6px,env(safe-area-inset-bottom))}
 @supports(padding:max(0px)){
  body{padding-left:max(11px,env(safe-area-inset-left));padding-right:max(11px,env(safe-area-inset-right))}
 }
+
+/* REFINED ONYX HIERARCHY + RUBY NEGATIVE STATES */
+:root{--ruby:#C46A72;--ruby-deep:#8F3F4A;--ruby-soft:rgba(196,106,114,.13)}
+.red{color:var(--ruby)!important}
+button.danger{background:linear-gradient(135deg,rgba(143,63,74,.22),rgba(45,20,25,.88));color:#D99AA0;border-color:rgba(196,106,114,.28)}
+.home-monthly{margin:13px 0 11px;gap:10px}
+.home-monthly .stat{padding:13px 15px;background:linear-gradient(145deg,rgba(19,29,22,.88),rgba(12,18,14,.9));border-color:rgba(121,164,133,.12)}
+.home-monthly .stat small{font-size:9px;letter-spacing:.9px}
+.home-monthly .stat strong{font-size:clamp(15px,4vw,19px)}
+.home-crypto{margin-top:11px;padding:15px 17px;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;row-gap:3px;background:linear-gradient(120deg,rgba(16,37,26,.76),rgba(12,22,16,.78));border-color:rgba(0,200,120,.17);box-shadow:none}
+.home-crypto .crypto-summary-top{display:contents}
+.home-crypto .crypto-summary-top strong{font-size:13px;color:#c8d8ce;font-weight:560}
+.home-crypto .pill{grid-column:2;grid-row:1}
+.home-crypto .crypto-value{font-size:21px;margin:2px 0 0;grid-column:1;grid-row:2}
+.home-crypto .hint{grid-column:2;grid-row:2;text-align:right;font-size:10px;max-width:140px}
+.goal-panel{background:linear-gradient(145deg,rgba(19,29,22,.96),rgba(12,18,14,.98));border:1px solid rgba(121,164,133,.16);border-radius:22px;padding:22px;margin:15px 0}
+.goal-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.goal-heading h3{margin:5px 0 10px}
+nav button:before{font-size:21px;line-height:23px;font-weight:500}
+nav button{font-size:10px;gap:5px;padding:8px 3px 8px}
+@media(max-width:600px){nav button:before{font-size:21px;line-height:23px}nav button{font-size:9px;padding:7px 1px 7px;gap:4px}.home-monthly .stat{padding:11px 10px}.home-monthly .stat small{font-size:8px;letter-spacing:.5px}.home-crypto{padding:13px 14px}.home-crypto .crypto-value{font-size:19px}.goal-panel{padding:17px;border-radius:19px}}
+@media(max-width:380px){nav button:before{font-size:20px;line-height:22px}nav button{font-size:8px}}
 </style>
 </head>
 <body>
@@ -163,12 +185,9 @@ nav{padding-bottom:max(6px,env(safe-area-inset-bottom))}
 <main>
 <div id="home">
 <section class="hero"><small>ЗАГАЛЬНИЙ БАЛАНС · USD</small><div class="big" id="balance">0 ₴</div><div id="totals"></div></section>
-<div class="crypto-summary" onclick="tab('assets')" role="button" tabindex="0"><div class="crypto-summary-top"><strong>◆ Криптопортфель</strong><span class="pill">Переглянути →</span></div><div class="crypto-value" id="homeCryptoValue">—</div><div class="hint" id="homeCryptoMeta">Портфель цифрових активів</div></div>
-<div class="grid"><div class="stat"><small>ДОХОДИ ЗА МІСЯЦЬ</small><strong class="green" id="monthIncome">0 ₴</strong></div><div class="stat"><small>ВИТРАТИ ЗА МІСЯЦЬ</small><strong class="red" id="monthExpense">0 ₴</strong></div></div>
-<section><h3>Мої рахунки</h3><div id="homeAccounts"></div><button class="secondary" onclick="tab('accounts')">Усі рахунки →</button></section>
-<section><h3>Ціль накопичення</h3><label>Назва</label><input id="goalname" placeholder="Наприклад, весілля"><label>Цільова сума, ₴</label><input id="goalamount" type="number" min="0" placeholder="100000"><label>Вже відкладено, ₴</label><input id="goalsaved" type="number" min="0" placeholder="0"><button onclick="saveGoal()">Зберегти ціль</button><p id="goalview" class="hint"></p></section>
-<section><h3>Витрати за категоріями цього місяця</h3><div id="monthCategories"></div></section>
-<section><h3>Останні операції</h3><div id="history"></div></section>
+<div class="grid home-monthly"><div class="stat"><small>ДОХОДИ · ЦЬОГО МІСЯЦЯ</small><strong class="green" id="monthIncome">0 ₴</strong></div><div class="stat"><small>ВИТРАТИ · ЦЬОГО МІСЯЦЯ</small><strong class="red" id="monthExpense">0 ₴</strong></div></div>
+<div class="crypto-summary home-crypto" onclick="tab('assets')" role="button" tabindex="0"><div class="crypto-summary-top"><strong>Криптопортфель</strong><span class="pill">Активи ↗</span></div><div class="crypto-value" id="homeCryptoValue">—</div><div class="hint" id="homeCryptoMeta">Портфель цифрових активів</div></div>
+<div id="homeAccounts" class="hidden"></div><div id="monthCategories" class="hidden"></div><div id="history" class="hidden"></div>
 </div>
 <div id="add" class="hidden">
 <section><h3>Нова операція</h3><form id="operationForm" onsubmit="event.preventDefault();submitOperation()">
@@ -187,6 +206,7 @@ nav{padding-bottom:max(6px,env(safe-area-inset-bottom))}
 <div class="grid"><div><label>Від дати</label><input id="historyFrom" type="date" onchange="renderHistory()"></div><div><label>До дати</label><input id="historyTo" type="date" onchange="renderHistory()"></div></div>
 <div id="historyCount" class="hint"></div><div id="allHistory"></div></section></div>
 <div id="accounts" class="hidden">
+<section class="goal-panel"><div class="goal-heading"><div><div class="eyebrow">ПЛАНУВАННЯ</div><h3>Ціль накопичення</h3></div><span class="pill">Моя ціль</span></div><label>Назва</label><input id="goalname" placeholder="Наприклад, весілля"><div class="grid"><div><label>Цільова сума, ₴</label><input id="goalamount" type="number" min="0" placeholder="100000"></div><div><label>Вже відкладено, ₴</label><input id="goalsaved" type="number" min="0" placeholder="0"></div></div><button onclick="saveGoal()">Зберегти ціль</button><p id="goalview" class="hint"></p></section>
 <section><h3>Мої рахунки</h3><div class="big" id="accountsTotal">0 ₴</div><div id="accountList"></div></section>
 <section><h3>Додати рахунок</h3><form id="accountForm" onsubmit="event.preventDefault();createAccount()">
 <label>Назва рахунку</label><input id="newAccountName" placeholder="Наприклад, Monobank" required>
@@ -309,7 +329,7 @@ function render(){
  const accountMarkup=a=>'<div class="account-card"><div class="account-top"><div><strong>'+esc(a.name)+'</strong><div class="hint">'+esc(a.type)+'</div></div><span class="pill">'+esc(a.currency||'UAH')+'</span></div><div class="account-balance">'+money(accountBalance(a.id),a.currency||'UAH')+'</div></div>';
  $('homeAccounts').innerHTML=accounts.slice(0,3).map(accountMarkup).join('')||'<div class="empty">Додай перший рахунок.</div>';
  $('accountsTotal').textContent=currencyTotals(accounts.map(a=>({currency:a.currency||'UAH',amount:accountBalance(a.id)})));$('accountList').innerHTML=accounts.map(a=>'<div class="account-card"><div class="account-top"><div><strong>'+esc(a.name)+'</strong><div class="hint">'+esc(a.type)+' · Початково: '+money(a.opening,a.currency||'UAH')+'</div></div><button class="danger" onclick="deleteAccount(\''+esc(a.id)+'\')">Видалити</button></div><div class="account-balance">'+money(accountBalance(a.id),a.currency||'UAH')+'</div></div>').join('');
- $('goalname').value=goal.name||'';$('goalamount').value=goal.amount||'';$('goalsaved').value=goal.saved||'';$('goalview').textContent=goal.amount?'Прогрес: '+Math.min(100,Math.round(goal.saved/goal.amount*100))+'% · Залишилось '+money(Math.max(0,goal.amount-goal.saved)):'';
+ if($('goalname')){$('goalname').value=goal.name||'';$('goalamount').value=goal.amount||'';$('goalsaved').value=goal.saved||'';$('goalview').textContent=goal.amount?'Прогрес: '+Math.min(100,Math.round(goal.saved/goal.amount*100))+'% · Залишилось '+money(Math.max(0,goal.amount-goal.saved)):'';}
  const cats={};monthly.filter(x=>(x.kind||x.k)==='expense').forEach(x=>{const currency=x.currency||(accounts.find(a=>a.id===x.accountId)?.currency)||'UAH',key=x.c+'|'+currency;cats[key]=(cats[key]||0)+Number(x.n)});$('monthCategories').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([key,n])=>{const p=key.split('|');return '<div class="line"><span>'+esc(p[0])+'</span><span class="red">'+money(n,p[1])+'</span></div>'}).join('')||'<div class="empty">Витрат цього місяця ще немає.</div>';
  $('history').innerHTML=ops.slice(0,12).map(x=>{if(x.type==='transfer'){const f=accounts.find(a=>a.id===x.from),t=accounts.find(a=>a.id===x.to);return '<div class="line"><div class="detail">↔ '+esc(f?.name||'Рахунок')+' → '+esc(t?.name||'Рахунок')+'<br><small>'+new Date(x.date).toLocaleDateString('uk-UA')+' · Переказ</small></div><strong>'+money(x.sourceAmount??x.amount,x.sourceCurrency||x.currency||'UAH')+(x.destinationCurrency&&x.destinationCurrency!==(x.sourceCurrency||x.currency)?' → '+money(x.destinationAmount??x.amount,x.destinationCurrency):'')+'</strong></div>'}const a=accounts.find(a=>a.id===x.accountId);return '<div class="line"><div class="detail">'+esc(x.c)+'<br><small>'+new Date(x.date).toLocaleDateString('uk-UA')+' · '+esc(a?.name||'Рахунок')+'</small></div><span class="'+((x.kind||x.k)==='income'?'green':'red')+'">'+((x.kind||x.k)==='income'?'+':'−')+money(x.n,x.currency||(accounts.find(a=>a.id===x.accountId)?.currency)||'UAH')+' <button class="secondary" onclick="removeOp(\''+esc(x.id)+'\')">×</button></span></div>'}).join('')||'<div class="empty">Поки немає операцій.</div>';
  renderCrypto();
