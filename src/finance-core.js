@@ -267,6 +267,7 @@
     fromMinorUnits,
     normalizeCurrency,
     migrate,
+    validateBackup,
     createTransfer,
     convertMinorUnits,
     buildRatesToUSD,
