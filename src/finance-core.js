@@ -116,6 +116,42 @@
     };
   }
 
+  function createTransfer(input) {
+    const data = input && typeof input === 'object' ? input : {};
+    const sourceAmount = Number(data.sourceAmount);
+    const destinationAmount = Number(data.destinationAmount);
+    const sourceCurrency = normalizeCurrency(data.sourceCurrency);
+    const destinationCurrency = normalizeCurrency(data.destinationCurrency);
+    if (!Number.isFinite(sourceAmount) || sourceAmount <= 0 ||
+        !Number.isFinite(destinationAmount) || destinationAmount <= 0) {
+      throw new TypeError('Transfer amounts must be positive finite numbers');
+    }
+    if (sourceCurrency === destinationCurrency && sourceAmount !== destinationAmount) {
+      throw new TypeError('Same-currency transfers must preserve the amount');
+    }
+    return {
+      id: data.id || null,
+      type: 'transfer',
+      from: String(data.from || ''),
+      to: String(data.to || ''),
+      amount: sourceAmount,
+      n: sourceAmount,
+      sourceAmount,
+      destinationAmount,
+      currency: sourceCurrency,
+      sourceCurrency,
+      destinationCurrency,
+      exchangeRate: destinationAmount / sourceAmount,
+      sourceAmountMinor: toMinorUnits(sourceAmount),
+      destinationAmountMinor: toMinorUnits(destinationAmount),
+      note: String(data.note || ''),
+      date: data.date || new Date().toISOString(),
+      rateToUSD: null,
+      rateTimestamp: null,
+      rateSource: 'manual-exchange-confirmation'
+    };
+  }
+
   function convertMinorUnits(amountMinor, rate) {
     const amount = Number(amountMinor);
     const fx = Number(rate);
@@ -133,6 +169,7 @@
     fromMinorUnits,
     normalizeCurrency,
     migrate,
+    createTransfer,
     convertMinorUnits
   });
 
