@@ -85,3 +85,13 @@ The product scope includes every module above. Implementation is delivered in te
 - The browser stores the working dataset locally; users can export a versioned ONYX JSON backup and restore either the wrapped current format or compatible legacy raw JSON.
 - Restore validates the file and migrates it before touching live data, previews record counts, requires explicit confirmation, and attempts to download a pre-restore snapshot. The import is processed in the browser and is not uploaded to a server.
 - JSON is the full-fidelity backup format. Spreadsheet/PDF reporting remains a separate reporting feature.
+
+ 
+## Crypto portfolio ledger (schema v3)
+
+- Crypto holdings are derived from a separate `cryptoTransactions` ledger, not generic assets or bank balances.
+- Each buy/sell stores coin symbol and CoinPaprika ID, quantity, USD unit price, USD fee, trade date and optional note. No exchange credentials, private keys or seed phrases are collected.
+- Cost basis uses weighted-average cost. Buy fees increase cost basis; sell fees reduce net proceeds. Sells exceeding available quantity are rejected. Realized P/L is recorded at sale; unrealized P/L is current value less remaining cost basis.
+- Market quotes are cached locally with provider timestamps. Refresh is throttled to 15 minutes unless manually requested; cached quotes remain visible offline with their timestamp.
+- CoinPaprika keyless access is for personal use and requires attribution. Public/commercial deployment requires an appropriate license before redistributing provider data.
+- Legacy backups migrate with empty crypto ledger/quotes; new backups include both. Restore remains local.
