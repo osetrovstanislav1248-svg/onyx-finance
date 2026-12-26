@@ -98,3 +98,24 @@ test('accepts legacy raw JSON backups and rejects malformed backup structures', 
   assert.throws(() => core.validateBackup({ accounts: [], ops: 'not-an-array', assets: [] }));
   assert.throws(() => core.validateBackup(null));
 });
+
+test('crypto ledger computes weighted average cost, fees and P&L', () => {
+ const trades=[
+  {type:'buy',symbol:'BTC',quantity:1,priceUSD:100,feeUSD:2,date:'2026-01-01'},
+  {type:'buy',symbol:'BTC',quantity:1,priceUSD:200,feeUSD:2,date:'2026-01-02'},
+  {type:'sell',symbol:'BTC',quantity:0.5,priceUSD:250,feeUSD:1,date:'2026-01-03'}
+ ];
+ const p=core.calculateCryptoPortfolio(trades,{BTC:{priceUSD:300,updatedAt:'2026-01-04T00:00:00Z',source:'test'}});
+ assert.equal(p.holdings[0].quantity,1.5);assert.equal(p.holdings[0].costBasisUSD,228);
+ assert.equal(p.holdings[0].averagePriceUSD,152);assert.equal(p.realizedPnlUSD,48);
+ assert.equal(p.holdings[0].currentValueUSD,450);assert.equal(p.holdings[0].unrealizedPnlUSD,222);
+});
+test('crypto ledger rejects overselling and malformed trades',()=>{
+ assert.throws(()=>core.calculateCryptoPortfolio([{type:'sell',symbol:'ETH',quantity:1,priceUSD:100}],{}),/available balance/);
+ assert.throws(()=>core.calculateCryptoPortfolio([{type:'buy',symbol:'ETH',quantity:-1,priceUSD:100}],{}));
+});
+test('migration initializes crypto fields and preserves existing crypto data',()=>{
+ const old=core.migrate({accounts:[],ops:[],assets:[]});assert.deepEqual(old.cryptoTransactions,[]);assert.deepEqual(old.cryptoQuotes,{});
+ const current=core.migrate({accounts:[],ops:[],assets:[],cryptoTransactions:[{id:'x'}],cryptoQuotes:{BTC:{priceUSD:1}}});
+ assert.equal(current.cryptoTransactions.length,1);assert.equal(current.cryptoQuotes.BTC.priceUSD,1);
+});
