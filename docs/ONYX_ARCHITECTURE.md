@@ -95,3 +95,13 @@ The product scope includes every module above. Implementation is delivered in te
 - Portfolio quotes are sourced from Binance public market-data endpoints, batched by held trading pairs, and cached locally. Refresh is throttled to 15 minutes unless manually requested; cached quotes remain visible offline with their timestamp. CoinMarketCap Keyless API supplies global market capitalization, 24-hour volume, BTC dominance and Fear & Greed, refreshed at most every six hours and cached separately.
 - Binance public market-data endpoints do not require exchange credentials; use market-data-only routes and never request trading permissions. CoinMarketCap Keyless routes are a shared public access pool with no numeric quota published on the Keyless page; the app therefore makes only two optional calls per six hours and treats the data as supplemental. If later using an authenticated CoinMarketCap Basic key, it provides 15,000 monthly credits and 50 requests/minute, but the key must stay on a protected server and never in the public client code.
 - Legacy backups migrate with empty crypto ledger/quotes; new backups include both. Restore remains local.
+
+
+## Crypto import and reporting
+
+- Provide a review-first import flow for exchange trade-history CSV files. Never write parsed rows directly into the portfolio before explicit confirmation.
+- Detect common date, side, market/symbol, quantity, price and fee columns; normalize supported quote currencies (USD, USDT, USDC, BUSD) as approximate USD values and clearly disclose the approximation.
+- Reject or flag unsupported symbols, unknown trade sides, malformed dates, unsupported quote/fee currencies and incomplete rows; never guess missing values.
+- Detect likely duplicates using trade type, symbol, quantity, price and timestamp before import. Validate the resulting complete ledger with the portfolio calculator so oversells and inconsistent history are rejected.
+- Export the crypto ledger as CSV and generate a printable portfolio report containing current holdings, cost basis, realized/unrealized P&L, fees and trade history; users can save the print view as PDF from the browser.
+- Image screenshots and exchange PDF statements require a separate OCR/document-extraction layer. Do not claim they are parsed until that layer is implemented and tested. Any future OCR must show a field-level review screen, confidence/uncertain fields, and explicit user confirmation before ledger changes. Keep source files local unless the user explicitly opts into a disclosed cloud-processing service.
