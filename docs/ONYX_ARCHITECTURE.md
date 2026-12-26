@@ -79,3 +79,9 @@ The product scope includes every module above. Implementation is delivered in te
 - Keep the original image optional and user-controlled; explain retention and allow deletion. Do not send receipt images to a third-party OCR/AI provider without clear disclosure and user action/consent.
 - OCR and categorization may use on-device capabilities where practical; cloud AI can be an optional enhancement. The ledger must remain usable when recognition is unavailable or offline.
 - Learn from corrections only within the user's own account unless a future, explicitly disclosed shared model is introduced.
+
+
+## Backup and restore
+- The browser stores the working dataset locally; users can export a versioned ONYX JSON backup and restore either the wrapped current format or compatible legacy raw JSON.
+- Restore validates the file and migrates it before touching live data, previews record counts, requires explicit confirmation, and attempts to download a pre-restore snapshot. The import is processed in the browser and is not uploaded to a server.
+- JSON is the full-fidelity backup format. Spreadsheet/PDF reporting remains a separate reporting feature.
