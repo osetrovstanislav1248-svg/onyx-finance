@@ -79,3 +79,22 @@ test('builds consistent cross-currency rates from official NBU UAH quotes', () =
   assert.equal(result.rateDate, '26.12.2026');
   assert.throws(() => core.buildRatesToUSD([{ cc: 'EUR', rate: 48 }]));
 });
+
+
+test('validates wrapped ONYX backups and migrates their data', () => {
+  const backup = {
+    app: 'ONYX Finance', backupVersion: 1, createdAt: '2026-12-26T12:00:00.000Z',
+    data: { accounts: [{ id: 'cash', name: 'Cash', opening: 100 }], ops: [], assets: [], goal: {} }
+  };
+  const restored = core.validateBackup(backup);
+  assert.equal(restored.schemaVersion, 2);
+  assert.equal(restored.accounts[0].opening, 100);
+  assert.equal(restored.accounts[0].currency, 'UAH');
+});
+
+test('accepts legacy raw JSON backups and rejects malformed backup structures', () => {
+  const restored = core.validateBackup({ accounts: [], ops: [], assets: [], goal: {} });
+  assert.deepEqual(restored.ops, []);
+  assert.throws(() => core.validateBackup({ accounts: [], ops: 'not-an-array', assets: [] }));
+  assert.throws(() => core.validateBackup(null));
+});
