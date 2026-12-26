@@ -1,8 +1,8 @@
 # ONYX Finance — Product & Data Architecture
 
 **Product direction:** unified personal-finance system + professional investment terminal.  
-**Base reporting currency:** USD.  
-**Display:** native account/asset currency and USD equivalent together; UAH equivalent when useful.  
+**Internal reporting anchor:** USD for consistent cross-currency calculations.  
+**User display preference:** each user chooses one or more preferred display currencies (for example UAH + USD, or PLN + EUR); the selection is editable at any time and does not change stored transaction/account currencies. Native account/asset currency remains visible where relevant.  
 **UX:** Ukrainian first, mobile-first, premium Black Onyx / Royal Emerald visual identity.
 
 ## Product modules
@@ -21,6 +21,9 @@
 
 ## Currency architecture
 
+- Users can select one or several preferred display currencies from the supported currency list and change the selection at any time.
+- Every summary converts into the selected display currencies using timestamped FX rates; missing rates are clearly flagged instead of guessed.
+- Changing display preferences never changes account currencies, original transaction amounts, or historical ledger records.
 - Store every monetary value in its **original currency**; never overwrite it with a converted amount.
 - Each account and asset has an ISO 4217 currency code (for example USD, UAH, EUR).
 - USD is the reporting/base currency. Convert for summaries using a rate snapshot with a timestamp and source.
