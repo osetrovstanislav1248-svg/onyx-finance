@@ -188,6 +188,19 @@ nav button{font-size:10px;gap:5px;padding:8px 3px 8px}
 .assets-overview-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.asset-category{display:flex;align-items:center;gap:10px;text-align:left;padding:14px 11px;min-height:76px;border:1px solid rgba(132,170,147,.13);border-radius:13px;background:rgba(10,19,14,.78);color:var(--text);box-shadow:none}.asset-category:hover{border-color:rgba(0,200,120,.4);background:rgba(0,77,45,.2)}.asset-category-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:rgba(0,200,120,.1);color:#00c878;font-size:19px}.asset-category-copy{display:flex;flex-direction:column;gap:4px;min-width:0}.asset-category-copy strong{font-size:12px;line-height:1.25}.asset-category-copy small{font-size:10px;color:#91a99a;line-height:1.3}.asset-category-arrow{margin-left:auto;color:#00c878;font-size:17px}.assets-footnote{font-size:10px;color:#789281;line-height:1.5;margin:14px 1px 0}
 .asset-panel{margin:10px 0;border:1px solid rgba(132,170,147,.15);border-radius:14px;background:rgba(12,17,14,.92);overflow:hidden}.asset-panel>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;cursor:pointer;padding:16px}.asset-panel>summary::-webkit-details-marker{display:none}.asset-panel>summary span:first-child{display:flex;flex-direction:column;gap:4px}.asset-panel>summary strong{font-size:13px}.asset-panel>summary small{font-size:10px;color:#91a99a}.panel-chevron{color:#00c878;transition:transform .2s}.asset-panel[open] .panel-chevron{transform:rotate(180deg)}.asset-panel-content{padding:0 13px 14px;border-top:1px solid rgba(132,170,147,.1)}.asset-panel-content>section{margin:12px 0;padding:14px;background:rgba(7,12,9,.56);border-color:rgba(132,170,147,.1)}.asset-panel-content>section h3{font-size:14px}.asset-panel-content>p.hint{padding:0 4px}
 @media(max-width:380px){.assets-overview-grid{grid-template-columns:1fr}.asset-category{min-height:66px}}
+
+/* ONYX Open Banking — read-only connection centre */
+.bank-connect-hero{background:radial-gradient(ellipse at 92% 0%,rgba(0,200,120,.12),transparent 45%),linear-gradient(145deg,rgba(16,37,26,.9),rgba(10,16,12,.96));border:1px solid rgba(0,200,120,.22);border-radius:17px;padding:18px;margin-bottom:13px}
+.bank-connect-status{display:flex;align-items:center;gap:9px;margin:13px 0 8px;font-size:16px;color:#e6f7ec}
+.bank-status-dot{width:9px;height:9px;border-radius:50%;background:#91a99a;box-shadow:0 0 0 4px rgba(145,169,154,.1)}
+.bank-security-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.bank-security-item{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid rgba(121,164,133,.14);border-radius:12px;background:rgba(5,13,8,.35)}
+.bank-security-item strong{font-size:12px;color:#c8ecd5}.bank-security-item small,.bank-provider-row small,.bank-steps small{font-size:11px;line-height:1.45;color:#81998a}
+.bank-provider-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid rgba(121,164,133,.13)}
+.bank-provider-row:last-child{border-bottom:0}.bank-provider-row>div{display:flex;flex-direction:column;gap:4px;min-width:0}.bank-provider-row strong{font-size:13px}
+.bank-steps{padding-left:22px;margin:0}.bank-steps li{padding:8px 0 8px 3px}.bank-steps li strong{display:block;font-size:13px;margin-bottom:3px}
+@media(max-width:380px){.bank-security-grid{grid-template-columns:1fr}.bank-connect-hero{padding:14px}.bank-provider-row{align-items:flex-start;flex-direction:column}}
+
 </style>
 </head>
 <body>
@@ -246,12 +259,41 @@ nav button{font-size:10px;gap:5px;padding:8px 3px 8px}
  <div class="assets-overview-head"><div><div class="eyebrow">PRIVATE WEALTH</div><h2>Мій капітал</h2><p class="hint">Усі активи в одному місці — без зайвих деталей на головному екрані.</p></div><span class="assets-mark">ONYX</span></div>
  <div class="assets-overview-grid">
   <button type="button" class="asset-category" onclick="tab('accounts')"><span class="asset-category-icon">◈</span><span class="asset-category-copy"><strong>Гроші та рахунки</strong><small id="assetsAccountsValue">Відкрий рахунки</small></span><span class="asset-category-arrow">↗</span></button>
+  <button type="button" class="asset-category" onclick="openAssetPanel('banks')"><span class="asset-category-icon">▤</span><span class="asset-category-copy"><strong>Підключені банки</strong><small id="assetsBanksValue">Налаштувати Open Banking</small></span><span class="asset-category-arrow">⌄</span></button>
   <button type="button" class="asset-category" onclick="openAssetPanel('crypto')"><span class="asset-category-icon">₿</span><span class="asset-category-copy"><strong>Криптопортфель</strong><small id="assetsCryptoValue">Завантаження…</small></span><span class="asset-category-arrow">⌄</span></button>
   <button type="button" class="asset-category" onclick="openAssetPanel('manual')"><span class="asset-category-icon">◇</span><span class="asset-category-copy"><strong>Майно та інвестиції</strong><small id="assetsManualValue">Оцінка активів</small></span><span class="asset-category-arrow">⌄</span></button>
   <button type="button" class="asset-category" onclick="openAssetPanel('settings')"><span class="asset-category-icon">⚙</span><span class="asset-category-copy"><strong>Налаштування та дані</strong><small>Курси, валюти, резервні копії</small></span><span class="asset-category-arrow">⌄</span></button>
  </div>
  <p class="assets-footnote">Показуємо окремі категорії, а не сумуємо різні валюти без надійного курсу. Дані залишаються на цьому пристрої.</p>
 </section>
+<details class="asset-panel" id="assetPanelBanks"><summary><span><strong>Підключені банки</strong><small>Автоматичний імпорт витрат і надходжень</small></span><span class="panel-chevron">⌄</span></summary><div class="asset-panel-content">
+<section class="bank-connect-hero">
+ <div class="eyebrow">ONYX OPEN BANKING · AIS</div>
+ <div class="bank-connect-status"><span class="bank-status-dot"></span><strong>Банки ще не підключені</strong></div>
+ <p class="hint">Це безпечний режим лише для читання. Після підключення через офіційний банківський дозвіл ONYX зможе отримувати дозволені залишки та операції — але не зможе переказувати чи витрачати гроші.</p>
+ <div class="bank-security-grid">
+  <div class="bank-security-item"><strong>01 · Витрати</strong><small>Автоматичний імпорт і категоризація</small></div>
+  <div class="bank-security-item"><strong>02 · Надходження</strong><small>Зарплата та інші зарахування</small></div>
+  <div class="bank-security-item"><strong>03 · Приватність</strong><small>Без банківських паролів і PIN-кодів в ONYX</small></div>
+  <div class="bank-security-item"><strong>04 · Контроль</strong><small>Дозвіл можна відкликати в банку</small></div>
+ </div>
+</section>
+<section>
+ <h3>Банки для першого етапу</h3>
+ <div class="bank-provider-row"><div><strong>Raiffeisen Bank</strong><small>Перший кандидат для технічної перевірки</small></div><span class="pill">Не підключено</span></div>
+ <div class="bank-provider-row"><div><strong>monobank</strong><small>Наступний кандидат після перевірки умов API</small></div><span class="pill">Не підключено</span></div>
+ <div class="bank-provider-row"><div><strong>Інші банки</strong><small>Додаватимемо через сумісного AIS-провайдера</small></div><span class="pill">Пізніше</span></div>
+</section>
+<section>
+ <h3>Як це працюватиме</h3>
+ <ol class="bank-steps">
+  <li><strong>Ти обираєш банк.</strong><small>ONYX перенаправляє на офіційний захищений процес банку або провайдера.</small></li>
+  <li><strong>Ти підтверджуєш доступ.</strong><small>Банк показує, які рахунки й дані дозволено читати та на який строк.</small></li>
+  <li><strong>ONYX синхронізує операції.</strong><small>Витрати будуть у фокусі, надходження — в окремому перегляді, власні перекази не рахуватимуться доходами чи витратами.</small></li>
+ </ol>
+ <p class="hint">Реальне підключення поки не активне: спочатку потрібні авторизований AIS-провайдер або відповідна реєстрація, захищений сервер і тестовий доступ банку. Ми не показуємо фальшивий статус «Підключено» і не просимо вводити банківські дані сюди.</p>
+</section>
+</div></details>
 <details class="asset-panel" id="assetPanelCrypto"><summary><span><strong>Криптопортфель</strong><small>Баланс, результат, ринок та угоди</small></span><span class="panel-chevron">⌄</span></summary><div class="asset-panel-content"><section><div class="crypto-summary-top"><div><h3>Криптопортфель</h3><small>Окремий облік монет і результату інвестицій.</small></div><button type="button" class="secondary" id="refreshCryptoButton" onclick="refreshCryptoQuotes(true)">Оновити ціни</button></div>
 <div class="grid" style="margin:14px 0"><div class="stat"><small>ПОТОЧНА ВАРТІСТЬ</small><strong id="cryptoTotalValue">—</strong></div><div class="stat"><small>НЕЗАКРИТИЙ РЕЗУЛЬТАТ</small><strong id="cryptoUnrealized">—</strong></div><div class="stat"><small>ВКЛАДЕНО ЗАРАЗ</small><strong id="cryptoCostBasis">0 USD</strong></div><div class="stat"><small>РЕАЛІЗОВАНИЙ P/L</small><strong id="cryptoRealized">0 USD</strong></div></div>
 <div id="cryptoQuoteStatus" class="hint">Ціни ще не завантажувалися.</div><div id="cryptoHoldings"></div></section>
