@@ -60,3 +60,16 @@
 ## Delivery approach
 
 The product scope includes every module above. Implementation is delivered in tested, compatible increments: first the versioned multi-currency foundation and migration, then shared ledger/accounts, then analytics and planning, then investment valuation and automation, followed by sync/offline hardening. This sequencing is an engineering dependency order, not a reduction in product scope.
+
+
+## Receipt & document intelligence
+
+- Allow users to photograph or upload receipts and other purchase documents from the phone or laptop.
+- Extract merchant, receipt date/time, currency, subtotal, tax, discounts, total and individual line items (description, quantity, unit price, line total).
+- Categorize each line item independently (for example, beer → alcohol, juice/water → drinks, bread → groceries, cheese → dairy), using editable user rules and remembered corrections.
+- Present a review screen before posting. Never silently book uncertain OCR results; highlight low-confidence fields and allow correction, merge, split or exclusion of lines.
+- Save one purchase transaction with itemized lines and category allocations. The sum of line items, discounts, fees and total must reconcile; show a warning when it does not.
+- Support partial receipts, blurry photos, multiple pages/images and manual entry fallback.
+- Keep the original image optional and user-controlled; explain retention and allow deletion. Do not send receipt images to a third-party OCR/AI provider without clear disclosure and user action/consent.
+- OCR and categorization may use on-device capabilities where practical; cloud AI can be an optional enhancement. The ledger must remain usable when recognition is unavailable or offline.
+- Learn from corrections only within the user's own account unless a future, explicitly disclosed shared model is introduced.
