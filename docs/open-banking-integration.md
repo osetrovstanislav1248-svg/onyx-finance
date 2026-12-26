@@ -57,6 +57,16 @@ Official starting points:
 - categoryId (optional)
 - userReviewed (boolean)
 
+## Current implementation status (2026-12-27)
+
+- Added an ONYX Assets sub-panel named "Підключені банки".
+- The panel is an honest, non-connected UI scaffold: all bank statuses remain "Не підключено".
+- It explains the agreed read-only AIS scope, expense-first presentation, income import, own-account transfer handling, consent and revoke flow.
+- Raiffeisen is shown as the first feasibility candidate; monobank is a later candidate. These are not live integrations or confirmed production availability.
+- No bank credentials, tokens, account data or consent records are collected or stored by this UI.
+- The PWA cache was bumped to `onyx-finance-v15` so installed copies can receive the updated app shell.
+- Next technical gate: choose an authorised AIS provider/partner and obtain sandbox onboarding details. Only then can we implement the backend consent flow and real synchronisation.
+
 ## Delivery phases
 
 ### Phase 0 — feasibility (current)
