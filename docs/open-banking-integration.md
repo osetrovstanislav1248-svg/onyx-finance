@@ -8,6 +8,14 @@ Scope: AIS only (read account balances and transaction history). No payment init
 
 Let an ONYX user explicitly connect a bank account through the bank's own consent and authentication flow. ONYX may then import account metadata, balances and transactions that the user has authorised. Imported transactions must be reviewable, deduplicated and mapped to existing ONYX accounts without changing historical user-entered data.
 
+## Agreed import behaviour
+
+- Import both outgoing and incoming account transactions when the user grants AIS consent; the connection remains strictly read-only.
+- Make expenses the primary experience: highlight spending, categories, recurring payments and merchant descriptions.
+- Keep incoming payments visible in a separate income/cash-flow view so the user can understand the full financial picture; do not require manual entry when the authorised feed already supplies the transaction.
+- Provide a simple filter to show expenses only, income only or all operations. The default dashboard should not be overloaded with every transaction.
+- Read-only means ONYX cannot initiate transfers or payments. It does not eliminate privacy risk: transaction history is sensitive, so backend access, token storage, encryption and data minimisation remain mandatory.
+
 ## Important regulatory and delivery constraint
 
 A public GitHub Pages PWA is not, by itself, an authorised Open Banking third-party provider. In Ukraine, providing account-information services (AIS) requires the appropriate NBU authorisation/registration and a qualified Open Banking certificate, or ONYX must work through a suitable authorised AIS partner/provider. The bank's production API is not available merely by adding a frontend button.
