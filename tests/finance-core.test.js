@@ -64,3 +64,18 @@ test('rejects unequal amounts for same-currency transfers', () => {
     sourceCurrency: 'UAH', destinationCurrency: 'UAH'
   }));
 });
+
+test('builds consistent cross-currency rates from official NBU UAH quotes', () => {
+  const result = core.buildRatesToUSD([
+    { cc: 'USD', rate: 40, exchangedate: '26.12.2026' },
+    { cc: 'EUR', rate: 48, exchangedate: '26.12.2026' },
+    { cc: 'PLN', rate: 10, exchangedate: '26.12.2026' }
+  ]);
+  assert.equal(result.ratesToUSD.USD, 1);
+  assert.equal(result.ratesToUSD.UAH, 1 / 40);
+  assert.equal(result.ratesToUSD.EUR, 48 / 40);
+  assert.equal(result.ratesToUSD.PLN, 10 / 40);
+  assert.equal(result.ratesToUAH.EUR, 48);
+  assert.equal(result.rateDate, '26.12.2026');
+  assert.throws(() => core.buildRatesToUSD([{ cc: 'EUR', rate: 48 }]));
+});
