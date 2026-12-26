@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const SCHEMA_VERSION = 2;
+  const SCHEMA_VERSION = 3;
   const DEFAULT_CURRENCY = 'UAH';
   const BASE_CURRENCY = 'USD';
 
@@ -112,6 +112,8 @@
       accounts: migratedAccounts,
       ops: migratedOperations,
       assets: migratedAssets,
+      cryptoTransactions: Array.isArray(source.cryptoTransactions) ? source.cryptoTransactions.map((trade) => ({...trade})) : [],
+      cryptoQuotes: source.cryptoQuotes && typeof source.cryptoQuotes === 'object' && !Array.isArray(source.cryptoQuotes) ? {...source.cryptoQuotes} : {},
       goal: source.goal || {}
     };
   }
@@ -159,7 +161,7 @@
     const payload = raw.app === 'ONYX Finance' && raw.data && typeof raw.data === 'object'
       ? raw.data : raw;
     if (!Array.isArray(payload.accounts) || !Array.isArray(payload.ops) ||
-        !Array.isArray(payload.assets)) {
+        !Array.isArray(payload.assets) || (payload.cryptoTransactions != null && !Array.isArray(payload.cryptoTransactions))) {
       throw new TypeError('Backup is missing required accounts, ops, or assets arrays');
     }
     if (payload.settings != null && (typeof payload.settings !== 'object' || Array.isArray(payload.settings))) {
@@ -203,6 +205,60 @@
     return Math.round(amount * fx);
   }
 
+
+  function calculateCryptoPortfolio(transactions, quotes) {
+    if (!Array.isArray(transactions)) throw new TypeError('Crypto transactions must be an array');
+    const state = new Map();
+    let realizedPnl = 0;
+    const ordered = [...transactions].sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
+    for (const trade of ordered) {
+      const symbol = String(trade.symbol || '').trim().toUpperCase();
+      const quantity = Number(trade.quantity);
+      const price = Number(trade.priceUSD);
+      const fee = Number(trade.feeUSD || 0);
+      if (!/^[A-Z0-9]{2,15}$/.test(symbol) || !Number.isFinite(quantity) || quantity <= 0 ||
+          !Number.isFinite(price) || price <= 0 || !Number.isFinite(fee) || fee < 0 ||
+          !['buy', 'sell'].includes(trade.type)) {
+        throw new TypeError('Invalid crypto trade: check symbol, type, quantity, price and fee');
+      }
+      const holding = state.get(symbol) || {symbol, name: String(trade.name || symbol), quantity: 0, costBasisUSD: 0, averagePriceUSD: 0, realizedPnlUSD: 0};
+      if (trade.type === 'buy') {
+        holding.quantity += quantity;
+        holding.costBasisUSD += quantity * price + fee;
+      } else {
+        if (quantity > holding.quantity + 1e-10) throw new RangeError('Cannot sell more ' + symbol + ' than the available balance');
+        const average = holding.quantity > 0 ? holding.costBasisUSD / holding.quantity : 0;
+        const pnl = quantity * price - fee - quantity * average;
+        holding.realizedPnlUSD += pnl;
+        realizedPnl += pnl;
+        holding.costBasisUSD -= quantity * average;
+        holding.quantity -= quantity;
+        if (holding.quantity < 1e-10) { holding.quantity = 0; holding.costBasisUSD = 0; }
+      }
+      holding.averagePriceUSD = holding.quantity > 0 ? holding.costBasisUSD / holding.quantity : 0;
+      if (!holding.name || holding.name === symbol) holding.name = String(trade.name || symbol);
+      state.set(symbol, holding);
+    }
+    const holdings = [...state.values()].filter(x => x.quantity > 0).map(x => {
+      const quote = quotes && quotes[x.symbol];
+      const currentPriceUSD = quote && Number(quote.priceUSD) > 0 ? Number(quote.priceUSD) : null;
+      const currentValueUSD = currentPriceUSD == null ? null : x.quantity * currentPriceUSD;
+      const unrealizedPnlUSD = currentValueUSD == null ? null : currentValueUSD - x.costBasisUSD;
+      return {...x, currentPriceUSD, currentValueUSD, unrealizedPnlUSD,
+        unrealizedPnlPercent: unrealizedPnlUSD == null || x.costBasisUSD === 0 ? null : unrealizedPnlUSD / x.costBasisUSD * 100,
+        quoteUpdatedAt: quote && quote.updatedAt || null,
+        priceSource: quote && quote.source || null};
+    });
+    return {
+      holdings,
+      totalQuantity: holdings.length,
+      totalValueUSD: holdings.every(x => x.currentValueUSD != null) ? holdings.reduce((s,x)=>s+x.currentValueUSD,0) : null,
+      totalCostBasisUSD: holdings.reduce((s,x)=>s+x.costBasisUSD,0),
+      unrealizedPnlUSD: holdings.every(x => x.unrealizedPnlUSD != null) ? holdings.reduce((s,x)=>s+x.unrealizedPnlUSD,0) : null,
+      realizedPnlUSD: realizedPnl
+    };
+  }
+
   const api = Object.freeze({
     SCHEMA_VERSION,
     DEFAULT_CURRENCY,
@@ -213,7 +269,8 @@
     migrate,
     createTransfer,
     convertMinorUnits,
-    buildRatesToUSD
+    buildRatesToUSD,
+    calculateCryptoPortfolio
   });
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
