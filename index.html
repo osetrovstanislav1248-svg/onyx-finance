@@ -79,16 +79,19 @@ form.flex{display:flex;gap:7px}form.flex input{flex:1;min-width:0}.hint{font-siz
 </div>
 <div id="chat" class="hidden"><section><h3>Фінансовий помічник</h3><small>Локальні команди для швидкого внесення операцій.</small><div class="chat" id="messages"></div><form class="flex" onsubmit="event.preventDefault();talk(msg.value);msg.value=''"><input id="msg" placeholder="-450 продукти" required><button>➤</button></form></section></div>
 </main>
+<script src="./src/finance-core.js"></script>
 <script>
 const KEY='fincontrol_v1';
-let data={ops:[],assets:[],goal:{},accounts:[]};
-try{data={...data,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+let rawData={ops:[],assets:[],goal:{},accounts:[]};
+try{rawData={...rawData,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+let data=window.ONYXFinanceCore?window.ONYXFinanceCore.migrate(rawData):rawData;
+let schemaVersion=data.schemaVersion||1,settings=data.settings||{baseCurrency:'USD',displayCurrencies:['USD','UAH']};
 let ops=Array.isArray(data.ops)?data.ops:[],assets=Array.isArray(data.assets)?data.assets:[],goal=data.goal||{},accounts=Array.isArray(data.accounts)?data.accounts:[];
 if(!accounts.length){accounts=[{id:'cash-default',name:'Готівка',type:'Готівка',opening:0},{id:'card-default',name:'Банківська картка',type:'Банківська картка',opening:0}];}
 if(!accounts.some(a=>a.id==='cash-default')&&!accounts.length)accounts.push({id:'cash-default',name:'Готівка',type:'Готівка',opening:0});
 ops=ops.map(x=>({...x,kind:x.kind||x.k,accountId:x.accountId||accounts[0].id}));
 const $=id=>document.getElementById(id),money=n=>new Intl.NumberFormat('uk-UA',{maximumFractionDigits:2}).format(Number(n)||0)+' ₴',esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function save(){try{localStorage.setItem(KEY,JSON.stringify({ops,assets,goal,accounts}));return true}catch(e){alert('Не вдалося зберегти дані. Перевір вільне місце браузера.');return false}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({schemaVersion,settings,ops,assets,goal,accounts}));return true}catch(e){alert('Не вдалося зберегти дані. Перевір вільне місце браузера.');return false}}
 function tab(t){for(const x of ['home','add','history','accounts','assets','chat']){$(x).classList.toggle('hidden',x!==t);$('b'+x).classList.toggle('active',x===t)}if(t==='add'||t==='accounts'||t==='history')refreshAccountSelects();if(t==='history')renderHistory()}
 function accountBalance(id){const a=accounts.find(x=>x.id===id);if(!a)return 0;let n=Number(a.opening)||0;for(const x of ops){if(x.type==='transfer'){if(x.from===id)n-=x.amount;if(x.to===id)n+=x.amount}else if(x.accountId===id)n+=x.kind==='income'?x.n:-x.n}return n}
 function totalBalance(){return accounts.reduce((s,a)=>s+accountBalance(a.id),0)}
@@ -133,7 +136,7 @@ function render(){
 }
 function bubble(s,u=false){const d=document.createElement('div');d.className='bubble'+(u?' user':'');d.textContent=s;$('messages').append(d);$('messages').scrollTop=$('messages').scrollHeight}
 function talk(s){bubble(s,true);const m=s.trim().match(/^([+-])\s*(\d+(?:[.,]\d+)?)\s+(.+)$/);if(m){const n=Number(m[2].replace(',','.'));ops.unshift({id:makeId(),n,kind:m[1]==='+'?'income':'expense',k:m[1]==='+'?'income':'expense',c:m[3],accountId:accounts[0].id,date:new Date().toISOString()});save();render();bubble('Записано на рахунок «'+accounts[0].name+'»: '+money(n)+' — '+m[3]);return}const q=s.toLowerCase();if(q.includes('баланс'))bubble('Загальний баланс: '+money(totalBalance())+'\n'+accounts.map(a=>a.name+': '+money(accountBalance(a.id))).join('\n'));else if(q.includes('ціль'))bubble(goal.amount?'Залишилось накопичити '+money(Math.max(0,goal.amount-goal.saved)):'Спочатку створи ціль на вкладці Огляд.');else if(q.includes('актив'))bubble('Оцінка активів: '+money(assets.reduce((s,a)=>s+Number(a.value),0)));else bubble('Команди:\n+25000 зарплата — дохід на перший рахунок\n-450 продукти — витрата з першого рахунку\nБаланс — залишки всіх рахунків')}
-function exportData(){const blob=new Blob([JSON.stringify({version:2,ops,assets,goal,accounts},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='onyx-finance-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function exportData(){const blob=new Blob([JSON.stringify({schemaVersion,settings,ops,assets,goal,accounts},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='onyx-finance-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('ONYX offline setup:',err)));}
 bubble('Вітаю в ONYX Finance.\nМожеш написати +25000 зарплата або -450 продукти. Команда «Баланс» покаже залишки рахунків.');render();refreshAccountSelects();tab('home');
 </script>
