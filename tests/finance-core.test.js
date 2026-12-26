@@ -14,7 +14,7 @@ test('migrates legacy UAH data without changing original visible values', () => 
     assets: [{ name: 'Bond', value: 2500 }]
   };
   const result = core.migrate(legacy);
-  assert.equal(result.schemaVersion, 2);
+  assert.equal(result.schemaVersion, 3);
   assert.equal(result.settings.baseCurrency, 'USD');
   assert.equal(result.accounts[0].currency, 'UAH');
   assert.equal(result.accounts[0].openingBalanceMinor, 100000);
@@ -87,7 +87,7 @@ test('validates wrapped ONYX backups and migrates their data', () => {
     data: { accounts: [{ id: 'cash', name: 'Cash', opening: 100 }], ops: [], assets: [], goal: {} }
   };
   const restored = core.validateBackup(backup);
-  assert.equal(restored.schemaVersion, 2);
+  assert.equal(restored.schemaVersion, 3);
   assert.equal(restored.accounts[0].opening, 100);
   assert.equal(restored.accounts[0].currency, 'UAH');
 });
