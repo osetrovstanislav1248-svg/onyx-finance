@@ -1,4 +1,4 @@
-const CACHE_NAME = 'onyx-finance-v7';
+const CACHE_NAME = 'onyx-finance-v8';
 const BASE_PATH = new URL('./', self.location).pathname;
 const APP_SHELL = [
   BASE_PATH,
