@@ -32,6 +32,9 @@
 - Exchange conversions are explicit ledger events with source amount, destination amount, currencies, rate, fee and timestamp.
 - Historical reports use the transaction's saved rate, not today's rate.
 - Missing/stale rates must be visible; do not silently substitute a guessed rate.
+- The initial automatic FX provider is the National Bank of Ukraine public JSON endpoint; convert its UAH-denominated quotes into USD-per-currency rates and derive cross-rates consistently.
+- Refresh FX data on app startup when missing or older than six hours, and when connectivity returns; retain the last successful snapshot locally for offline use.
+- Store provider, retrieval timestamp and source quote date. Allow manual rate overrides, clearly label their source, and never rewrite historical transaction snapshots when current rates refresh.
 - Crypto quantity is stored separately from its market price. Valuation is quantity × quote-currency price, then converted to USD.
 
 ## Core data entities
