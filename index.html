@@ -35,10 +35,62 @@ form.flex{display:flex;gap:7px}form.flex input{flex:1;min-width:0}.hint{font-siz
 .crypto-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .crypto-form-grid>div{min-width:0}
 @media(max-width:420px){body{padding:15px 12px 32px}.grid{gap:7px}.stat{padding:10px}.stat strong{font-size:16px}.big{font-size:33px}section{padding:15px}nav{gap:5px}nav button{font-size:12px}}
+
+/* ONYX PREMIUM BANKING — visual layer */
+:root{--bg:#080B09;--panel:#101712;--panel2:#142019;--line:rgba(117,166,132,.18);--green:#00C878;--royal:#004D2D;--deep:#008B50;--light:#F1F7F2;--muted:#91A99A}
+html{background:#080B09;scroll-behavior:smooth}
+body{max-width:1120px;padding:28px 28px 116px;background:radial-gradient(ellipse at 78% -12%,rgba(0,77,45,.32),transparent 42%),radial-gradient(ellipse at 5% 30%,rgba(0,200,120,.045),transparent 34%),#080B09;letter-spacing:-.01em}
+header{max-width:960px;margin:0 auto 26px;padding:6px 2px 20px;border-bottom:1px solid rgba(130,175,144,.13)}
+.brand-lockup{display:flex;align-items:center;gap:13px}
+.brand-mark{width:43px;height:43px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#0b6a40,#062718 72%);border:1px solid rgba(0,200,120,.45);box-shadow:0 7px 24px rgba(0,200,120,.12),inset 0 1px rgba(255,255,255,.12);color:#d9ffea;font-family:Georgia,serif;font-size:25px}
+h1{font-size:21px;letter-spacing:2.2px;margin:0;color:#f3fff7;font-weight:720}
+h1:before{content:none}
+h1 span{font-weight:400;color:#9bb4a3}
+.brand-sub{font-size:9px;letter-spacing:2.3px;color:#6f9c80;margin-top:4px}
+.header-status{margin-left:auto;border:1px solid rgba(0,200,120,.2);background:rgba(0,77,45,.17);border-radius:30px;padding:8px 11px;color:#9bd8b5;font-size:9px;letter-spacing:1.2px;white-space:nowrap}
+main{max-width:960px;margin:0 auto}
+nav{position:fixed;z-index:50;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(920px,calc(100% - 32px));margin:0;padding:8px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;border:1px solid rgba(127,174,140,.2);border-radius:22px;background:rgba(9,17,12,.88);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);box-shadow:0 16px 55px rgba(0,0,0,.58),inset 0 1px rgba(255,255,255,.04)}
+nav button{min-width:0;flex:none;border:1px solid transparent;border-radius:15px;background:transparent;color:#82988a;padding:8px 3px 7px;font-size:10px;font-weight:560;letter-spacing:.1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+nav button:before{font-size:17px;line-height:18px;color:#789d85}
+#bhome:before{content:"◈"}#badd:before{content:"＋"}#bhistory:before{content:"◷"}#baccounts:before{content:"▤"}#bassets:before{content:"◇"}#bchat:before{content:"✧"}
+nav button.active{background:linear-gradient(180deg,rgba(0,112,64,.34),rgba(0,77,45,.16));border-color:rgba(0,200,120,.25);color:#e4fff0;box-shadow:inset 0 1px rgba(255,255,255,.05)}
+nav button.active:before{color:#00d98a}
+section,.panel{background:linear-gradient(145deg,rgba(19,29,22,.96),rgba(12,18,14,.98));border:1px solid rgba(121,164,133,.16);padding:22px;border-radius:22px;margin:15px 0;box-shadow:0 14px 38px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.025)}
+.hero{position:relative;overflow:hidden;min-height:190px;padding:27px 28px;background:radial-gradient(ellipse at 88% 12%,rgba(0,200,120,.2),transparent 38%),linear-gradient(125deg,#123523 0%,#0c2116 48%,#0d1711 100%);border:1px solid rgba(0,200,120,.32);box-shadow:0 18px 48px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.06)}
+.hero:after{content:"";position:absolute;width:240px;height:240px;right:-75px;bottom:-150px;border:1px solid rgba(0,200,120,.13);border-radius:50%;box-shadow:0 0 0 24px rgba(0,200,120,.025),0 0 0 48px rgba(0,200,120,.02);pointer-events:none}
+.hero>small{font-size:10px;letter-spacing:1.8px;color:#a5c9b2}
+.big{font-size:clamp(35px,6vw,50px);font-weight:650;letter-spacing:-2px;margin:13px 0;color:#f3fff7}
+h3{font-size:16px;letter-spacing:-.35px;font-weight:650;color:#eaf5ed;margin:0 0 15px}
+small,.muted{color:#91a99a}
+.eyebrow{font-size:9px;letter-spacing:1.8px;color:#70b98d}
+.grid{gap:12px}
+.stat{background:linear-gradient(145deg,rgba(20,32,24,.94),rgba(12,19,14,.96));border:1px solid rgba(121,164,133,.14);border-radius:18px;padding:16px;box-shadow:inset 0 1px rgba(255,255,255,.025)}
+.stat small{font-size:9px;letter-spacing:1.2px;color:#829d8b}
+.stat strong{font-size:20px;font-weight:650;letter-spacing:-.5px}
+.crypto-summary{background:radial-gradient(ellipse at 95% 0%,rgba(0,200,120,.13),transparent 44%),linear-gradient(135deg,#10291b,#0d1711);border:1px solid rgba(0,200,120,.23);border-radius:20px;padding:19px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.crypto-value{font-size:29px;font-weight:680;letter-spacing:-1px}
+.account-card{background:linear-gradient(135deg,#17271c,#0c1510);border:1px solid rgba(121,164,133,.19);border-radius:18px;padding:17px}
+.pill{background:rgba(0,77,45,.2);border-color:rgba(0,200,120,.23);color:#9be2b8}
+button{border-radius:13px;box-shadow:0 5px 15px rgba(0,200,120,.1);transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+button:hover{filter:brightness(1.08);box-shadow:0 7px 20px rgba(0,200,120,.15)}
+button.secondary{background:rgba(17,28,21,.9);border-color:rgba(121,164,133,.22);color:#c7d9cd;box-shadow:none}
+button.danger{box-shadow:none}
+input,select{background:rgba(7,14,10,.72);border:1px solid rgba(121,164,133,.22);border-radius:13px;padding:13px;color:#effaf2}
+input:focus,select:focus{border-color:rgba(0,200,120,.7);box-shadow:0 0 0 3px rgba(0,200,120,.08)}
+label{font-size:11px;letter-spacing:.25px;color:#9ab2a1}
+.line{border-color:rgba(121,164,133,.13)}
+.crypto-row{border-color:rgba(121,164,133,.13)}
+.chat .bubble{background:#132219;border-color:rgba(0,200,120,.18)}
+.chat .bubble.user{background:#07502f;border-color:#008b50}
+.hint{color:#81998a}
+@media(min-width:760px){#home .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#home .hero{padding:32px 34px}#home>section:nth-of-type(2){display:inline-block;vertical-align:top;width:calc(50% - 9px);margin-right:10px}#home>section:nth-of-type(3){display:inline-block;vertical-align:top;width:calc(50% - 9px)}}
+@media(max-width:600px){body{padding:18px 14px calc(104px + env(safe-area-inset-bottom))}header{margin-bottom:18px;padding-bottom:16px}.brand-mark{width:39px;height:39px}h1{font-size:18px}.header-status{font-size:8px;padding:7px 8px;letter-spacing:.7px}section,.panel{padding:17px;border-radius:19px}.hero{padding:22px 20px;min-height:168px}.big{font-size:36px}.grid{gap:9px}.stat{padding:13px}.stat strong{font-size:17px}nav{width:calc(100% - 20px);bottom:max(8px,env(safe-area-inset-bottom));padding:6px;border-radius:19px;gap:3px}nav button{font-size:9px;padding:7px 1px 6px;gap:4px;border-radius:13px}nav button:before{font-size:16px}.crypto-value{font-size:26px}}
+@media(max-width:360px){nav button{font-size:8px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header><h1>ONYX Finance <small class="eyebrow">ONYX</small></h1><div class="eyebrow">PRIVATE FINANCE / USD BASE</div></header>
+<header><div class="brand-lockup"><div class="brand-mark">O</div><div><h1>ONYX <span>FINANCE</span></h1><div class="brand-sub">PRIVATE WEALTH MANAGEMENT</div></div><div class="header-status">● PERSONAL FINANCE</div></div></header>
 <nav>
 <button id="bhome" onclick="tab('home')">Огляд</button>
 <button id="badd" onclick="tab('add')">Операція</button>
