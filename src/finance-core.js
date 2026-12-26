@@ -152,6 +152,25 @@
     };
   }
 
+  function validateBackup(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new TypeError('Backup must be a JSON object');
+    }
+    const payload = raw.app === 'ONYX Finance' && raw.data && typeof raw.data === 'object'
+      ? raw.data : raw;
+    if (!Array.isArray(payload.accounts) || !Array.isArray(payload.ops) ||
+        !Array.isArray(payload.assets)) {
+      throw new TypeError('Backup is missing required accounts, ops, or assets arrays');
+    }
+    if (payload.settings != null && (typeof payload.settings !== 'object' || Array.isArray(payload.settings))) {
+      throw new TypeError('Backup settings must be an object');
+    }
+    if (payload.goal != null && (typeof payload.goal !== 'object' || Array.isArray(payload.goal))) {
+      throw new TypeError('Backup goal must be an object');
+    }
+    return migrate(payload);
+  }
+
   function buildRatesToUSD(rows) {
     if (!Array.isArray(rows)) throw new TypeError('NBU rates response must be an array');
     const rates = {};
