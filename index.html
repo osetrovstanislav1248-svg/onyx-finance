@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080B09">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ONYX Finance">
 <title>ONYX Finance</title>
 <style>
 :root{color-scheme:dark;--bg:#080B09;--panel:#101712;--panel2:#142019;--line:#244332;--green:#00C878;--royal:#004D2D;--deep:#008B50;--light:#F1F7F2;--muted:#91A99A;--ruby:#C85B70}
@@ -128,6 +134,7 @@ function render(){
 function bubble(s,u=false){const d=document.createElement('div');d.className='bubble'+(u?' user':'');d.textContent=s;$('messages').append(d);$('messages').scrollTop=$('messages').scrollHeight}
 function talk(s){bubble(s,true);const m=s.trim().match(/^([+-])\s*(\d+(?:[.,]\d+)?)\s+(.+)$/);if(m){const n=Number(m[2].replace(',','.'));ops.unshift({id:makeId(),n,kind:m[1]==='+'?'income':'expense',k:m[1]==='+'?'income':'expense',c:m[3],accountId:accounts[0].id,date:new Date().toISOString()});save();render();bubble('Записано на рахунок «'+accounts[0].name+'»: '+money(n)+' — '+m[3]);return}const q=s.toLowerCase();if(q.includes('баланс'))bubble('Загальний баланс: '+money(totalBalance())+'\n'+accounts.map(a=>a.name+': '+money(accountBalance(a.id))).join('\n'));else if(q.includes('ціль'))bubble(goal.amount?'Залишилось накопичити '+money(Math.max(0,goal.amount-goal.saved)):'Спочатку створи ціль на вкладці Огляд.');else if(q.includes('актив'))bubble('Оцінка активів: '+money(assets.reduce((s,a)=>s+Number(a.value),0)));else bubble('Команди:\n+25000 зарплата — дохід на перший рахунок\n-450 продукти — витрата з першого рахунку\nБаланс — залишки всіх рахунків')}
 function exportData(){const blob=new Blob([JSON.stringify({version:2,ops,assets,goal,accounts},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='onyx-finance-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('ONYX offline setup:',err)));}
 bubble('Вітаю в ONYX Finance.\nМожеш написати +25000 зарплата або -450 продукти. Команда «Баланс» покаже залишки рахунків.');render();refreshAccountSelects();tab('home');
 </script>
 </body>
