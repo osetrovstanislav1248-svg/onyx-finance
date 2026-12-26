@@ -152,6 +152,29 @@
     };
   }
 
+  function buildRatesToUSD(rows) {
+    if (!Array.isArray(rows)) throw new TypeError('NBU rates response must be an array');
+    const rates = {};
+    let rateDate = null;
+    for (const row of rows) {
+      const code = String(row && row.cc || '').toUpperCase();
+      const rate = Number(row && row.rate);
+      if (/^[A-Z]{3}$/.test(code) && Number.isFinite(rate) && rate > 0) {
+        rates[code] = rate;
+        if (row.exchangedate) rateDate = String(row.exchangedate);
+      }
+    }
+    const usdInUAH = rates.USD;
+    if (!Number.isFinite(usdInUAH) || usdInUAH <= 0) {
+      throw new TypeError('NBU response does not contain a valid USD rate');
+    }
+    const ratesToUSD = { USD: 1, UAH: 1 / usdInUAH };
+    for (const [code, rateInUAH] of Object.entries(rates)) {
+      ratesToUSD[code] = rateInUAH / usdInUAH;
+    }
+    return { ratesToUSD, ratesToUAH: rates, rateDate };
+  }
+
   function convertMinorUnits(amountMinor, rate) {
     const amount = Number(amountMinor);
     const fx = Number(rate);
@@ -170,7 +193,8 @@
     normalizeCurrency,
     migrate,
     createTransfer,
-    convertMinorUnits
+    convertMinorUnits,
+    buildRatesToUSD
   });
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
