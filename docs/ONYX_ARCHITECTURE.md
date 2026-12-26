@@ -90,8 +90,8 @@ The product scope includes every module above. Implementation is delivered in te
 ## Crypto portfolio ledger (schema v3)
 
 - Crypto holdings are derived from a separate `cryptoTransactions` ledger, not generic assets or bank balances.
-- Each buy/sell stores coin symbol and CoinPaprika ID, quantity, USD unit price, USD fee, trade date and optional note. No exchange credentials, private keys or seed phrases are collected.
+- Each buy/sell stores coin symbol and Binance USDT trading-pair mapping, quantity, USD unit price, USD fee, trade date and optional note. No exchange credentials, private keys or seed phrases are collected.
 - Cost basis uses weighted-average cost. Buy fees increase cost basis; sell fees reduce net proceeds. Sells exceeding available quantity are rejected. Realized P/L is recorded at sale; unrealized P/L is current value less remaining cost basis.
-- Market quotes are cached locally with provider timestamps. Refresh is throttled to 15 minutes unless manually requested; cached quotes remain visible offline with their timestamp.
-- CoinPaprika keyless access is for personal use and requires attribution. Public/commercial deployment requires an appropriate license before redistributing provider data.
+- Portfolio quotes are sourced from Binance public market-data endpoints, batched by held trading pairs, and cached locally. Refresh is throttled to 15 minutes unless manually requested; cached quotes remain visible offline with their timestamp. CoinMarketCap Keyless API supplies global market capitalization, 24-hour volume, BTC dominance and Fear & Greed, refreshed at most every six hours and cached separately.
+- Binance public market-data endpoints do not require exchange credentials; use market-data-only routes and never request trading permissions. CoinMarketCap Keyless routes are a shared public access pool with no numeric quota published on the Keyless page; the app therefore makes only two optional calls per six hours and treats the data as supplemental. If later using an authenticated CoinMarketCap Basic key, it provides 15,000 monthly credits and 50 requests/minute, but the key must stay on a protected server and never in the public client code.
 - Legacy backups migrate with empty crypto ledger/quotes; new backups include both. Restore remains local.
