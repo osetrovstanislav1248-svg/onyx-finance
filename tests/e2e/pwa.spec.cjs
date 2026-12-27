@@ -191,4 +191,9 @@ test('rejects a corrupted IndexedDB snapshot while preserving the localStorage c
   await expect.poll(() => page.evaluate(() => ops.some(op => op.id === 'safe-local-op'))).toBe(true);
   const localCopy = await page.evaluate(() => JSON.parse(localStorage.getItem('fincontrol_v1')).ops.find(op => op.id === 'safe-local-op').n);
   expect(localCopy).toBe(9);
+  const repairedMirror = await page.evaluate(async () => {
+    const snapshot = await window.ONYXOfflineStore.readLatest();
+    return snapshot.payload.ops.find(op => op.id === 'safe-local-op')?.n;
+  });
+  expect(repairedMirror).toBe(9);
 });
