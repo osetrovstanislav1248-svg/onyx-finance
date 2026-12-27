@@ -145,3 +145,24 @@ test('creates a debt record without changing account balances', async ({ page })
   await expect(page.locator('#debtList')).toContainText('ONYX E2E Test Borrower');
   await expect(page.locator('#debtList')).toContainText('3 200');
 });
+
+test('creates a savings wish and keeps it after reload', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bplan').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Мої бажання' }).click();
+
+  await page.locator('#wishlistTitle').fill('ONYX E2E Test Goal');
+  await page.locator('#wishlistTarget').fill('12000');
+  await page.locator('#wishlistCurrency').selectOption('UAH');
+  await page.locator('#wishlistSaved').fill('1500');
+  await page.locator('#wishlistForm button[type="submit"]').click();
+
+  await expect(page.locator('#wishlistCards')).toContainText('ONYX E2E Test Goal');
+  await expect(page.locator('#wishlistCards')).toContainText('12 000');
+  await expect(page.locator('#wishlistCards')).toContainText('1 500');
+
+  await page.reload();
+  await page.locator('#bplan').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Мої бажання' }).click();
+  await expect(page.locator('#wishlistCards')).toContainText('ONYX E2E Test Goal');
+});
