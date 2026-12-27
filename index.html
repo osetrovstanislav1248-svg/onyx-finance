@@ -658,7 +658,7 @@ function renderDebts(){const list=$('debtList'),summary=$('debtSummary');if(!lis
 function netWorthBreakdown(){
  const result={cashUSD:0,manualUSD:0,cryptoUSD:0,receivableUSD:0,payableUSD:0,netWorthUSD:null,missing:[],linkedAssets:0};
  const rate=c=>{const n=Number(settings.ratesToUSD?.[c||'UAH']);return c==='USD'?1:Number.isFinite(n)&&n>0?n:null};
- const add=(key,amount,currency,label)=>{const r=rate(currency);if(r===null){result.missing.push((currency||'UAH')+' · '+label);return}const n=Number(amount);if(!Number.isFinite(n)){result.missing.push(label+' · некоректна сума');return}result[key]+=n*r};
+ const add=(key,amount,currency,label)=>{const n=Number(amount);if(!Number.isFinite(n)){result.missing.push(label+' · некоректна сума');return}if(n===0)return;const r=rate(currency);if(r===null){result.missing.push((currency||'UAH')+' · '+label);return}result[key]+=n*r};
  for(const a of accounts)add('cashUSD',accountBalance(a.id),a.currency||'UAH','рахунок «'+(a.name||'')+'»');
  for(const a of assets){if(a.linkedAccountId&&accounts.some(x=>String(x.id)===String(a.linkedAccountId))){result.linkedAssets++;continue}add('manualUSD',a.value,a.currency||'UAH','актив «'+(a.name||'')+'»')}
  const p=cryptoPortfolio();
