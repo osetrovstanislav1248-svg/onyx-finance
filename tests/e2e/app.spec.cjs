@@ -616,3 +616,10 @@ test('repairs a corrupted IndexedDB mirror from a newer intact local snapshot', 
   expect(result.mirrorGoal).toBe(marker);
   expect(result.mirrorVerified).toBe(true);
 });
+
+test('budget screen displays monthly history even before any budget is created', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Бюджети' }).click();
+  await expect(page.locator('#budgetHistory')).toContainText('Для цього періоду ще немає');
+});
