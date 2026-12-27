@@ -83,7 +83,8 @@ test('creates an expense and finds it in the transaction history', async ({ page
   await page.locator('#operationForm button[type="submit"]').click();
 
   await page.locator('#bmoney').click();
-  await page.locator('#sectionNav button').filter({ hasText: 'Історія' }).click();
+  await page.getByRole('button', { name: 'Історія', exact: true }).click();
+  await expect(page.locator('#history')).toBeVisible();
   await page.locator('#historySearch').fill('123.45');
   await expect(page.locator('#historyCount')).toContainText('1');
   await expect(page.locator('#allHistory')).toContainText('Продукти та супермаркет');
