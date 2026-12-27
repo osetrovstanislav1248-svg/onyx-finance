@@ -1231,7 +1231,7 @@ function renderBudgets(){
  $('budgetSummary').textContent='Підсумок за валютою: '+Object.entries(totals).map(([c,v])=>c+' · витрачено '+money(v.spent,c)+' із '+money(v.limit,c)).join(' · ')+'. Різні валюти не змішуються.';
 }
 function copyPreviousMonthBudgets(){
- const target=$('budgetViewMonth').value;if(!/^\\d{4}-\\d{2}$/.test(target))return;
+ const target=$('budgetViewMonth').value;if(!/^\d{4}-\d{2}$/.test(target))return;
  const [year,month]=target.split('-').map(Number),previousDate=new Date(year,month-2,1),source=previousDate.getFullYear()+'-'+String(previousDate.getMonth()+1).padStart(2,'0');
  const drafts=window.ONYXBudgets.copyMonth(budgetItems(),source,target);
  if(!drafts.length){$('budgetCopyStatus').textContent='У попередньому місяці немає лімітів для перенесення або всі категорії вже створені.';return}
