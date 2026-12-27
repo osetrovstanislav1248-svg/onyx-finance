@@ -79,6 +79,13 @@
    return {...x,targetMonth,months:months.map(m=>m.month),median,bufferPct:5,suggested:Math.ceil(raw/step)*step};
   }).sort((a,b)=>b.suggested-a.suggested);
  }
+ function monthlyPlan({month,incomes=[],budgets=[],allocations=[]}={}){
+  if(!/^[0-9]{4}-[0-9]{2}$/.test(String(month||''))||monthKey(month+'-01')!==month)return [];
+  const totals=new Map();
+  function add(rows,field,target,amountKey){for(const row of Array.isArray(rows)?rows:[]){if(!row||(field&&row.month!==month))continue;const amount=Number(row[amountKey]),currency=String(row.currency||'UAH').trim().toUpperCase();if(!/^[A-Z]{3}$/.test(currency)||!Number.isFinite(amount)||amount<0)continue;const t=totals.get(currency)||{currency,income:null,expenses:0,allocated:0};if(target==='income')t.income=(t.income??0)+amount;else t[target]+=amount;totals.set(currency,t)}}
+  add(incomes,'','income','amount');add(budgets,'month','expenses','limit');add(allocations,'','allocated','amount');
+  return [...totals.values()].map(t=>{const free=t.income===null?null:t.income-t.expenses;return {...t,free,remaining:free===null?null:free-t.allocated,status:free===null?'missing-income':free<0?'deficit':free<t.allocated?'overallocated':'ok'}}).sort((a,b)=>a.currency.localeCompare(b.currency));
+ }
  function copyMonth(budgets,sourceMonth,targetMonth){
   if(!/^\d{4}-\d{2}$/.test(sourceMonth)||monthKey(sourceMonth+'-01')!==sourceMonth||!/^\d{4}-\d{2}$/.test(targetMonth)||monthKey(targetMonth+'-01')!==targetMonth||sourceMonth===targetMonth)return [];
   const rows=Array.isArray(budgets)?budgets:[];
@@ -86,6 +93,6 @@
   const existing=new Set(rows.filter(b=>b&&b.month===targetMonth).map(key));
   return rows.filter(b=>b&&b.month===sourceMonth&&Number.isFinite(Number(b.limit))&&Number(b.limit)>0&&!existing.has(key(b))).map(b=>({...b,month:targetMonth}));
  }
- root.ONYXBudgets={monthKey,summarize,unbudgeted,copyMonth,history,risingCategories,recommendations};
+ root.ONYXBudgets={monthKey,summarize,unbudgeted,copyMonth,history,risingCategories,recommendations,monthlyPlan};
  if(typeof module!=='undefined'&&module.exports)module.exports=root.ONYXBudgets;
 })(typeof window!=='undefined'?window:globalThis);
