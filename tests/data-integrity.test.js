@@ -131,3 +131,15 @@ test('does not flag independent assets or valid linked account references',()=>{
  assert.equal(r.summary.warnings,0);
  assert.equal(r.summary.errors,0);
 });
+
+
+test('detects reconciliation records linked to missing accounts or invalid dates',()=>{
+ const r=integrity.auditData({accounts:[{id:'cash',opening:0,currency:'UAH'}],ops:[],assets:[],reconciliations:[
+  {id:'r1',accountId:'cash',date:'2026-12-01',expected:100,actual:100,difference:0},
+  {id:'r2',accountId:'deleted-account',date:'not-a-date',expected:100,actual:90,difference:-10}
+ ]});
+ const codes=r.issues.map(x=>x.code);
+ assert.ok(codes.includes('missing-reconciliation-account'));
+ assert.ok(codes.includes('invalid-reconciliation-date'));
+ assert.equal(r.issues.find(x=>x.code==='missing-reconciliation-account').index,1);
+});
