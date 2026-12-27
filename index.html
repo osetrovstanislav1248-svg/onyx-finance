@@ -675,14 +675,21 @@ async function initializeOfflineStorage(){
  if(!window.ONYXOfflineStore){setStorageStatus('fallback','● LOCAL ONLY');return false}
  setStorageStatus('pending','● CHECKING…');
  try{
-  const localSavedAt=Number(localStorage.getItem(KEY+'_saved_at'))||0;
+  let localSavedAt=0;
+  try{localSavedAt=Number(localStorage.getItem(KEY+'_saved_at'))||0}catch(e){}
   const result=await window.ONYXOfflineStore.initialize(currentData(),localSavedAt);
   if(result.restored&&result.snapshot){
-   localStorage.setItem(KEY,JSON.stringify(result.snapshot));
-   localStorage.setItem(KEY+'_saved_at',String(result.savedAt));
-   setStorageStatus('ready','● IDB · RESTORED');
-   location.reload();
-   return true;
+   try{
+    localStorage.setItem(KEY,JSON.stringify(result.snapshot));
+    localStorage.setItem(KEY+'_saved_at',String(result.savedAt));
+    setStorageStatus('ready','● IDB · RESTORED');
+    location.reload();
+    return true;
+   }catch(storageError){
+    hydrateRuntimeFromSnapshot(result.snapshot);
+    setStorageStatus('ready','● IDB · ACTIVE');
+    return false;
+   }
   }
   const diagnostics=await window.ONYXOfflineStore.diagnostics();
   setStorageStatus('ready','● OFFLINE · '+diagnostics.pendingCount+' У ЧЕРЗІ');
