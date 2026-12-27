@@ -226,15 +226,14 @@ nav button{font-size:10px;gap:5px;padding:8px 3px 8px}
 </head>
 <body>
 <header><div class="brand-lockup"><div class="brand-mark">O</div><div><h1>ONYX <span>FINANCE</span></h1><div class="brand-sub">PRIVATE WEALTH MANAGEMENT</div></div><div class="header-status">● PERSONAL FINANCE</div></div></header>
-<nav>
-<button id="bhome" onclick="tab('home')">Огляд</button>
-<button id="badd" onclick="tab('add')">Операція</button>
-<button id="bhistory" onclick="tab('history')">Історія</button>
-<button id="baccounts" onclick="tab('accounts')">Рахунки</button>
-<button id="bassets" onclick="tab('assets')">Активи</button>
-<button id="bflow" onclick="tab('flow')">План</button>
-<button id="bchat" onclick="tab('chat')">Помічник</button>
+<nav aria-label="Головна навігація">
+<button id="bhome" onclick="primaryTab('home')"><span>Огляд</span></button>
+<button id="bmoney" onclick="primaryTab('money')"><span>Гроші</span></button>
+<button id="bassets" onclick="primaryTab('assets')"><span>Капітал</span></button>
+<button id="bplan" onclick="primaryTab('plan')"><span>План</span></button>
+<button id="bmore" onclick="primaryTab('more')"><span>Ще</span></button>
 </nav>
+<div id="sectionNav" class="section-nav" aria-label="Розділ"></div>
 <main>
 <div id="home">
 <section class="wh"><small>ONYX WEALTH · REAL FUTURE</small><h2>Яке майбутнє чекає на мене?</h2><p class="hint">Капітал, інфляція та план до цілі.</p><button type="button" onclick="tab('wealth')">Відкрити WEALTH →</button></section><section class="hero"><small>ЗАГАЛЬНИЙ БАЛАНС · USD</small><div class="big" id="balance">0 ₴</div><div id="totals"></div></section>
@@ -412,7 +411,9 @@ if(!accounts.some(a=>a.id==='cash-default')&&!accounts.length)accounts.push({id:
 ops=ops.map(x=>({...x,kind:x.kind||x.k,accountId:x.accountId||accounts[0].id}));
 const $=id=>document.getElementById(id),money=(n,c='UAH')=>new Intl.NumberFormat('uk-UA',{maximumFractionDigits:2}).format(Number(n)||0)+' '+c,esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function save(){try{localStorage.setItem(KEY,JSON.stringify({schemaVersion,settings,ops,assets,goal,accounts,cryptoTransactions,cryptoQuotes,portfolioSnapshots,plannedEvents}));return true}catch(e){alert('Не вдалося зберегти дані. Перевір вільне місце браузера.');return false}}
-function tab(t){for(const x of ['home','add','history','accounts','assets','flow','wealth','chat']){$(x).classList.toggle('hidden',x!==t);if($('b'+x))$('b'+x).classList.toggle('active',x===t)}if(t==='home'){recordPortfolioSnapshot();renderPortfolioChart()}if(t==='add'||t==='accounts'||t==='history')refreshAccountSelects();if(t==='history')renderHistory();if(t==='assets'){renderCrypto();renderCryptoMarket();refreshCryptoMarket(false);if(cryptoTransactions.length)refreshCryptoQuotes(false)}if(t==='flow'){refreshFlowAccountSelect();renderFlow()}if(t==='wealth'){wRender();lwRender()}}
+function primaryTab(p){const target={home:'home',money:'accounts',assets:'assets',plan:'flow',more:'chat'}[p]||'home';tab(target)}
+function renderSectionNav(t){const groups={money:[['accounts','Рахунки'],['add','Операція'],['history','Історія']],plan:[['flow','Грошовий план'],['wealth','WEALTH · Цілі та прогнози']],more:[['chat','Помічник']]};const group=t==='add'||t==='history'||t==='accounts'?'money':t==='flow'||t==='wealth'?'plan':t==='chat'?'more':null;const el=$('sectionNav');if(!el)return;if(!group){el.innerHTML='';el.classList.add('hidden');return}el.classList.remove('hidden');el.innerHTML='<div class="section-nav-label">'+(group==='money'?'УПРАВЛІННЯ ГРОШИМА':group==='plan'?'ПЛАНУВАННЯ':'ІНСТРУМЕНТИ')+'</div><div class="section-nav-items">'+groups[group].map(([id,label])=>'<button type="button" class="'+(id===t?'active':'')+'" onclick="tab(\''+id+'\')">'+label+'</button>').join('')+'</div>'}
+function tab(t){for(const x of ['home','add','history','accounts','assets','flow','wealth','chat'])$(x).classList.toggle('hidden',x!==t);const primary=t==='home'?'home':(['add','history','accounts'].includes(t)?'money':t==='assets'?'assets':(['flow','wealth'].includes(t)?'plan':'more'));for(const x of ['home','money','assets','plan','more']){const b=$('b'+x);if(b)b.classList.toggle('active',x===primary)}renderSectionNav(t);if(t==='home'){recordPortfolioSnapshot();renderPortfolioChart()}if(t==='add'||t==='accounts'||t==='history')refreshAccountSelects();if(t==='history')renderHistory();if(t==='assets'){renderCrypto();renderCryptoMarket();refreshCryptoMarket(false);if(cryptoTransactions.length)refreshCryptoQuotes(false)}if(t==='flow'){refreshFlowAccountSelect();renderFlow()}if(t==='wealth'){wRender();lwRender()}}
 function accountBalance(id){const a=accounts.find(x=>x.id===id);if(!a)return 0;let n=Number(a.opening)||0;for(const x of ops){if(x.type==='transfer'){const out=Number(x.sourceAmount??x.amount??x.n)||0,incoming=Number(x.destinationAmount??x.amount??x.n)||0;if(x.from===id)n-=out;if(x.to===id)n+=incoming}else if(x.accountId===id)n+=x.kind==='income'?x.n:-x.n}return n}
 function totalBalance(){return accounts.reduce((s,a)=>s+accountBalance(a.id),0)}
 function refreshAccountSelects(){const opts=accounts.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' ('+esc(a.currency||'UAH')+')</option>').join('');for(const id of ['operationAccount','transferFrom','transferTo']){const el=$(id),old=el.value;el.innerHTML=opts;if(accounts.some(a=>a.id===old))el.value=old}if(accounts.length<2){$('transferTo').disabled=true;$('transferFrom').disabled=true}else{$('transferTo').disabled=false;$('transferFrom').disabled=false}refreshCurrencyLabels()}
@@ -725,3 +726,20 @@ $('flowDate').value=new Date().toISOString().slice(0,10);refreshFlowAccountSelec
 </script>
 </body>
 </html>
+<style>
+/* ONYX APP NAVIGATION — focused screens instead of a long document */
+nav{grid-template-columns:repeat(5,minmax(0,1fr));}
+nav button{min-height:54px;gap:5px;font-size:10px;letter-spacing:.15px;}
+nav button:before{font-size:19px;line-height:20px}
+#bhome:before{content:"◈"}#bmoney:before{content:"▤"}#bassets:before{content:"◇"}#bplan:before{content:"◷"}#bmore:before{content:"•••"}
+.section-nav{max-width:960px;margin:0 auto 16px;padding:0 2px;animation:onyxNavIn .2s ease-out}
+.section-nav.hidden{display:none!important}
+.section-nav-label{font-size:9px;letter-spacing:1.7px;color:#6f9c80;margin:0 0 8px 3px}
+.section-nav-items{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 7px;scrollbar-width:none}
+.section-nav-items::-webkit-scrollbar{display:none}
+.section-nav-items button{flex:0 0 auto;min-height:38px;padding:9px 14px;border:1px solid rgba(121,164,133,.17);border-radius:12px;background:rgba(16,25,19,.88);color:#9bb2a2;font-size:12px;box-shadow:none;white-space:nowrap}
+.section-nav-items button.active{background:linear-gradient(135deg,rgba(0,112,64,.36),rgba(0,77,45,.2));border-color:rgba(0,200,120,.42);color:#e2ffed;box-shadow:inset 0 1px rgba(255,255,255,.05)}
+@keyframes onyxNavIn{from{opacity:.45;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:901px){nav{grid-template-columns:repeat(5,minmax(0,1fr));}}
+@media(max-width:600px){nav button{min-height:51px;font-size:9px}.section-nav{margin-bottom:10px}.section-nav-items button{font-size:11px;min-height:36px;padding:8px 12px}}
+</style>
