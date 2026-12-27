@@ -136,3 +136,13 @@ test('rising categories excludes the incomplete selected month and ignores gaps'
   assert.deepEqual(rows[0].amounts,[100,120,150]);
   assert.deepEqual(budgetApi.risingCategories([{kind:'expense',c:'X',n:100,date:'2026-09-01'}],'2026-11',3),[]);
 });
+
+test('recommendations use three prior months, median, buffer and currency isolation',()=>{
+ const ops=[];
+ for(const [month,amount] of [['10',100],['11',1000],['12',200]])ops.push({kind:'expense',c:'Їжа',n:amount,date:'2026-'+month+'-05',currency:'UAH'});
+ ops.push({kind:'expense',c:'Їжа',n:999,date:'2027-01-05',currency:'UAH'});
+ ops.push({kind:'expense',c:'Їжа',n:100,date:'2026-12-05',currency:'USD'});
+ const rows=budgetApi.recommendations(ops,'2027-01');
+ assert.equal(rows.length,1);assert.deepEqual(rows[0].amounts,[100,1000,200]);assert.equal(rows[0].median,200);assert.equal(rows[0].suggested,210);
+ assert.deepEqual(budgetApi.recommendations(ops,'2027-13'),[]);
+});
