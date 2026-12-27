@@ -44,6 +44,33 @@ test('opens ONYX offline after the first successful online visit', async ({ page
 });
 
 
+test('creates and reloads a real transaction while fully offline', async ({ page, context }) => {
+  await page.goto('/');
+  await expect(page.locator('#home')).toBeVisible();
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+
+  // The shell must be installed before taking the browser offline.
+  await context.setOffline(true);
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Операція' }).click();
+  await expect(page.locator('#operationForm')).toBeVisible();
+  await page.locator('#kind').selectOption('expense');
+  await page.locator('#operationAccount').selectOption({ index: 0 });
+  await page.locator('#amount').fill('246.80');
+  await page.locator('#categoryPreset').selectOption('Продукти та супермаркет');
+  await page.locator('#operationForm button[type="submit"]').click();
+
+  await page.reload();
+  await expect(page.locator('#home')).toBeVisible();
+  await page.locator('#bmoney').click();
+  await page.getByRole('button', { name: 'Історія', exact: true }).click();
+  await page.locator('#historySearch').fill('246.80');
+  await expect(page.locator('#historyCount')).toContainText('1');
+  await expect(page.locator('#allHistory')).toContainText('Продукти та супермаркет');
+  await expect(page.locator('#allHistory')).toContainText('246,80');
+});
+
 test('persists real app changes offline and keeps a pending sync record in IndexedDB', async ({ page, context }) => {
   await page.goto('/');
   await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
