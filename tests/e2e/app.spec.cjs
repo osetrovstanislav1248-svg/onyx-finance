@@ -261,3 +261,34 @@ test('validates a backup before restore and restores saved financial goals', asy
   expect(persisted).toBe(true);
 });
 
+test('protects an account that is linked to a financial goal from deletion', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
+
+  await page.locator('#newAccountName').fill('ONYX Protected Goal Account');
+  await page.locator('#newAccountType').selectOption({ label: 'Заощадження' });
+  await page.locator('#newAccountCurrency').selectOption('UAH');
+  await page.locator('#newAccountBalance').fill('0');
+  await page.locator('#accountForm button[type="submit"]').click();
+
+  await page.locator('#financialGoalName').fill('ONYX Protected Goal');
+  await page.locator('#financialGoalTarget').fill('5000');
+  await page.locator('#financialGoalCurrency').selectOption('UAH');
+  const accountId = await page.locator('#financialGoalAccount option').filter({ hasText: 'ONYX Protected Goal Account' }).getAttribute('value');
+  await page.locator('#financialGoalAccount').selectOption(accountId);
+  await page.locator('#financialGoalForm button[type="submit"]').click();
+
+  const result = await page.evaluate(id => {
+    let message = '';
+    const originalAlert = window.alert;
+    window.alert = value => { message = String(value); };
+    deleteAccount(id);
+    window.alert = originalAlert;
+    return { exists: accounts.some(account => String(account.id) === String(id)), message };
+  }, accountId);
+
+  expect(result.exists).toBe(true);
+  expect(result.message).toContain('фінансова ціль');
+});
+
