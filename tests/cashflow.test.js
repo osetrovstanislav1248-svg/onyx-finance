@@ -32,3 +32,9 @@ test('currency totals keep inflows and outflows separate and ignore reminders', 
   ]);
   assert.deepEqual(totals,{UAH:{inflow:100,outflow:25},USD:{inflow:0,outflow:10}});
 });
+
+test('long-running weekly schedules still expand near the requested date', () => {
+  const dates = cashflow.expandOccurrences({date:'2000-01-01',recurrence:'weekly'},'2026-12-01','2026-12-31');
+  assert.ok(dates.length >= 4);
+  assert.ok(dates.every(date => date >= '2026-12-01' && date <= '2026-12-31'));
+});
