@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  const validDate=v=>{const d=new Date(v);return v!=null&&v!==''&&Number.isFinite(d.getTime())};
- const amount=v=>Number.isFinite(Number(v));
+ const amount=v=>v!==null&&v!==undefined&&typeof v!=='boolean'&&!(typeof v==='string'&&!v.trim())&&Number.isFinite(Number(v));
  function auditData(data){
   const issues=[];
   const guidance={
