@@ -68,3 +68,42 @@ test('mobile layout keeps all five primary navigation controls available', async
   await page.locator('#bmore').click();
   await expect(page.locator('#interfaceMode')).toBeVisible();
 });
+
+test('creates an expense and finds it in the transaction history', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Операція' }).click();
+
+  await expect(page.locator('#operationForm')).toBeVisible();
+  await page.locator('#kind').selectOption('expense');
+  await expect(page.locator('#operationAccount option')).not.toHaveCount(0);
+  await page.locator('#operationAccount').selectOption({ index: 0 });
+  await page.locator('#amount').fill('123.45');
+  await page.locator('#categoryPreset').selectOption('Продукти та супермаркет');
+  await page.locator('#operationForm button[type="submit"]').click();
+
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Історія' }).click();
+  await page.locator('#historySearch').fill('123.45');
+  await expect(page.locator('#historyCount')).toContainText('1');
+  await expect(page.locator('#allHistory')).toContainText('Продукти та супермаркет');
+  await expect(page.locator('#allHistory')).toContainText('123,45');
+});
+
+test('creates an additional account and keeps it after reload', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
+
+  await page.locator('#newAccountName').fill('ONYX E2E Test Account');
+  await page.locator('#newAccountType').selectOption({ label: 'Заощадження' });
+  await page.locator('#newAccountCurrency').selectOption('UAH');
+  await page.locator('#newAccountBalance').fill('2500');
+  await page.locator('#accountForm button[type="submit"]').click();
+
+  await expect(page.locator('#accounts')).toContainText('ONYX E2E Test Account');
+  await page.reload();
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
+  await expect(page.locator('#accounts')).toContainText('ONYX E2E Test Account');
+});
