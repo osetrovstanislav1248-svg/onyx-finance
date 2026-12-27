@@ -17,6 +17,13 @@
   });
   return rows;
  }
- root.ONYXBudgets={monthKey,summarize};
+ function copyMonth(budgets,sourceMonth,targetMonth){
+  if(!/^\\d{4}-\\d{2}$/.test(sourceMonth)||monthKey(sourceMonth+'-01')!==sourceMonth||!/^\\d{4}-\\d{2}$/.test(targetMonth)||monthKey(targetMonth+'-01')!==targetMonth||sourceMonth===targetMonth)return [];
+  const rows=Array.isArray(budgets)?budgets:[];
+  const key=b=>String(b.category||'').trim().toLocaleLowerCase('uk-UA')+'|'+String(b.currency||'UAH').toUpperCase();
+  const existing=new Set(rows.filter(b=>b&&b.month===targetMonth).map(key));
+  return rows.filter(b=>b&&b.month===sourceMonth&&Number.isFinite(Number(b.limit))&&Number(b.limit)>0&&!existing.has(key(b))).map(b=>({...b,month:targetMonth}));
+ }
+ root.ONYXBudgets={monthKey,summarize,copyMonth};
  if(typeof module!=='undefined'&&module.exports)module.exports=root.ONYXBudgets;
 })(typeof window!=='undefined'?window:globalThis);
