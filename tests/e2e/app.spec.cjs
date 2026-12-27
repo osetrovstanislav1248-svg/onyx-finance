@@ -638,7 +638,7 @@ test('exports analytics summary and breakdown to CSV', async ({ page }) => {
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Експортувати аналітичний звіт CSV' }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^onyx-analytics-\\d{4}-\\d{2}-\\d{2}\\.csv$/);
+  expect(download.suggestedFilename()).toMatch(/^onyx-analytics-\d{4}-\d{2}-\d{2}\.csv$/);
 });
 
 test('exports the currently filtered transaction history to CSV', async ({ page }) => {
