@@ -15,8 +15,9 @@ module.exports = defineConfig({
     serviceWorkers: 'block'
   },
   projects: [
-    { name: 'chromium-desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'chromium-mobile', use: { ...devices['iPhone 13'], browserName: 'chromium' } }
+    { name: 'chromium-desktop', testMatch: 'app.spec.cjs', use: { ...devices['Desktop Chrome'] } },
+    { name: 'chromium-mobile', testMatch: 'app.spec.cjs', use: { ...devices['iPhone 13'], browserName: 'chromium' } },
+    { name: 'chromium-pwa-offline', testMatch: 'pwa.spec.cjs', use: { ...devices['Desktop Chrome'], serviceWorkers: 'allow' } }
   ],
   webServer: {
     command: 'node tests/e2e/server.cjs',
