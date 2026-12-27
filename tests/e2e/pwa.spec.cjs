@@ -197,3 +197,30 @@ test('rejects a corrupted IndexedDB snapshot while preserving the localStorage c
   });
   expect(repairedMirror).toBe(9);
 });
+
+test('recreates a missing outbox record when localStorage is newer than IndexedDB', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
+  await page.evaluate(async () => {
+    const latest = await window.ONYXOfflineStore.readLatest();
+    const snapshot = JSON.parse(localStorage.getItem('fincontrol_v1'));
+    snapshot.ops.unshift({ id: 'interrupted-local-op', n: 31, kind: 'expense', k: 'expense', c: 'Interrupted local write', accountId: snapshot.accounts[0].id, currency: 'UAH', date: new Date().toISOString() });
+    localStorage.setItem('fincontrol_v1', JSON.stringify(snapshot));
+    localStorage.setItem('fincontrol_v1_saved_at', String(latest.savedAt + 1000));
+    const db = await window.ONYXOfflineStore.open();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('outbox', 'readwrite');
+      tx.objectStore('outbox').delete('local-state');
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  });
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
+  await expect.poll(async () => page.evaluate(async () => {
+    const latest = await window.ONYXOfflineStore.readLatest();
+    const pending = await window.ONYXOfflineStore.listPending();
+    return latest.payload.ops.some(op => op.id === 'interrupted-local-op') && pending.length === 1 && pending[0].status === 'pending';
+  })).toBe(true);
+});
