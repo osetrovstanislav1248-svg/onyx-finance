@@ -89,3 +89,21 @@ test('does not report a completed goal as a duplicate active account allocation'
  ]}});
  assert.ok(!r.issues.some(x=>x.code==='duplicate-active-goal-account'));
 });
+
+
+test('does not treat null, blank strings or booleans as valid financial amounts',()=>{
+ const r=integrity.auditData({
+  accounts:[{id:'a',opening:null,currency:'UAH'}],
+  ops:[
+   {id:'blank',n:'   ',kind:'expense',c:'Food',accountId:'a',currency:'UAH',date:'2026-12-01'},
+   {id:'boolean',n:true,kind:'income',c:'Other',accountId:'a',currency:'UAH',date:'2026-12-01'}
+  ],
+  assets:[{id:'asset',name:'Asset',value:null,currency:'UAH'}],
+  debts:[{id:'debt',direction:'payable',amount:'',currency:'UAH',date:'2026-12-01',payments:[]}]
+ });
+ const codes=r.issues.map(x=>x.code);
+ assert.ok(codes.includes('invalid-operation-amount'));
+ assert.ok(codes.includes('invalid-asset-value'));
+ assert.ok(codes.includes('invalid-debt-amount'));
+ assert.equal(codes.includes('invalid-opening-balance'),false);
+});
