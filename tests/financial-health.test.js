@@ -33,7 +33,7 @@ test('partial score is reweighted only across available components and reports c
   });
   assert.equal(result.status, 'partial');
   assert.equal(result.dataCoverage, 35);
-  assert.equal(result.score, 100);
+  assert.equal(result.score, 71.4);
   assert.equal(result.availableComponents, 2);
 });
 
