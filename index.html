@@ -806,7 +806,7 @@ function wSave(){const cfg=wCfg(),old=settings.wealth;['wsPReturn','wsPFlow','ws
 
 // Browser back + iPhone edge-swipe navigation. Form controls and horizontal carousels are ignored.
 window.__onyxNavStack=window.__onyxNavStack||[];
-try{if(!history.state||!history.state.onyxTab)history.replaceState({onyxTab:'home'},'','#home')}catch(e){}
+try{history.replaceState({onyxTab:'home'},'','#home')}catch(e){}
 window.addEventListener('popstate',()=>{if(window.__onyxNavStack&&window.__onyxNavStack.length){const previous=window.__onyxNavStack.pop();tab(previous,{fromBack:true})}});
 (function(){let start=null;document.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const t=e.touches[0],target=e.target;if(t.clientX>32||target.closest('input,textarea,select,button,[contenteditable="true"],.portfolio-ranges,.carousel'))return;start={x:t.clientX,y:t.clientY};},{passive:true});document.addEventListener('touchend',e=>{if(!start||e.changedTouches.length!==1){start=null;return}const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;if(dx>88&&Math.abs(dy)<70&&window.__onyxNavStack&&window.__onyxNavStack.length){if(history.state&&history.state.onyxTab)history.back();else onyxBack()}},{passive:true})})();
 
