@@ -517,6 +517,15 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 <button type="button" class="secondary" onclick="runDataIntegrityCheck()">Перевірити мої дані</button>
 <div id="integrityReport" class="hint" aria-live="polite">Перевірка ще не запускалася.</div>
 </section>
+<section><h3>Перенесення історії з іншого застосунку</h3>
+<p class="hint">Імпортуй CSV із доходами та витратами. ONYX автоматично розпізнає типові назви колонок українською та англійською, покаже попередній перегляд і відфільтрує точні дублікати. Файл обробляється лише на цьому пристрої.</p>
+<label for="moneonImportFile">Файл історії (CSV)</label><input id="moneonImportFile" type="file" accept=".csv,.txt,text/csv,text/plain" onchange="inspectMoneonCsv(event)">
+<label for="moneonImportAccount">Рахунок для імпортованих операцій</label><select id="moneonImportAccount"></select>
+<div id="moneonImportPreview" class="hint" aria-live="polite">Вибери CSV-файл. Підтримуються дати, суми, типи операцій, категорії, описи та валюти.</div>
+<div id="moneonImportRows" class="hidden"></div>
+<button id="moneonImportConfirm" class="hidden" type="button" onclick="commitMoneonImport()">Імпортувати перевірені операції</button>
+<p class="hint">Якщо у файлі немає окремої колонки типу, знак суми визначає дохід або витрату. Рядки з невідомою датою, сумою чи валютою будуть пропущені. Це імпорт CSV, а не пряме підключення до Moneon.</p>
+</section>
 <section><h3>Резервна копія та відновлення</h3>
 <p class="hint">Резервна копія містить рахунки, операції, активи, борги й історію погашень, криптоугоди, збережені котирування, цілі, налаштування та курси валют. Файл обробляється локально в браузері — він не надсилається на сервер.</p>
 <button onclick="exportData()">Завантажити резервну копію JSON</button>
