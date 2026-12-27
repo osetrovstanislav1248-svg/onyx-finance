@@ -13,7 +13,7 @@ const editor = html.slice(start, end);
 function element(value = '') {
   return {
     value, textContent: '', innerHTML: '', open: false, opened: false, closed: false,
-    classList: { toggle() {}, add() {}, remove() {} },
+    classList: { states: {}, toggle(name, force) { this.states[name] = force; }, add(name) { this.states[name] = true; }, remove(name) { this.states[name] = false; } },
     showModal() { this.open = true; this.opened = true; },
     close() { this.open = false; this.closed = true; },
     setAttribute() { this.open = true; }
@@ -72,6 +72,6 @@ test('same-currency transfer editor hides the separate received amount', () => {
   const { elements } = runEditor(operation, []);
   assert.equal(elements.operationEditAmount.value, 75);
   assert.equal(elements.operationEditReceived.value, 75);
-  assert.equal(elements.operationEditReceivedWrap.classList.toggle ? true : false, true);
+  assert.equal(elements.operationEditReceivedWrap.classList.states.hidden, true);
   assert.equal(elements.operationEditDialog.opened, true);
 });
