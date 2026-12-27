@@ -1369,7 +1369,7 @@ function inspectMoneonCsv(event){
 function commitMoneonImport(){
  if(!pendingMoneonImport.length)return;
  const accountId=$('moneonImportAccount').value,account=accounts.find(a=>String(a.id)===String(accountId));if(!account){alert('Спочатку створи або обери рахунок.');return}
- const currency=account.currency||'UAH',eligible=pendingMoneonImport.filter(x=>x.accountId===account.id&&x.currency===currency),existing=new Set(ops.map(moneonDuplicateKey)),seen=new Set(),fresh=eligible.filter(x=>{const k=moneonDuplicateKey(x);if(existing.has(k)||seen.has(k))return false;seen.add(k);return true});
+ const currency=account.currency||'UAH',eligible=pendingMoneonImport.filter(x=>x.currency===currency).map(x=>({...x,accountId:account.id})),existing=new Set(ops.map(moneonDuplicateKey)),seen=new Set(),fresh=eligible.filter(x=>{const k=moneonDuplicateKey(x);if(existing.has(k)||seen.has(k))return false;seen.add(k);return true});
  if(!fresh.length){$('moneonImportPreview').textContent='Нових операцій для імпорту немає. Усі записи вже існують або не відповідають валюті рахунку.';return}
  const previous=ops;ops=[...fresh,...ops];if(!save()){ops=previous;return}
  $('moneonImportPreview').textContent='Імпорт завершено: '+fresh.length+' операцій додано до «'+account.name+'». Дублів пропущено: '+(pendingMoneonImport.length-fresh.length)+'.';pendingMoneonImport=[];$('moneonImportConfirm').classList.add('hidden');$('moneonImportRows').classList.add('hidden');$('moneonImportFile').value='';render();refreshAccountSelects();renderHistory();
