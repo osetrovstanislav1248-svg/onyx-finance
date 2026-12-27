@@ -675,7 +675,7 @@ async function initializeOfflineStorage(){
  if(!window.ONYXOfflineStore){setStorageStatus('fallback','● LOCAL · РЕЗЕРВ');return}
  setStorageStatus('pending','● ПЕРЕВІРКА СХОВИЩА…');
  try{
-  const localSavedAt=Number(localStorage.getItem(KEY+'_saved_at'))||0;
+  const localSavedAt=Number(localStorage.getItem(KEY+'_saved_at'))||(localStorage.getItem(KEY)?Date.now():0);
   const result=await window.ONYXOfflineStore.initialize(currentData(),localSavedAt);
   if(result.restored&&result.snapshot){
    localStorage.setItem(KEY,JSON.stringify(result.snapshot));
