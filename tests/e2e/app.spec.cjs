@@ -292,3 +292,37 @@ test('protects an account that is linked to a financial goal from deletion', asy
   expect(result.message).toContain('фінансова ціль');
 });
 
+
+test('imports income and expense CSV rows with duplicate protection', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bmore').click();
+  await page.getByRole('button', { name: /Налаштування та дані/ }).click();
+  await expect(page.locator('#assets')).toBeVisible();
+  const csv = [
+    'date;amount;type;category;description;currency',
+    '27.12.2026;1500;income;Зарплата;Тестова зарплата;UAH',
+    '26.12.2026;-250;expense;Продукти;Тестовий магазин;UAH'
+  ].join('\n');
+  await page.locator('#moneonImportFile').setInputFiles({
+    name: 'moneon-history.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(csv)
+  });
+  await expect(page.locator('#moneonImportPreview')).toContainText('розпізнано: 2');
+  await expect(page.locator('#moneonImportConfirm')).toBeVisible();
+  await page.locator('#moneonImportConfirm').click();
+  await expect(page.locator('#moneonImportPreview')).toContainText('Імпорт завершено: 2 операцій');
+  const imported = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('fincontrol_v1') || '{}');
+    return (saved.ops || []).filter(x => x.importSource === 'CSV').map(x => ({ kind: x.kind, n: x.n, c: x.c }));
+  });
+  expect(imported).toHaveLength(2);
+  expect(imported.map(x => x.kind).sort()).toEqual(['expense', 'income']);
+  await page.locator('#moneonImportFile').setInputFiles({
+    name: 'moneon-history-again.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(csv)
+  });
+  await expect(page.locator('#moneonImportPreview')).toContainText('нових: 0');
+  await expect(page.locator('#moneonImportConfirm')).toBeHidden();
+});
