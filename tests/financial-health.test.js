@@ -71,3 +71,26 @@ test('debt score is zero at or above 50 percent of annual income', () => {
   const result = calculate({ income: 1000, payable: 6000 });
   assert.equal(result.defs[2][3], 0);
 });
+
+test('financial health exposes transparent formulas, practical next steps and incomplete-data coverage', () => {
+  const result = calculate({
+    reserve: 9000, essential: 3000,
+    income: 3000, expense: 2400,
+    payable: 6000,
+    months: [{ income: 3000, expense: 2500 }, { income: 0, expense: 0 }, { income: 3000, expense: 2400 }],
+    groups: [75, 25],
+    goals: [{ target: 10000, saved: 2500 }]
+  });
+  assert.equal(result.coverage, 100);
+  assert.equal(result.defs.length, 6);
+  assert.ok(result.defs.every(x => typeof x[2] === 'string' && typeof x[5] === 'string' && typeof x[6] === 'string' && typeof x[7] === 'string'));
+  assert.equal(result.defs[0][4], '3 міс. із 6');
+  assert.match(result.defs[2][5], /не частка щомісячного платежу/);
+  assert.equal(result.missing, 0);
+});
+
+test('invalid or incomplete monthly history is not scored as savings consistency', () => {
+  const result = calculate({ months: [{ income: 100, expense: 20 }, { income: 0, expense: 0 }, { income: -1, expense: 0 }] });
+  assert.equal(result.defs[3][3], null);
+  assert.equal(result.coverage, 0);
+});
