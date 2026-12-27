@@ -235,7 +235,9 @@ test('validates a backup before restore and restores saved financial goals', asy
   });
 
   await page.locator('#bmore').click();
-  await page.locator('details').filter({ hasText: 'Резервна копія та відновлення' }).locator('summary').click();
+  await page.getByRole('button', { name: /Налаштування та дані/ }).click();
+  await expect(page.locator('#assets')).toBeVisible();
+  await expect(page.locator('#assetPanelSettings')).toBeVisible();
   await page.locator('#backupFile').setInputFiles({
     name: 'onyx-e2e-restore.json',
     mimeType: 'application/json',
