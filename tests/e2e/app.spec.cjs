@@ -373,3 +373,32 @@ test('financial simulator models a what-if scenario without changing actual acco
   const after = await page.evaluate(() => totalBalance());
   expect(after).toBe(before);
 });
+
+test('simulator uses each wealth goal planned monthly contribution, not the full household surplus', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => tab('wealth'));
+  await page.locator('#wgName').fill('ONYX Simulator Goal A');
+  await page.locator('#wgTarget').fill('10000');
+  await page.locator('#wgSaved').fill('1000');
+  await page.locator('#wgMonthly').fill('250');
+  await page.getByRole('button', { name: /Додати ціль/ }).click();
+  await page.locator('#wgName').fill('ONYX Simulator Goal B');
+  await page.locator('#wgTarget').fill('20000');
+  await page.locator('#wgSaved').fill('2000');
+  await page.locator('#wgMonthly').fill('500');
+  await page.getByRole('button', { name: /Додати ціль/ }).click();
+
+  await page.locator('#bmore').click();
+  await page.locator('#interfaceMode').selectOption('advanced');
+  await page.locator('#bplan').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Симулятор' }).click();
+
+  const goals = page.locator('#simGoals');
+  await expect(goals).toContainText('ONYX Simulator Goal A');
+  await expect(goals).toContainText('ONYX Simulator Goal B');
+  await expect(goals).toContainText('Плановий внесок / міс.');
+  const cards = goals.locator('.sim-goal');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.filter({ hasText: 'ONYX Simulator Goal A' })).toContainText('250');
+  await expect(cards.filter({ hasText: 'ONYX Simulator Goal B' })).toContainText('500');
+});
