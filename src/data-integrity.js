@@ -54,6 +54,34 @@
    if(!amount(a.value)||Number(a.value)<0)add('error','invalid-asset-value','Вартість активу має бути невід’ємною числовою сумою.','asset',i);
    if(a.currency&&!/^[A-Z]{3}$/.test(String(a.currency)))add('warning','invalid-asset-currency','Некоректний код валюти активу.','asset',i);
   });
+  const debts=Array.isArray(data.debts)?data.debts:[];
+  const debtIds=new Set();
+  debts.forEach((d,i)=>{
+   if(!d||typeof d!=='object'){add('error','invalid-debt','Запис боргу має некоректний формат.','debt',i);return;}
+   const id=String(d.id??'');
+   if(id&&debtIds.has(id))add('warning','duplicate-debt-id','Повторюється ідентифікатор боргу: '+id+'.','debt',i);
+   if(id)debtIds.add(id);
+   if(!['receivable','payable'].includes(d.direction))add('error','invalid-debt-direction','Невідомий напрямок боргу.','debt',i);
+   if(!amount(d.amount)||Number(d.amount)<=0)add('error','invalid-debt-amount','Сума боргу має бути більшою за нуль.','debt',i);
+   if(!/^[A-Z]{3}$/.test(String(d.currency||'UAH')))add('warning','invalid-debt-currency','Некоректний код валюти боргу.','debt',i);
+   if(!validDate(d.date))add('warning','invalid-debt-date','У боргу відсутня або некоректна дата.','debt',i);
+   const payments=Array.isArray(d.payments)?d.payments:[];
+   let paid=0;
+   payments.forEach((p,j)=>{
+    if(!p||!amount(p.amount)||Number(p.amount)<=0){add('error','invalid-debt-payment','Некоректна сума погашення боргу.','debt',i);return;}
+    if(!validDate(p.date))add('warning','invalid-debt-payment-date','У погашенні боргу відсутня або некоректна дата.','debt',i);
+    paid+=Number(p.amount);
+   });
+   if(amount(d.amount)&&paid>Number(d.amount)+0.005)add('error','debt-overpaid','Сума зафіксованих погашень перевищує початковий борг.','debt',i);
+  });
+  const cryptoTransactions=Array.isArray(data.cryptoTransactions)?data.cryptoTransactions:[];
+  if(cryptoTransactions.length){
+   try{
+    const core=root.ONYXFinanceCore;
+    if(!core||typeof core.calculateCryptoPortfolio!=='function')add('info','crypto-check-unavailable','Перевірка криптоісторії недоступна в цьому середовищі.','crypto',null);
+    else core.calculateCryptoPortfolio(cryptoTransactions,data.cryptoQuotes||{});
+   }catch(error){add('error','invalid-crypto-ledger','Криптоісторія має суперечність: '+String(error&&error.message||error)+'.','crypto',null);}
+  }
   const summary={errors:issues.filter(x=>x.severity==='error').length,warnings:issues.filter(x=>x.severity==='warning').length,info:issues.filter(x=>x.severity==='info').length};
   return {checkedAt:new Date().toISOString(),summary,issues};
  }
