@@ -75,3 +75,30 @@ test('unbudgeted expenses treat a budget as currency-specific', () => {
   assert.equal(rows.length,1);
   assert.equal(rows[0].currency,'USD');
 });
+
+test('budget history returns chronological monthly totals and keeps currencies separate', () => {
+  const operations = [
+    {kind:'expense',c:'Продукти',n:100,date:'2026-10-02',currency:'UAH'},
+    {kind:'expense',c:'Продукти',n:50,date:'2026-11-02',currency:'UAH'},
+    {kind:'expense',c:'Пальне',n:20,date:'2026-11-03',currency:'USD'},
+    {kind:'income',c:'Зарплата',n:900,date:'2026-11-04',currency:'UAH'},
+    {type:'transfer',kind:'expense',c:'Переказ',n:700,date:'2026-11-05',currency:'UAH'}
+  ];
+  const budgets = [
+    {month:'2026-10',category:'Продукти',limit:200,currency:'UAH'},
+    {month:'2026-11',category:'Продукти',limit:80,currency:'UAH'},
+    {month:'2026-11',category:'Пальне',limit:40,currency:'USD'}
+  ];
+  const rows = budgetApi.history(operations,budgets,'2026-11',2);
+  assert.deepEqual(rows.map(x=>x.month),['2026-10','2026-11']);
+  assert.deepEqual(rows[0].currencies.map(x=>[x.currency,x.spent,x.limit]),[['UAH',100,200]]);
+  assert.deepEqual(rows[1].currencies.map(x=>[x.currency,x.spent,x.limit]),[['UAH',50,80],['USD',20,40]]);
+  assert.equal(rows[1].categories.length,2);
+  assert.deepEqual(budgetApi.history([],[],'invalid',6),[]);
+});
+
+test('budget history includes budget-only months with zero spending', () => {
+  const [row] = budgetApi.history([], [{month:'2026-12',category:'Їжа',limit:500,currency:'UAH'}], '2026-12', 1);
+  assert.equal(row.currencies[0].spent,0);
+  assert.equal(row.currencies[0].limit,500);
+});
