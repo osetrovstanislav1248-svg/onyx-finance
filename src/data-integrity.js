@@ -90,6 +90,20 @@
    if(!amount(a.value)||Number(a.value)<0)add('error','invalid-asset-value','Вартість активу має бути невід’ємною числовою сумою.','asset',i);
    if(a.currency&&!/^[A-Z]{3}$/.test(String(a.currency)))add('warning','invalid-asset-currency','Некоректний код валюти активу.','asset',i);
   });
+  const investmentTypes=['etf','stock','bond','real_estate','taxi','business','deposit','equipment','other'];
+  assets.forEach((a,i)=>{
+   if(!a||typeof a!=='object')return;
+   for(const field of ['invested','income','costs'])if(a[field]!=null&&(!amount(a[field])||Number(a[field])<0))add('error','invalid-investment-amount','Некоректне поле '+field+' в інвестиції.','asset',i);
+   if(a.assetType&&!investmentTypes.includes(a.assetType))add('warning','invalid-investment-type','Невідомий тип інвестиції.','asset',i);
+   if(a.url){try{const u=new URL(a.url);if(!['http:','https:'].includes(u.protocol))throw new Error('scheme')}catch(e){add('warning','invalid-investment-url','Посилання активу має бути http або https.','asset',i)}}
+  });
+  const reconciliations=Array.isArray(data.reconciliations)?data.reconciliations:[];
+  reconciliations.forEach((r,i)=>{
+   if(!r||typeof r!=='object'){add('error','invalid-reconciliation','Запис звірки має некоректний формат.','reconciliation',i);return;}
+   if(!String(r.accountId||''))add('error','invalid-reconciliation-account','У звірці не вказаний рахунок.','reconciliation',i);
+   if(!amount(r.expected)||!amount(r.actual)||!amount(r.difference))add('error','invalid-reconciliation-amount','Суми звірки мають бути числами.','reconciliation',i);
+   if(validDate(r.date)&&amount(r.expected)&&amount(r.actual)&&Math.abs(Number(r.difference)-(Number(r.actual)-Number(r.expected)))>0.005)add('warning','reconciliation-difference-mismatch','Розбіжність не відповідає фактичному й розрахунковому залишку.','reconciliation',i);
+  });
   const debts=Array.isArray(data.debts)?data.debts:[];
   const debtIds=new Set();
   debts.forEach((d,i)=>{
