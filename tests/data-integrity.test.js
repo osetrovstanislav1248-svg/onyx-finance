@@ -61,3 +61,12 @@ test('checks crypto history using the official portfolio calculator',()=>{
  ],cryptoQuotes:{}});
  assert.ok(r.issues.some(x=>x.code==='invalid-crypto-ledger'));
 });
+
+test('every integrity finding includes practical guidance and record location',()=>{
+ const r=integrity.auditData({accounts:[{id:'a',opening:'bad',currency:'UAH'}],ops:[{id:'o',n:-5,kind:'expense',c:'Їжа',accountId:'a',date:'bad'}],assets:[],debts:[]});
+ const issue=r.issues.find(x=>x.code==='invalid-opening-balance');
+ assert.equal(issue.entity,'account');
+ assert.equal(issue.index,0);
+ assert.ok(issue.recommendation.includes('Звір'));
+ assert.ok(r.issues.every(x=>typeof x.recommendation==='string'&&x.recommendation.length>10));
+});
