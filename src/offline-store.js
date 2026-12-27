@@ -37,7 +37,7 @@
  async function persist(snapshot,options){
   const opts=options||{},savedAt=Number(opts.savedAt)||Date.now(),json=JSON.stringify(snapshot);
   if(typeof json!=='string')throw new TypeError('Не вдалося серіалізувати дані ONYX');
-  writeChain=writeChain.then(async()=>{
+  writeChain=writeChain.catch(()=>{}).then(async()=>{
    const checksum=await digest(json);
    const revision=savedAt+'-'+(root.crypto&&root.crypto.randomUUID?root.crypto.randomUUID():Math.random().toString(36).slice(2));
    const record={id:STATE_ID,clientId:getClientId(),revision,savedAt,schemaVersion:Number(snapshot&&snapshot.schemaVersion)||1,checksum,payload:snapshot};
@@ -85,7 +85,12 @@
   const latest=await readLatest();
   const localTime=Number(localSavedAt)||0;
   if(latest&&latest.savedAt>localTime)return {snapshot:latest.payload,restored:true,persistentStorage,hasIndexedDB:true,savedAt:latest.savedAt};
-  return {snapshot:null,restored:false,persistentStorage,hasIndexedDB:true,savedAt:latest&&latest.savedAt};
+  if(latest&&localTime>latest.savedAt){
+   const json=JSON.stringify(initialSnapshot),checksum=await digest(json),tx=createTransaction(db,STATE_STORE,'readwrite'),done=transactionDone(tx);
+   tx.objectStore(STATE_STORE).put({id:STATE_ID,clientId:getClientId(),revision:'baseline-'+localTime,savedAt:localTime,schemaVersion:Number(initialSnapshot&&initialSnapshot.schemaVersion)||1,checksum,payload:initialSnapshot});
+   await done;
+  }
+  return {snapshot:null,restored:false,persistentStorage,hasIndexedDB:true,savedAt:Math.max(localTime,latest&&latest.savedAt||0)};
   });
   return writeChain;
  }
