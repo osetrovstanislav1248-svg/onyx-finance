@@ -1,4 +1,4 @@
-const CACHE_NAME = 'onyx-finance-v85';
+const CACHE_NAME = 'onyx-finance-v86';
 const BASE_PATH = new URL('./', self.location).pathname;
 const APP_SHELL = [
   BASE_PATH,
@@ -7,6 +7,7 @@ const APP_SHELL = [
   BASE_PATH + 'icon.svg',
   BASE_PATH + 'src/offline-store.js',
   BASE_PATH + 'src/backup.js',
+  BASE_PATH + 'src/goals.js',
   BASE_PATH + 'src/finance-core.js',
   BASE_PATH + 'src/data-integrity.js',
   BASE_PATH + 'src/operation-guards.js',
