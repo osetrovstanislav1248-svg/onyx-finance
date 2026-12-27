@@ -11,6 +11,28 @@ test('opens ONYX offline after the first successful online visit', async ({ page
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await expect(page.locator('#bhome')).toBeVisible();
 
+  const shellAudit = await page.evaluate(async () => {
+    const paths = [
+      './', './index.html', './manifest.webmanifest', './icon.svg',
+      './src/offline-store.js', './src/backup.js', './src/goals.js',
+      './src/finance-core.js', './src/data-integrity.js', './src/operation-guards.js',
+      './src/budgets.js', './src/cashflow.js', './src/analytics.js',
+      './src/debts.js', './src/wishlist.js', './src/investments.js',
+      './src/reconciliation.js'
+    ];
+    const cacheNames = (await caches.keys()).filter(name => name.startsWith('onyx-finance-'));
+    const missing = [];
+    for (const path of paths) {
+      const url = new URL(path, location.href).href;
+      if (!await caches.match(url, { ignoreSearch: true })) missing.push(path);
+    }
+    return { cacheNames, missing, coreLoaded: Boolean(window.ONYXFinanceCore), storageLoaded: Boolean(window.ONYXOfflineStore) };
+  });
+  expect(shellAudit.cacheNames.length).toBeGreaterThan(0);
+  expect(shellAudit.missing).toEqual([]);
+  expect(shellAudit.coreLoaded).toBe(true);
+  expect(shellAudit.storageLoaded).toBe(true);
+
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('#home')).toBeVisible();
