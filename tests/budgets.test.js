@@ -49,3 +49,29 @@ test('copyMonth clones only missing categories into the target month', () => {
   assert.equal(budgets.copyMonth(rows,'2026-11','2026-11').length,0);
   assert.equal(budgets.copyMonth(rows,'bad','2026-12').length,0);
 });
+
+test('unbudgeted expenses are grouped by category and currency without counting transfers or covered categories', () => {
+  const operations = [
+    {kind:'expense',c:'Кафе',n:120,date:'2026-12-03',currency:'UAH'},
+    {kind:'expense',c:'Кафе',n:80,date:'2026-12-18',currency:'UAH'},
+    {kind:'expense',c:'Пальне',n:50,date:'2026-12-18',currency:'USD'},
+    {kind:'expense',c:'Продукти',n:500,date:'2026-12-18',currency:'UAH'},
+    {type:'transfer',kind:'expense',c:'Переказ',n:900,date:'2026-12-18',currency:'UAH'},
+    {kind:'expense',c:'Інше',n:100,date:'2026-11-18',currency:'UAH'}
+  ];
+  const budgets = [{month:'2026-12',category:'Продукти',limit:1000,currency:'UAH'}];
+  const rows = budgets.unbudgeted(operations,budgets,'2026-12');
+  assert.deepEqual(rows.map(x=>[x.category,x.currency,x.spent,x.operations]),[
+    ['Кафе','UAH',200,2],['Пальне','USD',50,1]
+  ]);
+});
+
+test('unbudgeted expenses treat a budget as currency-specific', () => {
+  const rows = budgets.unbudgeted(
+    [{kind:'expense',c:'Кафе',n:10,date:'2026-12-01',currency:'USD'}],
+    [{month:'2026-12',category:'Кафе',limit:100,currency:'UAH'}],
+    '2026-12'
+  );
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].currency,'USD');
+});
