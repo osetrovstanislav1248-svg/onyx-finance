@@ -392,7 +392,7 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 <label>Тип</label><select id="kind"><option value="income">Дохід</option><option value="expense">Витрата</option></select>
 <label>Рахунок</label><select id="operationAccount" required onchange="refreshCurrencyLabels()"></select>
 <label id="operationAmountLabel">Сума, ₴</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required>
-<label for="categoryPreset">Категорія</label><div class="grid"><select id="categoryPreset" onchange="updateOperationCategory()"></select><button type="button" class="secondary" onclick="createOperationCategory()">＋ Категорія</button></div><div id="categoryCustomWrap" class="hidden"><label for="category">Власна категорія</label><input id="category" maxlength="60" placeholder="Введи назву категорії"></div><label for="operationSubcategory">Підкатегорія або уточнення (необов’язково)</label><input id="operationSubcategory" maxlength="60" placeholder="Наприклад: супермаркет, бензин, подарунок"><p class="hint" id="categoryHelp">Обери категорію зі списку або створи власну.</p>
+<label for="categoryPreset">Категорія</label><div class="grid"><select id="categoryPreset" onchange="updateOperationCategory()"></select><button type="button" class="secondary" onclick="createOperationCategory()">＋ Категорія</button></div><div id="categoryCustomWrap" class="hidden"><label for="category">Власна категорія</label><input id="category" maxlength="60" placeholder="Введи назву категорії"></div><label for="operationSubcategory">Підкатегорія</label><select id="operationSubcategory" onchange="const c=this.value==='__custom__';$('operationSubcategoryCustomWrap').classList.toggle('hidden',!c);$('operationSubcategoryCustom').required=c"></select><div id="operationSubcategoryCustomWrap" class="hidden"><label for="operationSubcategoryCustom">Нова підкатегорія</label><div class="grid"><input id="operationSubcategoryCustom" maxlength="60" placeholder="Наприклад, конкретний магазин"><button type="button" class="secondary" onclick="addOperationSubcategory()">＋ Додати</button></div><p class="hint">Після додавання вона збережеться для цієї категорії.</p></div><p class="hint" id="categoryHelp">Обери категорію — список підкатегорій оновиться автоматично.</p>
 <button type="submit">Зберегти операцію</button></form></section>
 <section><h3>Переказ між рахунками</h3><form id="transferForm" onsubmit="event.preventDefault();submitTransfer()">
 <label>Звідки</label><select id="transferFrom" required onchange="refreshCurrencyLabels()"></select><label>Куди</label><select id="transferTo" required onchange="refreshCurrencyLabels()"></select><label id="transferAmountLabel">Сума списання, ₴</label><input id="transferAmount" type="number" min="0.01" step="0.01" oninput="refreshCurrencyLabels()" required><div id="fxDestinationWrap" class="hidden"><label id="transferDestinationLabel">Фактично зараховано</label><input id="transferDestinationAmount" type="number" min="0.01" step="0.01" oninput="refreshCurrencyLabels()"></div><p id="fxRatePreview" class="hint"></p><label>Коментар (необов'язково)</label><input id="transferNote" placeholder="Наприклад, поповнення картки"><button type="submit">Зробити переказ</button></form><p class="hint">Переказ змінює залишки рахунків, але не вважається доходом або витратою.</p></section>
@@ -636,9 +636,64 @@ const OPERATION_CATEGORIES={
  expense:['Продукти та супермаркет','Кафе та ресторани','Кава та перекуси','Транспорт','Пальне та авто','Таксі','Житло та оренда','Комунальні послуги','Зв’язок та інтернет','Здоров’я та аптека','Одяг та взуття','Побут і товари для дому','Підписки та сервіси','Розваги та відпочинок','Подорожі','Подарунки','Освіта та розвиток','Догляд і краса','Домашні тварини','Банківські комісії','Податки та збори','Благодійність','Інвестиції та заощадження','Інше — власна категорія'],
  income:['Зарплата','Премія та бонуси','Підробіток','Фриланс та послуги','Власний бізнес','Продаж товарів або майна','Повернення боргу','Відсотки за депозитом','Дивіденди та інвестиційний дохід','Орендна плата','Подарунок','Соціальні виплати','Кешбек та компенсація','Інше — власна категорія']
 };
+const OPERATION_SUBCATEGORIES={
+ expense:{
+ 'Продукти та супермаркет':['Супермаркет','Продуктовий магазин','Ринок','М’ясо та риба','Овочі та фрукти','Хліб і випічка','Молочні продукти','Солодощі та снеки','Напої','Побутова хімія'],
+ 'Кафе та ресторани':['Ресторан','Кафе','Доставка їжі','Фастфуд','Їжа на роботі'],
+ 'Кава та перекуси':['Кава','Перекус','Пекарня','Десерт'],
+ 'Транспорт':['Громадський транспорт','Залізниця','Автобус / маршрутка','Паркування','Проїзний'],
+ 'Пальне та авто':['Пальне','ТО та ремонт','Запчастини','Мийка','Страхування авто','Шини та диски','Паркування','Інше для авто'],
+ 'Таксі':['Uklon','Bolt','Інше таксі'],
+ 'Житло та оренда':['Оренда житла','Іпотека','Ремонт','Меблі','Побутова техніка','Інше для житла'],
+ 'Комунальні послуги':['Електроенергія','Газ','Вода та каналізація','Опалення','Вивіз сміття','ОСББ / утримання будинку'],
+ 'Зв’язок та інтернет':['Мобільний зв’язок','Домашній інтернет','Телебачення'],
+ 'Здоров’я та аптека':['Аптека','Ліки','Лікар','Стоматологія','Аналізи та обстеження','Медичні послуги'],
+ 'Одяг та взуття':['Одяг','Взуття','Аксесуари','Ремонт одягу'],
+ 'Побут і товари для дому':['Побутові дрібниці','Прибирання','Інструменти','Текстиль','Посуд','Декор'],
+ 'Підписки та сервіси':['Музика та відео','Хмарні сервіси','Програми','Ігри','Інші підписки'],
+ 'Розваги та відпочинок':['Кіно','Концерти та події','Бари','Хобі','Спорт','Ігри'],
+ 'Подорожі':['Житло','Квитки','Харчування','Екскурсії','Страхування подорожі','Інше в подорожі'],
+ 'Подарунки':['Подарунок близьким','Свята','Квіти','Подарункова упаковка'],
+ 'Освіта та розвиток':['Курси','Книги','Навчання','Професійні матеріали'],
+ 'Догляд і краса':['Перукарня','Косметика','Догляд','Манікюр / педикюр','Парфуми'],
+ 'Домашні тварини':['Корм','Ветеринар','Аксесуари','Догляд'],
+ 'Банківські комісії':['Обслуговування картки','Перекази','Зняття готівки','Конвертація валюти','Інші комісії'],
+ 'Податки та збори':['Податки','Штрафи','Державні збори','Мито'],
+ 'Благодійність':['Донат','Допомога людині','Допомога тваринам'],
+ 'Інвестиції та заощадження':['Депозит','Облігації','Акції / ETF','Криптовалюта','Готівкові заощадження']
+ },
+ income:{
+ 'Зарплата':['Основна зарплата','Аванс','Інша робота'],
+ 'Премія та бонуси':['Щомісячна премія','Квартальний бонус','Річна премія','Разова винагорода'],
+ 'Підробіток':['Разова робота','Регулярний підробіток','Послуги'],
+ 'Фриланс та послуги':['Проєкт','Консультація','Оплата послуг'],
+ 'Власний бізнес':['Продажі','Послуги','Прибуток бізнесу'],
+ 'Продаж товарів або майна':['Продаж товару','Продаж техніки','Продаж авто / майна','Перепродаж'],
+ 'Повернення боргу':['Часткове повернення','Повне повернення'],
+ 'Відсотки за депозитом':['Банківський депозит','Інший вклад'],
+ 'Дивіденди та інвестиційний дохід':['Дивіденди','Купон за облігаціями','Прибуток від інвестицій'],
+ 'Орендна плата':['Оренда житла','Оренда майна'],
+ 'Подарунок':['Гроші в подарунок','Інший подарунок'],
+ 'Соціальні виплати':['Допомога','Субсидія','Інша виплата'],
+ 'Кешбек та компенсація':['Кешбек','Повернення коштів','Компенсація витрат']
+ }
+};
 function operationCategoryList(kind){
  const saved=settings.operationCategories&&Array.isArray(settings.operationCategories[kind])?settings.operationCategories[kind]:[];
  return [...new Set([...OPERATION_CATEGORIES[kind],...saved].map(x=>String(x||'').trim()).filter(Boolean))];
+}
+function operationSubcategoryList(kind,category){
+ const saved=settings.operationSubcategories?.[kind]?.[category];
+ return [...new Set([...(OPERATION_SUBCATEGORIES[kind]?.[category]||[]),...(Array.isArray(saved)?saved:[])])];
+}
+function updateOperationSubcategory(){
+ const kind=$('kind').value,category=$('categoryPreset').value,select=$('operationSubcategory'),old=select.value,custom=$('operationSubcategoryCustomWrap'),input=$('operationSubcategoryCustom');
+ const options=operationSubcategoryList(kind,category);
+ select.innerHTML='<option value="">Без підкатегорії</option>'+options.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('')+'<option value="__custom__">＋ Власна підкатегорія</option>';
+ if(options.includes(old))select.value=old;
+ else if(old==='__custom__')select.value=old;
+ custom.classList.toggle('hidden',select.value!=='__custom__');
+ input.required=select.value==='__custom__';
 }
 function updateOperationCategory(){
  const kind=$('kind').value,select=$('categoryPreset'),custom=$('categoryCustomWrap'),input=$('category'),old=select.value,list=operationCategoryList(kind);
@@ -646,7 +701,8 @@ function updateOperationCategory(){
  if(list.includes(old))select.value=old;
  const isCustom=select.value==='Інше — власна категорія';
  custom.classList.toggle('hidden',!isCustom);input.required=isCustom;
- $('categoryHelp').textContent=isCustom?'Введи назву категорії вручну.':'Категорія збережеться в історії та аналітиці.';
+ $('categoryHelp').textContent=isCustom?'Введи назву категорії вручну.':'Підкатегорії підлаштовуються під категорію; власні можна додати й використовувати надалі.';
+ updateOperationSubcategory();
 }
 function createOperationCategory(){
  const kind=$('kind').value,name=prompt(kind==='income'?'Назва нової категорії доходу:':'Назва нової категорії витрати:');
@@ -658,9 +714,20 @@ function createOperationCategory(){
  if(!settings.operationCategories)settings.operationCategories={income:[],expense:[]};
  if(!Array.isArray(settings.operationCategories[kind]))settings.operationCategories[kind]=[];
  settings.operationCategories[kind].push(value);
- save();updateOperationCategory();$('categoryPreset').value=value;
+ save();updateOperationCategory();$('categoryPreset').value=value;updateOperationSubcategory();
 }
-function submitOperation(){const n=Number($('amount').value),kind=$('kind').value,preset=$('categoryPreset').value,category=preset==='Інше — власна категорія'?$('category').value.trim():preset,subcategory=$('operationSubcategory').value.trim(),accountId=$('operationAccount').value,account=accounts.find(a=>a.id===accountId);if(!Number.isFinite(n)||n<=0||!category||!account)return;ops.unshift({id:makeId(),n,kind,k:kind,c:category,sc:subcategory||'',accountId,currency:account.currency||'UAH',amountMinor:window.ONYXFinanceCore?window.ONYXFinanceCore.toMinorUnits(n):Math.round(n*100),date:new Date().toISOString()});save();$('operationForm').reset();updateOperationCategory();render();refreshAccountSelects();tab('home')}
+function addOperationSubcategory(){
+ const kind=$('kind').value,category=$('categoryPreset').value,value=$('operationSubcategoryCustom').value.trim();
+ if(!value||value.length>60){alert('Вкажи підкатегорію від 1 до 60 символів.');return}
+ if(!settings.operationSubcategories)settings.operationSubcategories={income:{},expense:{}};
+ if(!settings.operationSubcategories[kind])settings.operationSubcategories[kind]={};
+ if(!Array.isArray(settings.operationSubcategories[kind][category]))settings.operationSubcategories[kind][category]=[];
+ const list=settings.operationSubcategories[kind][category];
+ if(list.some(x=>x.toLocaleLowerCase('uk-UA')===value.toLocaleLowerCase('uk-UA'))){alert('Така підкатегорія вже є.');return}
+ list.push(value);if(!save())return;
+ updateOperationSubcategory();$('operationSubcategory').value=value;$('operationSubcategoryCustom').value='';$('operationSubcategoryCustomWrap').classList.add('hidden');
+}
+function submitOperation(){const n=Number($('amount').value),kind=$('kind').value,preset=$('categoryPreset').value,category=preset==='Інше — власна категорія'?$('category').value.trim():preset,subSelect=$('operationSubcategory').value,subcategory=subSelect==='__custom__'?'':subSelect,accountId=$('operationAccount').value,account=accounts.find(a=>a.id===accountId);if(!Number.isFinite(n)||n<=0||!category||!account)return;if(subSelect==='__custom__'){alert('Спочатку додай власну підкатегорію або обери готову.');return}ops.unshift({id:makeId(),n,kind,k:kind,c:category,sc:subcategory||'',accountId,currency:account.currency||'UAH',amountMinor:window.ONYXFinanceCore?window.ONYXFinanceCore.toMinorUnits(n):Math.round(n*100),date:new Date().toISOString()});save();$('operationForm').reset();updateOperationCategory();render();refreshAccountSelects();tab('home')}
 function submitTransfer(){const from=$('transferFrom').value,to=$('transferTo').value,sourceAmount=Number($('transferAmount').value),source=accounts.find(a=>a.id===from),destination=accounts.find(a=>a.id===to);if(!from||!to||from===to||!Number.isFinite(sourceAmount)||sourceAmount<=0||!source||!destination){alert('Обери два різні рахунки та вкажи коректну суму.');return}const sourceCurrency=source.currency||'UAH',destinationCurrency=destination.currency||'UAH',sameCurrency=sourceCurrency===destinationCurrency,destinationAmount=sameCurrency?sourceAmount:Number($('transferDestinationAmount').value);if(!Number.isFinite(destinationAmount)||destinationAmount<=0){alert('Вкажи фактичну суму зарахування.');return}const transfer=window.ONYXFinanceCore.createTransfer({id:makeId(),from,to,sourceAmount,destinationAmount,sourceCurrency,destinationCurrency,note:$('transferNote').value.trim(),date:new Date().toISOString()});ops.unshift(transfer);save();$('transferForm').reset();render();refreshAccountSelects();tab('accounts')}
 function renderHistory(){
  const q=($('historySearch').value||'').trim().toLowerCase(),type=$('historyType').value,account=$('historyAccount').value,from=$('historyFrom').value,to=$('historyTo').value,sel=$('historyAccount'),old=sel.value;
