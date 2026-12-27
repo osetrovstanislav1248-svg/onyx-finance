@@ -150,7 +150,7 @@ test('recovers app state from IndexedDB when localStorage writes exceed quota', 
       status: $('storageStatus').textContent
     };
   });
-  expect(recovered.operationPresent).toBe(true);
+  expect(recovered.operationPresent, recovered.storageError || recovered.status).toBe(true);
   expect(recovered.localStorageUnavailable).toBe(true);
 });
 
