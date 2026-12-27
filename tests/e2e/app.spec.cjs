@@ -44,6 +44,20 @@ test('switches Basic, Advanced and PRO without losing the selected mode', async 
   await expect(page.locator('#sectionNav')).not.toContainText('Аналітика');
 });
 
+test('analytics shows a like-for-like comparison with the previous period', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bmore').click();
+  await page.locator('#interfaceMode').selectOption('advanced');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Аналітика' }).click();
+
+  await expect(page.locator('#analytics')).toBeVisible();
+  await expect(page.locator('#analyticsCompareIncome')).toBeVisible();
+  await expect(page.locator('#analyticsCompareExpense')).toBeVisible();
+  await expect(page.locator('#analyticsCompareNet')).toBeVisible();
+  await expect(page.locator('#analyticsCompareNote')).toContainText('попередній');
+});
+
 test('main navigation opens the correct top-level sections', async ({ page }) => {
   await page.goto('/');
   const cases = [
