@@ -1566,7 +1566,7 @@ function renderBudgets(){
    const now=budgetMonthNow(),parts=now.split('-').map(Number),next=window.ONYXBudgets.monthKey(new Date(parts[0],parts[1],1));
    const suggestions=window.ONYXBudgets.recommendations(ops,next);
    window.onyxBudgetDrafts=suggestions;window.onyxBudgetDraftMonth=next;
-   const draftTotals={};suggestions.forEach(x=>{const covered=all.some(b=>b.month===next&&String(b.category).toLocaleLowerCase('uk-UA')===x.category.toLocaleLowerCase('uk-UA')&&b.currency===x.currency);if(!covered)draftTotals[x.currency]=(draftTotals[x.currency]||0)+x.suggested});
+   const draftTotals={};suggestions.forEach(x=>{const covered=all.some(b=>b.month===next&&String(b.category).toLocaleLowerCase('uk-UA')===x.category.toLocaleLowerCase('uk-UA')&&String(b.currency||'UAH').toUpperCase()===x.currency);if(!covered)draftTotals[x.currency]=(draftTotals[x.currency]||0)+x.suggested});
    const totalsText=Object.entries(draftTotals).map(([c,v])=>money(v,c)).join(' · ');
    historyHost.innerHTML+='<div class="eyebrow" style="margin:22px 0 8px">ПРОЄКТ БЮДЖЕТУ · '+esc(budgetMonthName(next))+'</div><p class="hint">Медіана трьох попередніх календарних місяців + 5% резерву, округлення вгору. Потрібні витрати в усіх трьох місяцях; пропозиції не зберігаються автоматично.</p>'+(totalsText?'<p class="hint">Разом пропозиції без наявних лімітів: '+totalsText+'</p>':'')+(suggestions.length?suggestions.map((x,i)=>'<div class="line"><div class="detail"><strong>'+esc(x.category)+'</strong><div class="hint">'+x.amounts.map((v,i)=>esc(budgetMonthName(x.months[i]))+': '+money(v,x.currency)).join(' · ')+'<br>Медіана: '+money(x.median,x.currency)+' · '+esc(x.currency)+'</div></div><strong>'+money(x.suggested,x.currency)+'</strong><button type="button" data-budget-draft="'+i+'" onclick="applyBudgetDraft('+i+')">Використати</button></div>').join(''):'<p class="hint">Недостатньо історії для надійних пропозицій.</p>');
   }
@@ -1577,8 +1577,9 @@ function renderBudgets(){
 function applyBudgetDraft(index){
  const x=window.onyxBudgetDrafts?.[index],month=window.onyxBudgetDraftMonth;
  if(!x||!month)return;
- const exists=budgetItems().some(b=>b.month===month&&String(b.category).toLocaleLowerCase('uk-UA')===x.category.toLocaleLowerCase('uk-UA')&&b.currency===x.currency);
+ const exists=budgetItems().some(b=>b.month===month&&String(b.category).toLocaleLowerCase('uk-UA')===x.category.toLocaleLowerCase('uk-UA')&&String(b.currency||'UAH').toUpperCase()===x.currency);
  if(exists){alert('Ліміт уже існує. Відредагуй його вручну, якщо потрібно.');return}
+ if(editingBudgetId)resetBudgetForm();
  $('budgetMonth').value=month;$('budgetCategory').value=x.category;$('budgetLimit').value=x.suggested;$('budgetCurrency').value=x.currency;
  $('budgetFormStatus').textContent='Пропозицію перенесено у форму. Перевір суму та натисни «Додати бюджет».';
  $('budgetForm').scrollIntoView({behavior:'smooth',block:'start'});
