@@ -642,7 +642,7 @@ ops=ops.map(x=>({...x,kind:x.kind||x.k,accountId:x.accountId||accounts[0].id}));
 const $=id=>document.getElementById(id),money=(n,c='UAH')=>new Intl.NumberFormat('uk-UA',{maximumFractionDigits:2}).format(Number(n)||0)+' '+c,esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function setStorageStatus(state,label){const el=$('storageStatus');if(!el)return;el.textContent=label;el.dataset.state=state;el.title=state==='ready'?'Локальна копія збережена; зміни очікують майбутньої синхронізації.':'Перевір стан локального сховища.'}
 function save(){
- const snapshot=currentData(),savedAt=Date.now();
+ const snapshot=currentData();let savedAt=Date.now();try{savedAt=Math.max(savedAt,(Number(localStorage.getItem(KEY+'_saved_at'))||0)+1)}catch(e){}
  try{
   localStorage.setItem(KEY,JSON.stringify(snapshot));
   localStorage.setItem(KEY+'_saved_at',String(savedAt));
