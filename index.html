@@ -738,40 +738,53 @@ function renderHistory(){
  $('allHistory').innerHTML=rows.map(x=>{const id=esc(x.id);if(x.type==='transfer'){const f=accounts.find(a=>a.id===x.from),t=accounts.find(a=>a.id===x.to);return '<div class="line"><div class="detail">↔ '+esc(f?.name||'Рахунок')+' → '+esc(t?.name||'Рахунок')+'<br><small>'+new Date(x.date).toLocaleDateString('uk-UA')+' · '+esc(x.note||'Переказ')+'</small></div><div>'+money(x.sourceAmount??x.amount,x.sourceCurrency||x.currency||'UAH')+(x.destinationCurrency&&x.destinationCurrency!==(x.sourceCurrency||x.currency)?' → '+money(x.destinationAmount??x.amount,x.destinationCurrency):'')+' <button class="secondary" onclick="editOp(\''+id+'\')">✎</button> <button class="danger" onclick="removeOp(\''+id+'\')">×</button></div></div>'}
  const a=accounts.find(a=>a.id===x.accountId),income=(x.kind||x.k)==='income';return '<div class="line"><div class="detail">'+esc(x.c)+(x.sc?' · '+esc(x.sc):'')+'<br><small>'+new Date(x.date).toLocaleDateString('uk-UA')+' · '+esc(a?.name||'Рахунок')+'</small></div><div class="'+(income?'green':'red')+'">'+(income?'+':'−')+money(x.n,x.currency||(accounts.find(a=>a.id===x.accountId)?.currency)||'UAH')+' <button class="secondary" onclick="editOp(\''+id+'\')">✎</button> <button class="danger" onclick="removeOp(\''+id+'\')">×</button></div></div>'}).join('')||'<div class="empty">За цими фільтрами операцій немає.</div>';
 }
+let editingOperationId=null;
+function closeOperationEdit(){const d=$('operationEditDialog');if(d?.open)d.close();editingOperationId=null}
 function editOp(id){
  const x=ops.find(z=>String(z.id)===String(id));if(!x)return;
- const amount=prompt('Сума, '+(x.type==='transfer'?(x.sourceCurrency||x.currency||'UAH'):(x.currency||'UAH'))+':',String(x.type==='transfer'?(x.sourceAmount??x.amount):x.n));
- if(amount===null)return;
- const n=Number(amount.replace(',','.'));
- if(!Number.isFinite(n)||n<=0){alert('Некоректна сума.');return}
+ editingOperationId=x.id;
+ const transfer=x.type==='transfer';
+ $('operationEditTitle').textContent=transfer?'Редагувати переказ':'Редагувати операцію';
+ $('operationEditTransferFields').classList.toggle('hidden',!transfer);
+ $('operationEditRegularFields').classList.toggle('hidden',transfer);
+ $('operationEditAmount').value=x.type==='transfer'?(x.sourceAmount??x.amount):x.n;
+ $('operationEditReceived').value=x.type==='transfer'?(x.destinationAmount??x.amount):'';
+ $('operationEditNote').value=x.note||'';
+ $('operationEditCategory').value=x.c||'';
+ $('operationEditSubcategory').value=x.sc||'';
+ $('operationEditKind').value=(x.kind||x.k)==='income'?'income':'expense';
+ $('operationEditAccount').innerHTML=accounts.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' · '+esc(a.currency||'UAH')+'</option>').join('');
+ $('operationEditAccount').value=x.accountId||'';
+ $('operationEditDate').value=(x.date||new Date().toISOString()).slice(0,10);
+ $('operationEditAmountLabel').textContent='Сума, '+(transfer?(x.sourceCurrency||x.currency||'UAH'):(x.currency||'UAH'));
+ $('operationEditReceivedLabel').textContent='Зараховано, '+(x.destinationCurrency||'');
+ $('operationEditReceivedWrap').classList.toggle('hidden',!transfer||!(x.sourceCurrency&&x.destinationCurrency&&x.sourceCurrency!==x.destinationCurrency));
+ const d=$('operationEditDialog');if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','');
+}
+function saveOperationEdit(){
+ const x=ops.find(z=>String(z.id)===String(editingOperationId));if(!x)return;
+ const amount=Number($('operationEditAmount').value),date=$('operationEditDate').value;
+ if(!Number.isFinite(amount)||amount<=0||!date){$('operationEditStatus').textContent='Перевір суму та дату.';return}
+ const stamp=new Date(date+'T12:00:00').toISOString();
  if(x.type==='transfer'){
   const cross=x.sourceCurrency&&x.destinationCurrency&&x.sourceCurrency!==x.destinationCurrency;
-  let received=n;
-  if(cross){
-   const rawReceived=prompt('Сума зарахування, '+x.destinationCurrency+':',String(x.destinationAmount??x.amount));
-   if(rawReceived===null)return;
-   received=Number(rawReceived.replace(',','.'));
-   if(!Number.isFinite(received)||received<=0){alert('Некоректна сума зарахування.');return}
-  }
-  x.amount=n;x.n=n;x.sourceAmount=n;x.destinationAmount=received;x.exchangeRate=received/n;
-  x.amountMinor=window.ONYXFinanceCore?window.ONYXFinanceCore.toMinorUnits(n):Math.round(n*100);
+  const received=cross?Number($('operationEditReceived').value):amount;
+  if(!Number.isFinite(received)||received<=0){$('operationEditStatus').textContent='Вкажи коректну суму зарахування.';return}
+  x.amount=amount;x.n=amount;x.sourceAmount=amount;x.destinationAmount=received;x.exchangeRate=received/amount;
+  x.amountMinor=window.ONYXFinanceCore?window.ONYXFinanceCore.toMinorUnits(amount):Math.round(amount*100);
   x.sourceAmountMinor=x.amountMinor;
   x.destinationAmountMinor=window.ONYXFinanceCore?window.ONYXFinanceCore.toMinorUnits(received):Math.round(received*100);
-  const note=prompt('Коментар:',x.note||'');if(note!==null)x.note=note.trim();
+  x.note=$('operationEditNote').value.trim();
  }else{
-  const category=prompt('Категорія / опис:',x.c||'');if(category===null)return;
-  if(!category.trim()){alert('Опис не може бути порожнім.');return}
-  const subcategory=prompt('Підкатегорія / уточнення:',x.sc||'');if(subcategory===null)return;
-  const kind=prompt('Тип: income або expense',((x.kind||x.k)==='income'?'income':'expense'));if(kind===null)return;
-  if(!['income','expense'].includes(kind.trim())){alert('Вкажи income або expense.');return}
-  const account=prompt('ID рахунку (поточний: '+(accounts.find(a=>a.id===x.accountId)?.name||'невідомий')+'):',x.accountId);if(account===null)return;
-  const selectedAccount=accounts.find(a=>String(a.id)===account.trim());
-  if(!selectedAccount){alert('Такого рахунку немає.');return}
-  x.n=n;x.amountMinor=window.ONYXFinanceCore?window.ONYXFinanceCore.toMinorUnits(n):Math.round(n*100);
-  x.currency=selectedAccount.currency||'UAH';
-  x.c=category.trim();x.sc=subcategory.trim();x.kind=kind.trim();x.k=x.kind;x.accountId=account.trim();
+  const category=$('operationEditCategory').value.trim(),accountId=$('operationEditAccount').value,account=accounts.find(a=>String(a.id)===String(accountId));
+  if(!category||!account){$('operationEditStatus').textContent='Вкажи категорію та рахунок.';return}
+  x.n=amount;x.amountMinor=window.ONYXFinanceCore?window.ONYXFinanceCore.toMinorUnits(amount):Math.round(amount*100);
+  x.currency=account.currency||'UAH';x.c=category;x.sc=$('operationEditSubcategory').value.trim();
+  x.kind=$('operationEditKind').value;x.k=x.kind;x.accountId=accountId;
  }
- save();render();renderHistory();
+ x.date=stamp;
+ if(!save()){$('operationEditStatus').textContent='Не вдалося зберегти зміни. Перевір вільне місце на пристрої.';return}
+ closeOperationEdit();render();renderHistory();
 }
 function createAccount(){const name=$('newAccountName').value.trim(),type=$('newAccountType').value,opening=Number($('newAccountBalance').value),currency=$('newAccountCurrency').value;if(!name||!Number.isFinite(opening))return;if(accounts.some(a=>a.name.toLowerCase()===name.toLowerCase())){alert('Рахунок із такою назвою вже існує.');return}accounts.push({id:makeId(),name,type,opening,currency,openingBalanceMinor:Math.round(opening*100)});save();$('accountForm').reset();$('newAccountBalance').value='0';render();refreshAccountSelects()}
 function deleteAccount(id){const used=ops.some(x=>x.type==='transfer'?(x.from===id||x.to===id):x.accountId===id);if(used){alert('Не можна видалити рахунок, у якому вже є операції. Спочатку перенеси або видали ці операції.');return}if(accounts.length===1){alert('Потрібен хоча б один рахунок.');return}if(confirm('Видалити цей рахунок?')){accounts=accounts.filter(a=>a.id!==id);save();render();refreshAccountSelects()}}
@@ -1272,5 +1285,33 @@ window.addEventListener('popstate',()=>{if(window.__onyxNavStack&&window.__onyxN
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('ONYX offline setup:',err)));}
 refreshAssetLinkSelect();updateOperationCategory();$('kind').addEventListener('change',updateOperationCategory);$('flowDate').value=new Date().toISOString().slice(0,10);refreshFlowAccountSelect();$('flowType').addEventListener('change',updateFlowForm);updateFlowForm();['UAH','EUR','PLN','GBP'].forEach(c=>{if(settings.ratesToUSD[c])$('rate'+c).value=settings.ratesToUSD[c]});renderDisplayCurrencyOptions();$('cryptoDate').value=new Date().toISOString().slice(0,10);if(settings.rateUpdatedAt)$('rateStatus').textContent='Останнє оновлення: '+new Date(settings.rateUpdatedAt).toLocaleString('uk-UA');renderFxMeta();renderCurrencyMarket();renderCryptoMarketQuotes();bubble('Вітаю в ONYX Finance.\nМожеш написати +25000 зарплата або -450 продукти. Команда «Баланс» покаже залишки рахунків.');render();refreshAccountSelects();tab('home');if(!settings.rateUpdatedAt||Date.now()-new Date(settings.rateUpdatedAt).getTime()>6*60*60*1000)refreshExchangeRates(false);window.addEventListener('online',()=>refreshExchangeRates(false));
 </script>
+<dialog id="operationEditDialog" class="onyx-edit-dialog" aria-labelledby="operationEditTitle">
+ <form onsubmit="event.preventDefault();saveOperationEdit()">
+  <div class="eyebrow">ONYX FINANCE · HISTORY</div><h3 id="operationEditTitle">Редагувати операцію</h3>
+  <label for="operationEditAmount" id="operationEditAmountLabel">Сума</label><input id="operationEditAmount" type="number" min="0.01" step="0.01" required inputmode="decimal">
+  <div id="operationEditRegularFields">
+   <label for="operationEditKind">Тип</label><select id="operationEditKind"><option value="expense">Витрата</option><option value="income">Дохід</option></select>
+   <label for="operationEditAccount">Рахунок</label><select id="operationEditAccount" required></select>
+   <label for="operationEditCategory">Категорія</label><input id="operationEditCategory" maxlength="80" required>
+   <label for="operationEditSubcategory">Підкатегорія</label><input id="operationEditSubcategory" maxlength="80">
+  </div>
+  <div id="operationEditTransferFields" class="hidden">
+   <div id="operationEditReceivedWrap"><label for="operationEditReceived" id="operationEditReceivedLabel">Сума зарахування</label><input id="operationEditReceived" type="number" min="0.01" step="0.01" inputmode="decimal"></div>
+   <label for="operationEditNote">Коментар</label><input id="operationEditNote" maxlength="120">
+  </div>
+  <label for="operationEditDate">Дата</label><input id="operationEditDate" type="date" required>
+  <p id="operationEditStatus" class="hint" role="status"></p>
+  <div class="grid"><button type="submit">Зберегти зміни</button><button type="button" class="secondary" onclick="closeOperationEdit()">Скасувати</button></div>
+ </form>
+</dialog>
+<style>
+.onyx-edit-dialog{width:min(92vw,480px);max-height:88dvh;overflow:auto;border:1px solid rgba(0,200,120,.35);border-radius:20px;background:#0b110e;color:#edf7f0;padding:22px;box-shadow:0 24px 80px #000b}
+.onyx-edit-dialog::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(5px)}
+.onyx-edit-dialog h3{margin:6px 0 18px}
+.onyx-edit-dialog label{display:block;margin:12px 0 6px}
+.onyx-edit-dialog input,.onyx-edit-dialog select{width:100%;min-width:0}
+.onyx-edit-dialog .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+@media(max-width:380px){.onyx-edit-dialog{padding:16px}.onyx-edit-dialog .grid{grid-template-columns:1fr}}
+</style>
 </body>
 </html>
