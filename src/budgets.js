@@ -68,6 +68,17 @@
   }).filter(row=>row.amounts.every(x=>x>0)&&row.amounts.slice(1).every((x,i)=>x>row.amounts[i])&&row.growthPct>=10)
    .sort((a,b)=>b.growthPct-a.growthPct);
  }
+ function recommendations(operations,targetMonth){
+  if(!/^\d{4}-\d{2}$/.test(String(targetMonth||''))||monthKey(targetMonth+'-01')!==targetMonth)return [];
+  const [year,month]=targetMonth.split('-').map(Number),d=new Date(year,month-2,1),end=monthKey(d);
+  const months=history(operations,[],end,3),groups=new Map();
+  for(const m of months)for(const row of m.categories){const key=row.category.toLocaleLowerCase('uk-UA')+'|'+row.currency;const item=groups.get(key)||{category:row.category,currency:row.currency,amounts:[]};item.amounts.push(row.spent);groups.set(key,item)}
+  return [...groups.values()].filter(x=>x.amounts.length===3).map(x=>{
+   const median=[...x.amounts].sort((a,b)=>a-b)[1],raw=median*1.05;
+   const step=raw>=1000?100:raw>=100?10:1;
+   return {...x,targetMonth,months:months.map(m=>m.month),median,bufferPct:5,suggested:Math.ceil(raw/step)*step};
+  }).sort((a,b)=>b.suggested-a.suggested);
+ }
  function copyMonth(budgets,sourceMonth,targetMonth){
   if(!/^\d{4}-\d{2}$/.test(sourceMonth)||monthKey(sourceMonth+'-01')!==sourceMonth||!/^\d{4}-\d{2}$/.test(targetMonth)||monthKey(targetMonth+'-01')!==targetMonth||sourceMonth===targetMonth)return [];
   const rows=Array.isArray(budgets)?budgets:[];
@@ -75,6 +86,6 @@
   const existing=new Set(rows.filter(b=>b&&b.month===targetMonth).map(key));
   return rows.filter(b=>b&&b.month===sourceMonth&&Number.isFinite(Number(b.limit))&&Number(b.limit)>0&&!existing.has(key(b))).map(b=>({...b,month:targetMonth}));
  }
- root.ONYXBudgets={monthKey,summarize,unbudgeted,copyMonth,history,risingCategories};
+ root.ONYXBudgets={monthKey,summarize,unbudgeted,copyMonth,history,risingCategories,recommendations};
  if(typeof module!=='undefined'&&module.exports)module.exports=root.ONYXBudgets;
 })(typeof window!=='undefined'?window:globalThis);
