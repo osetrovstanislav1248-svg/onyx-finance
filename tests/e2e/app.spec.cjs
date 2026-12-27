@@ -181,7 +181,8 @@ test('tracks a linked financial goal automatically after an account expense', as
   await page.locator('#financialGoalName').fill('ONYX Goal Tracking Test');
   await page.locator('#financialGoalTarget').fill('10000');
   await page.locator('#financialGoalCurrency').selectOption('UAH');
-  await page.locator('#financialGoalAccount').selectOption({ label: /ONYX Goal Tracking Account/ });
+  const goalAccountId = await page.locator('#financialGoalAccount option').filter({ hasText: 'ONYX Goal Tracking Account' }).getAttribute('value');
+  await page.locator('#financialGoalAccount').selectOption(goalAccountId);
   await page.locator('#financialGoalForm button[type="submit"]').click();
 
   const goal = page.locator('#financialGoalsList .life-goal-card').filter({ hasText: 'ONYX Goal Tracking Test' });
@@ -191,7 +192,8 @@ test('tracks a linked financial goal automatically after an account expense', as
   await page.locator('#bmoney').click();
   await page.locator('#sectionNav button').filter({ hasText: 'Операція' }).click();
   await page.locator('#kind').selectOption('expense');
-  await page.locator('#operationAccount').selectOption({ label: /ONYX Goal Tracking Account/ });
+  const operationAccountId = await page.locator('#operationAccount option').filter({ hasText: 'ONYX Goal Tracking Account' }).getAttribute('value');
+  await page.locator('#operationAccount').selectOption(operationAccountId);
   await page.locator('#amount').fill('1000');
   await page.locator('#categoryPreset').selectOption('Продукти та супермаркет');
   await page.locator('#operationForm button[type="submit"]').click();
