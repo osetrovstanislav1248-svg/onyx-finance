@@ -109,6 +109,7 @@
   investmentTransactions.forEach((t,i)=>{
    if(!t||typeof t!=='object'){add('error','invalid-investment-transaction','Подія інвестиції має некоректний формат.','investment',i);return;}
    if(!investmentIds.has(String(t.assetId||'')))add('warning','orphan-investment-transaction','Подія посилається на відсутню інвестицію.','investment',i);
+   if(t.accountId&&!accountIds.has(String(t.accountId)))add('warning','missing-investment-account','Рахунок грошового руху інвестиції не знайдений.','investment',i);
    if(!['contribution','purchase','income','expense','valuation','sale'].includes(t.type))add('error','invalid-investment-transaction-type','Невідомий тип події інвестиції.','investment',i);
    if(!amount(t.amount)||Number(t.amount)<0||(t.type!=='valuation'&&Number(t.amount)<=0))add('error','invalid-investment-transaction-amount','Некоректна сума події інвестиції.','investment',i);
    if(!validDate(t.date))add('warning','invalid-investment-transaction-date','У події інвестиції відсутня або некоректна дата.','investment',i);
