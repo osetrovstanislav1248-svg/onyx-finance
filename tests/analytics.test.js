@@ -51,3 +51,23 @@ test('category breakdown preserves every category and counts its operations',()=
  assert.equal(result.categories.find(x=>x.category==='Категорія 0').operations,2);
  assert.equal(result.categories.reduce((sum,x)=>sum+x.amount,0),result.expense);
 });
+
+test('cash-flow trend includes zero-activity months between selected period boundaries',()=>{
+ const result=analytics.summarize([
+  {kind:'income',n:1000,date:'2026-10-12',currency:'UAH'},
+  {kind:'expense',n:200,date:'2026-12-03',currency:'UAH'}
+ ],{ratesToUSD:rates,currency:'UAH',from:'2026-10-01',to:'2026-12-27'});
+ assert.deepEqual(result.months,[
+  {month:'2026-10',income:1000,expense:0},
+  {month:'2026-11',income:0,expense:0},
+  {month:'2026-12',income:0,expense:200}
+ ]);
+});
+test('all-time cash-flow trend starts at the first recorded month, not year zero',()=>{
+ const result=analytics.summarize([
+  {kind:'expense',n:50,date:'2025-01-03',currency:'UAH'},
+  {kind:'income',n:100,date:'2025-03-03',currency:'UAH'}
+ ],{ratesToUSD:rates,currency:'UAH',from:'0000-01-01',to:'2025-03-31'});
+ assert.deepEqual(result.months.map(x=>x.month),['2025-01','2025-02','2025-03']);
+ assert.equal(result.months[1].income,0);
+});
