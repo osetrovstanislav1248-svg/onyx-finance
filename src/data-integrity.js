@@ -5,7 +5,43 @@
  const amount=v=>Number.isFinite(Number(v));
  function auditData(data){
   const issues=[];
-  const add=(severity,code,message,entity,index)=>issues.push({severity,code,message,entity,index});
+  const guidance={
+   'invalid-data':'Перевір резервну копію та переконайся, що файл даних не пошкоджений.',
+   'invalid-account':'Відкрий рахунки й перевір запис; не видаляй його, доки не з’ясуєш, чи є пов’язані операції.',
+   'missing-account-id':'Перевір рахунок і його ідентифікатор у даних резервної копії.',
+   'duplicate-account-id':'Знайди обидва рахунки з цим ID. Перевір пов’язані операції перед будь-яким виправленням.',
+   'invalid-opening-balance':'Звір початковий залишок із випискою банку або фактичним залишком.',
+   'invalid-account-currency':'Перевір код валюти рахунку (наприклад, UAH, USD або EUR).',
+   'invalid-operation':'Перевір запис операції в історії та його поля.',
+   'duplicate-operation-id':'Знайди обидві операції та звір дату, суму й опис. Не видаляй автоматично.',
+   'invalid-operation-date':'Відкрий операцію та вкажи правильну дату.',
+   'invalid-transfer-accounts':'Перевір рахунок списання й рахунок зарахування переказу.',
+   'missing-transfer-source':'Перевір, чи існує рахунок списання або чи не був він перейменований/видалений.',
+   'missing-transfer-destination':'Перевір, чи існує рахунок зарахування або чи не був він перейменований/видалений.',
+   'invalid-transfer-amount':'Звір суми списання й зарахування з фактичним переказом.',
+   'same-currency-transfer-mismatch':'Якщо валюта однакова, звір обидві суми переказу з квитанцією.',
+   'invalid-operation-kind':'Перевір, чи операція є доходом або витратою.',
+   'invalid-operation-amount':'Вкажи додатну суму та звір її з джерелом.',
+   'missing-operation-category':'Вибери відповідну категорію операції.',
+   'missing-operation-account':'Вибери рахунок або перевір, чи не був пов’язаний рахунок видалений.',
+   'invalid-operation-currency':'Перевір трилітерний код валюти операції.',
+   'invalid-asset':'Перевір запис активу в розділі активів.',
+   'missing-asset-name':'Додай зрозумілу назву активу.',
+   'invalid-asset-value':'Звір вартість активу; значення має бути числом не менше нуля.',
+   'invalid-asset-currency':'Перевір код валюти активу.',
+   'invalid-debt':'Перевір картку боргу та її поля.',
+   'duplicate-debt-id':'Знайди картки з однаковим ID і звір історію погашень.',
+   'invalid-debt-direction':'Визнач, чи це борг, який тобі винні, чи борг, який винен ти.',
+   'invalid-debt-amount':'Звір початкову суму боргу з домовленістю.',
+   'invalid-debt-currency':'Перевір валюту боргу.',
+   'invalid-debt-date':'Перевір дату створення боргу.',
+   'invalid-debt-payment':'Звір суму платежу з фактичним погашенням.',
+   'invalid-debt-payment-date':'Перевір дату платежу.',
+   'debt-overpaid':'Звір усі платежі: їхня сума не повинна перевищувати початковий борг.',
+   'invalid-crypto-ledger':'Перевір послідовність купівель, продажів і переказів у криптоісторії.',
+   'crypto-check-unavailable':'Онови застосунок і повтори перевірку; це повідомлення не означає помилку у твоїх даних.'
+  };
+  const add=(severity,code,message,entity,index)=>issues.push({severity,code,message,entity,index,recommendation:guidance[code]||'Перевір відповідний запис у застосунку та звір його з першоджерелом.'});
   if(!data||typeof data!=='object'){return {checkedAt:new Date().toISOString(),summary:{errors:1,warnings:0,info:0},issues:[{severity:'error',code:'invalid-data',message:'Дані застосунку не є коректним об’єктом.'}]};}
   const accounts=Array.isArray(data.accounts)?data.accounts:[];
   const ops=Array.isArray(data.ops)?data.ops:[];
