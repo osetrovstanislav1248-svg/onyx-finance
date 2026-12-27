@@ -341,7 +341,7 @@ test('imports income and expense CSV rows with duplicate protection', async ({ p
   });
   expect(imported).toHaveLength(3);
   expect(imported.find(x => x.c === 'Кафе')).toBeTruthy();
-  expect(imported.map(x => x.kind).sort()).toEqual(['expense', 'income']);
+  expect(imported.map(x => x.kind).sort()).toEqual(['expense', 'expense', 'income']);
   await page.locator('#moneonImportFile').setInputFiles({
     name: 'moneon-history-again.csv',
     mimeType: 'text/csv',
