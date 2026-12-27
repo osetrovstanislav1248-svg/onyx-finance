@@ -83,3 +83,38 @@ test('persists real app changes offline and keeps a pending sync record in Index
   expect(offlineRead.restoredToLocalStorage).toBe(true);
   expect(offlineRead.pendingCount).toBe(1);
 });
+
+
+test('does not lose the newer pending revision when an older revision is acknowledged', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
+  const result = await page.evaluate(async () => {
+    await window.ONYXOfflineStore.persist({ schemaVersion: 4, accounts: [], ops: [{ id: 'rev-a' }], assets: [] });
+    const first = (await window.ONYXOfflineStore.listPending())[0];
+    await window.ONYXOfflineStore.persist({ schemaVersion: 4, accounts: [], ops: [{ id: 'rev-b' }], assets: [] });
+    const acknowledged = await window.ONYXOfflineStore.acknowledge(first.revision);
+    const pending = await window.ONYXOfflineStore.listPending();
+    const latest = await window.ONYXOfflineStore.readLatest();
+    return {
+      acknowledged,
+      pendingRevision: pending[0] && pending[0].revision,
+      latestOperation: latest.payload.ops[0].id
+    };
+  });
+  expect(result.acknowledged).toBe(false);
+  expect(result.pendingRevision).toBeTruthy();
+  expect(result.latestOperation).toBe('rev-b');
+});
+
+test('keeps synchronous local saving available when IndexedDB is unavailable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'indexedDB', { configurable: true, value: null });
+  });
+  await page.goto('/');
+  await page.evaluate(() => {
+    ops.unshift({ id: 'local-only-op', n: 5, kind: 'expense', k: 'expense', c: 'Local only', accountId: accounts[0].id, currency: 'UAH', date: new Date().toISOString() });
+    if (!save()) throw new Error('localStorage save should remain available');
+  });
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('fincontrol_v1') || '{}'));
+  expect(stored.ops.some(op => op.id === 'local-only-op')).toBe(true);
+});
