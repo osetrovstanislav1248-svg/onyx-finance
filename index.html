@@ -673,9 +673,37 @@ function renderHistory(){
 }
 function editOp(id){
  const x=ops.find(z=>String(z.id)===String(id));if(!x)return;
- const amount=prompt('Сума, '+(x.type==='transfer'?(x.sourceCurrency||x.currency||'UAH'):(x.currency||'UAH'))+':',String(x.type==='transfer'?(x.sourceAmount??x.amount):x.n));if(amount===null)return;const n=Number(amount.replace(',','.'));if(!Number.isFinite(n)||n<=0){alert('Некоректна сума.');return}
- if(x.type==='transfer'){const cross=x.sourceCurrency&&x.destinationCurrency&&x.sourceCurrency!==x.destinationCurrency;let received=n;if(cross){const rawReceived=prompt('Сума зарахування, '+x.destinationCurrency+':',String(x.destinationAmount??x.amount));if(rawReceived===null)return;received=Number(rawReceived.replace(',','.'));if(!Number.isFinite(received)||received<=0){alert('Некоректна сума зарахування.');return}}x.amount=n;x.n=n;x.sourceAmount=n;x.destinationAmount=received;x.exchangeRate=received/n;x.sourceAmountMinor=Math.round(n*100);x.destinationAmountMinor=Math.round(received*100);const note=prompt('Коментар:',x.note||'');if(note!==null)x.note=note.trim()}
- else{const category=prompt('Категорія / опис:',x.c||'');if(category===null)return;if(!category.trim()){alert('Опис не може бути порожнім.');return}const subcategory=prompt('Підкатегорія / уточнення:',x.sc||'');if(subcategory===null)return;const kind=prompt('Тип: income або expense',((x.kind||x.k)==='income'?'income':'expense'));if(kind===null)return;if(!['income','expense'].includes(kind.trim())){alert('Вкажи income або expense.');return}const account=prompt('ID рахунку (поточний: '+(accounts.find(a=>a.id===x.accountId)?.name||'невідомий')+'):',x.accountId);if(account===null)return;if(!accounts.some(a=>a.id===account.trim())){alert('Такого рахунку немає.');return}x.n=n;x.c=category.trim();x.sc=subcategory.trim();x.kind=kind.trim();x.k=x.kind;x.accountId=account.trim()}
+ const amount=prompt('Сума, '+(x.type==='transfer'?(x.sourceCurrency||x.currency||'UAH'):(x.currency||'UAH'))+':',String(x.type==='transfer'?(x.sourceAmount??x.amount):x.n));
+ if(amount===null)return;
+ const n=Number(amount.replace(',','.'));
+ if(!Number.isFinite(n)||n<=0){alert('Некоректна сума.');return}
+ if(x.type==='transfer'){
+  const cross=x.sourceCurrency&&x.destinationCurrency&&x.sourceCurrency!==x.destinationCurrency;
+  let received=n;
+  if(cross){
+   const rawReceived=prompt('Сума зарахування, '+x.destinationCurrency+':',String(x.destinationAmount??x.amount));
+   if(rawReceived===null)return;
+   received=Number(rawReceived.replace(',','.'));
+   if(!Number.isFinite(received)||received<=0){alert('Некоректна сума зарахування.');return}
+  }
+  x.amount=n;x.n=n;x.sourceAmount=n;x.destinationAmount=received;x.exchangeRate=received/n;
+  x.amountMinor=window.ONYXFinanceCore?window.ONYXFinanceCore.toMinorUnits(n):Math.round(n*100);
+  x.sourceAmountMinor=x.amountMinor;
+  x.destinationAmountMinor=window.ONYXFinanceCore?window.ONYXFinanceCore.toMinorUnits(received):Math.round(received*100);
+  const note=prompt('Коментар:',x.note||'');if(note!==null)x.note=note.trim();
+ }else{
+  const category=prompt('Категорія / опис:',x.c||'');if(category===null)return;
+  if(!category.trim()){alert('Опис не може бути порожнім.');return}
+  const subcategory=prompt('Підкатегорія / уточнення:',x.sc||'');if(subcategory===null)return;
+  const kind=prompt('Тип: income або expense',((x.kind||x.k)==='income'?'income':'expense'));if(kind===null)return;
+  if(!['income','expense'].includes(kind.trim())){alert('Вкажи income або expense.');return}
+  const account=prompt('ID рахунку (поточний: '+(accounts.find(a=>a.id===x.accountId)?.name||'невідомий')+'):',x.accountId);if(account===null)return;
+  const selectedAccount=accounts.find(a=>String(a.id)===account.trim());
+  if(!selectedAccount){alert('Такого рахунку немає.');return}
+  x.n=n;x.amountMinor=window.ONYXFinanceCore?window.ONYXFinanceCore.toMinorUnits(n):Math.round(n*100);
+  x.currency=selectedAccount.currency||'UAH';
+  x.c=category.trim();x.sc=subcategory.trim();x.kind=kind.trim();x.k=x.kind;x.accountId=account.trim();
+ }
  save();render();renderHistory();
 }
 function createAccount(){const name=$('newAccountName').value.trim(),type=$('newAccountType').value,opening=Number($('newAccountBalance').value),currency=$('newAccountCurrency').value;if(!name||!Number.isFinite(opening))return;if(accounts.some(a=>a.name.toLowerCase()===name.toLowerCase())){alert('Рахунок із такою назвою вже існує.');return}accounts.push({id:makeId(),name,type,opening,currency,openingBalanceMinor:Math.round(opening*100)});save();$('accountForm').reset();$('newAccountBalance').value='0';render();refreshAccountSelects()}
