@@ -40,7 +40,8 @@
  }
  function periodRange(period,now=new Date()){
   const end=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  if(period==='all')return {from:'0000-01-01',to:end.toISOString().slice(0,10)};
+  const format=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  if(period==='all')return {from:'0000-01-01',to:format(end)};
   const months=Math.max(1,Math.min(120,Number(period)||1));
   const start=new Date(end.getFullYear(),end.getMonth()-months+1,1);
   return {from:start.getFullYear()+'-'+String(start.getMonth()+1).padStart(2,'0')+'-01',to:end.getFullYear()+'-'+String(end.getMonth()+1).padStart(2,'0')+'-'+String(end.getDate()).padStart(2,'0')};
