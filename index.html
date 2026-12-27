@@ -545,6 +545,20 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 <script src="./src/cashflow.js"></script>
 <script src="./src/debts.js"></script>
 <script>
+window.onyxHealthCalculate=function(d){
+ const clamp=x=>Math.max(0,Math.min(100,x)),valid=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0;
+ const defs=[
+ ['Резерв',25,'Резерв / необхідні витрати; 6 місяців = 100',valid(d.reserve)&&valid(d.essential)&&d.essential>0?clamp(d.reserve/d.essential/6*100):null],
+ ['Баланс доходів і витрат',20,'(Доходи − витрати) / доходи; 20% надлишку = 100',valid(d.income)&&d.income>0&&valid(d.expense)?clamp((d.income-d.expense)/d.income*500):null],
+ ['Боргове навантаження',20,'Борг / річний дохід; 0% = 100, 50% = 0',valid(d.payable)&&valid(d.income)&&d.income>0?clamp(100-d.payable/(d.income*12)*200):null],
+ ['Регулярність заощаджень',15,'Частка місяців із надлишком',null],
+ ['Диверсифікація активів',10,'Частка найбільшої групи активів',null],
+ ['Прогрес цілей',10,'Середній прогрес активних цілей',null]];
+ const available=defs.filter(x=>x[3]!==null),coverage=available.reduce((s,x)=>s+x[1],0),score=coverage?Math.round(available.reduce((s,x)=>s+x[1]*x[3],0)/coverage):null;
+ return {score,coverage,defs,level:score===null?'Недостатньо даних':score<20?'Критичний':score<40?'Вразливий':score<60?'Потребує уваги':score<80?'Стабільний':'Сильний'};
+};
+</script>
+<script>
 const KEY='fincontrol_v1';
 let rawData={ops:[],assets:[],goal:{},accounts:[],cryptoTransactions:[],cryptoQuotes:{}};
 try{rawData={...rawData,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
