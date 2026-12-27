@@ -671,6 +671,28 @@ function save(){
   return false;
  }
 }
+function hydrateRuntimeFromSnapshot(snapshot){
+ const restored=window.ONYXFinanceCore?window.ONYXFinanceCore.migrate(snapshot):snapshot;
+ if(!restored||typeof restored!=='object')throw new Error('Некоректна резервна копія IndexedDB');
+ rawData=restored;
+ data=restored;
+ schemaVersion=restored.schemaVersion||1;
+ settings={baseCurrency:'USD',displayCurrencies:['USD','UAH'],ratesToUSD:{USD:1},...(restored.settings||{})};
+ settings.ratesToUSD={USD:1,...(settings.ratesToUSD||{})};
+ ops=Array.isArray(restored.ops)?restored.ops:[];
+ accounts=Array.isArray(restored.accounts)?restored.accounts:[];
+ if(!accounts.length)accounts=[{id:'cash-default',name:'Готівка',type:'Готівка',opening:0},{id:'card-default',name:'Банківська картка',type:'Банківська картка',opening:0}];
+ ops=ops.map(x=>({...x,kind:x.kind||x.k,accountId:x.accountId||accounts[0].id}));
+ assets=Array.isArray(restored.assets)?restored.assets:[];
+ goal=restored.goal||{};
+ cryptoTransactions=Array.isArray(restored.cryptoTransactions)?restored.cryptoTransactions:[];
+ cryptoQuotes=restored.cryptoQuotes&&typeof restored.cryptoQuotes==='object'?restored.cryptoQuotes:{};
+ portfolioSnapshots=Array.isArray(restored.portfolioSnapshots)?restored.portfolioSnapshots:[];
+ plannedEvents=Array.isArray(restored.plannedEvents)?restored.plannedEvents:[];
+ debts=Array.isArray(restored.debts)?restored.debts:[];
+ reconciliations=Array.isArray(restored.reconciliations)?restored.reconciliations:[];
+ investmentTransactions=Array.isArray(restored.investmentTransactions)?restored.investmentTransactions:[];
+}
 async function initializeOfflineStorage(){
  if(!window.ONYXOfflineStore){setStorageStatus('fallback','● LOCAL ONLY');return false}
  setStorageStatus('pending','● CHECKING…');
