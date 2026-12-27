@@ -283,6 +283,37 @@ test('validates a backup before restore and restores saved financial goals', asy
   expect(persisted).toBe(true);
 });
 
+test('rejects a tampered backup without changing current financial data', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.ONYXBackup));
+  const state = await page.evaluate(() => ({
+    local: localStorage.getItem('fincontrol_v1'),
+    savedAt: localStorage.getItem('fincontrol_v1_saved_at'),
+    backup: null
+  }));
+  const backup = await page.evaluate(async () => {
+    const payload = await window.ONYXBackup.create(currentData(), new Date().toISOString());
+    payload.data.settings = { ...(payload.data.settings || {}), interfaceMode: 'pro' };
+    return payload;
+  });
+
+  await page.locator('#bmore').click();
+  await page.getByRole('button', { name: /Налаштування та дані/ }).click();
+  await page.locator('#backupFile').setInputFiles({
+    name: 'onyx-e2e-tampered.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup))
+  });
+
+  await expect(page.locator('#backupPreview')).toContainText('Контрольна сума SHA-256 не збігається');
+  await expect(page.locator('#restoreBackupButton')).toBeHidden();
+  const after = await page.evaluate(() => ({
+    local: localStorage.getItem('fincontrol_v1'),
+    savedAt: localStorage.getItem('fincontrol_v1_saved_at')
+  }));
+  expect(after).toEqual({ local: state.local, savedAt: state.savedAt });
+});
+
 test('protects an account that is linked to a financial goal from deletion', async ({ page }) => {
   await page.goto('/');
   await page.locator('#bmoney').click();
