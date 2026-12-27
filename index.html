@@ -361,7 +361,20 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
  <div class="portfolio-chart-wrap" id="portfolioChart"><div class="portfolio-chart-empty">Щойно збережемо кілька щоденних показників, тут з’явиться графік зростання або падіння портфеля.</div></div>
  <div class="portfolio-chart-foot"><span>● Фактичні збережені дані</span><span id="portfolioLastPoint">—</span></div>
 </section>
-<div class="grid home-monthly"><div class="stat"><small>ДОХОДИ · ЦЬОГО МІСЯЦЯ</small><strong class="green" id="monthIncome">0 ₴</strong></div><div class="stat"><small>ВИТРАТИ · ЦЬОГО МІСЯЦЯ</small><strong class="red" id="monthExpense">0 ₴</strong></div></div>
+<div class="grid home-monthly"><div class="stat"><small>ДОХОДИ · ЦЬОГО МІСЯЦЯ</small><strong class="green" id="monthIncome">0 ₴</strong></div>
+<section class="share-report-card">
+ <div class="eyebrow">PRIVATE BY DEFAULT</div>
+ <h3>Поділитися підсумком місяця</h3>
+ <p class="hint">Лише загальні суми доходів і витрат за поточний місяць. Без назв рахунків, категорій, операцій чи залишків.</p>
+ <button type="button" class="secondary" onclick="prepareMonthlyShare()">Переглянути звіт перед поширенням</button>
+ <div id="monthlySharePreview" class="hidden" style="margin-top:14px">
+  <div class="stat"><small>ПОПЕРЕДНІЙ ПЕРЕГЛЯД · МОЖНА ПЕРЕВІРИТИ ПЕРЕД ВІДПРАВКОЮ</small><pre id="monthlyShareText" style="white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 inherit;color:#e5f4e9;margin:10px 0"></pre></div>
+  <p class="hint">ONYX не надсилає звіт автоматично. Ти сам обираєш одержувача у меню поширення.</p>
+  <div class="grid"><button type="button" onclick="shareMonthlyReport()">Поділитися</button><button type="button" class="secondary" onclick="copyMonthlyReport()">Копіювати текст</button></div>
+  <button type="button" class="secondary" style="width:100%;margin-top:8px" onclick="closeMonthlyShare()">Скасувати</button>
+ </div>
+</section>
+<div class="stat"><small>ВИТРАТИ · ЦЬОГО МІСЯЦЯ</small><strong class="red" id="monthExpense">0 ₴</strong></div></div>
 <div class="crypto-summary home-crypto" onclick="tab('assets')" role="button" tabindex="0"><div class="crypto-summary-top"><strong>Криптопортфель</strong><span class="pill">Активи ↗</span></div><div class="crypto-value" id="homeCryptoValue">—</div><div class="hint" id="homeCryptoMeta">Портфель цифрових активів</div></div>
 <div id="homeAccounts" class="hidden"></div><div id="monthCategories" class="hidden"></div><div id="history" class="hidden"></div>
 </div>
@@ -1080,6 +1093,31 @@ function runDataIntegrityCheck(){
  const rows=report.issues.slice(0,80).map(item=>'<div class="line" style="align-items:flex-start"><span class="'+(item.severity==='error'?'red':item.severity==='warning'?'':'green')+'">'+(item.severity==='error'?'Помилка':item.severity==='warning'?'Увага':'Інформація')+'</span><span>'+esc(item.message)+'</span></div>').join('');
  const clean='<p class="green">Суттєвих проблем не знайдено.</p>';
  box.innerHTML='<div class="line"><strong>Результат перевірки</strong><small>'+stamp+'</small></div><div class="grid"><div class="stat"><small>ПОМИЛКИ</small><strong class="'+(sum.errors?'red':'green')+'">'+sum.errors+'</strong></div><div class="stat"><small>ПОПЕРЕДЖЕННЯ</small><strong>'+sum.warnings+'</strong></div></div>'+(report.issues.length?rows:clean)+(report.issues.length>80?'<p class="hint">Показано перші 80 із '+report.issues.length+' зауважень.</p>':'')+'<p class="hint">Це діагностика, не автоматичне виправлення. Зроби резервну копію перед будь-якими ручними змінами.</p>';
+}
+
+function buildMonthlyShareReport(){
+ const now=new Date(),monthName=now.toLocaleDateString('uk-UA',{month:'long',year:'numeric'});
+ const monthOps=ops.filter(x=>x.type!=='transfer'&&(()=>{const d=new Date(x.date);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()})());
+ const total=(kind)=>currencyTotals(monthOps.filter(x=>(x.kind||x.k)===kind).map(x=>({currency:x.currency||(accounts.find(a=>a.id===x.accountId)?.currency)||'UAH',amount:Number(x.n)||0})));
+ const income=total('income'),expense=total('expense');
+ return 'ONYX FINANCE · ПІДСУМОК ЗА '+monthName.toLocaleUpperCase('uk-UA')+'\n\nДоходи: '+income+'\nВитрати: '+expense+'\n\nЗвіт містить лише підсумкові суми. Особисті рахунки, залишки, категорії та окремі операції не розкриваються.';
+}
+function prepareMonthlyShare(){
+ const preview=$('monthlySharePreview'),text=$('monthlyShareText');if(!preview||!text)return;
+ text.textContent=buildMonthlyShareReport();preview.classList.remove('hidden');
+}
+function closeMonthlyShare(){const preview=$('monthlySharePreview');if(preview)preview.classList.add('hidden')}
+async function shareMonthlyReport(){
+ const text=buildMonthlyShareReport();
+ if(navigator.share){try{await navigator.share({title:'ONYX Finance — місячний підсумок',text});return}catch(error){if(error&&error.name==='AbortError')return}}
+ await copyMonthlyReport();
+}
+async function copyMonthlyReport(){
+ const text=buildMonthlyShareReport();
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);alert('Підсумок скопійовано. Тепер можеш вставити його в повідомлення.');return}}catch(e){}
+ const field=document.createElement('textarea');field.value=text;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();
+ let ok=false;try{ok=document.execCommand('copy')}catch(e){}field.remove();
+ alert(ok?'Підсумок скопійовано.':'Не вдалося скопіювати автоматично. Виділи текст у попередньому перегляді та скопіюй вручну.');
 }
 function exportData(){const createdAt=new Date().toISOString(),payload={app:'ONYX Finance',backupVersion:1,createdAt,data:currentData()};downloadJson(payload,'onyx-finance-backup-'+createdAt.slice(0,10)+'.json');$('backupPreview').textContent='Резервну копію сформовано: '+new Date(createdAt).toLocaleString('uk-UA')+'. Збережи файл у Files або iCloud Drive.'}
 let pendingBackup=null;
