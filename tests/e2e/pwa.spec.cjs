@@ -145,7 +145,9 @@ test('recovers app state from IndexedDB when localStorage writes exceed quota', 
     await initializeOfflineStorage();
     return {
       operationPresent: ops.some(op => op.id === 'idb-only-op'),
-      localStorageUnavailable: localStorage.getItem('fincontrol_v1') === null
+      localStorageUnavailable: localStorage.getItem('fincontrol_v1') === null,
+      storageError: window.__onyxStorageError || null,
+      status: $('storageStatus').textContent
     };
   });
   expect(recovered.operationPresent).toBe(true);
