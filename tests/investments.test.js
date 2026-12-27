@@ -11,3 +11,20 @@ test('rejects selling more units than held',()=>{const a=api.validate({name:'ETF
 
 test('keeps optional linked account on a journal transaction',()=>{const tx=api.validateTransaction({assetId:'a',type:'income',amount:100,date:'2026-12-03',accountId:'bank-1'});assert.equal(tx.accountId,'bank-1')});
 test('valuation can be set to zero but cash journal events must be positive',()=>{assert.equal(api.validateTransaction({assetId:'a',type:'valuation',amount:0,date:'2026-12-03'}).amount,0);assert.throws(()=>api.validateTransaction({assetId:'a',type:'income',amount:0,date:'2026-12-03'}))});
+
+test('compares cash yield and total return separately by currency',()=>{
+ const items=[{id:'a',name:'Оренда',assetType:'taxi',currency:'UAH',value:110000,invested:100000,income:12000,costs:2000},{id:'b',name:'ETF',assetType:'etf',currency:'USD',value:1200,invested:1000,income:0,costs:0}];
+ const rows=api.compare(items,[]);
+ assert.equal(rows[0].cashYieldPct,10);
+ assert.equal(rows[0].totalReturnPct,20);
+ assert.equal(rows[1].cashYieldPct,0);
+ assert.equal(rows[1].currency,'USD');
+});
+test('annualizes cash yield only with at least two dated cash events over 30 days',()=>{
+ const item={id:'a',name:'Rental',currency:'UAH',value:100000,invested:100000,income:6000,costs:1000};
+ const tx=[{assetId:'a',type:'income',amount:3000,date:'2026-01-01'},{assetId:'a',type:'income',amount:3000,date:'2026-03-02'},{assetId:'a',type:'expense',amount:1000,date:'2026-02-01'}];
+ const row=api.compare([item],tx)[0];
+ assert.equal(row.cashEvents,3);
+ assert.ok(row.annualizedCashYieldPct>0);
+ assert.equal(api.compare([item],[tx[0]])[0].annualizedCashYieldPct,null);
+});
