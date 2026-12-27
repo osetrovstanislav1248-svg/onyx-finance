@@ -1,7 +1,7 @@
 /* ONYX Finance — local income/expense analytics. */
 (function(root){
  'use strict';
- const validDate=s=>typeof s==='string'&&/^\\d{4}-\\d{2}-\\d{2}/.test(s)&&!Number.isNaN(Date.parse(s));
+ const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}/.test(s)&&!Number.isNaN(Date.parse(s));
  const monthKey=s=>validDate(s)?s.slice(0,7):null;
  function summarize(operations,options={}){
   const rows=Array.isArray(operations)?operations:[];
