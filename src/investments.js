@@ -46,7 +46,21 @@
   const profit=value+income+realizedProfit-costs-invested;
   return {profit,returnPct:invested>0?profit/invested*100:null,totalValue:value};
  }
+
+ function compare(items,transactions){
+  const list=Array.isArray(items)?items:[],txs=Array.isArray(transactions)?transactions:[];
+  return list.map(item=>{
+   const invested=Number(item.invested)||0,income=Number(item.income)||0,costs=Number(item.costs)||0;
+   const cash=txs.filter(t=>String(t.assetId)===String(item.id)&&['income','expense'].includes(t.type)&&Number.isFinite(Number(t.amount))&&Number(t.amount)>0);
+   const dates=cash.map(t=>String(t.date)).filter(d=>/^\\d{4}-\\d{2}-\\d{2}$/.test(d)).sort();
+   const netCashIncome=income-costs;
+   const spanDays=dates.length>=2?Math.floor((Date.parse(dates[dates.length-1]+'T00:00:00Z')-Date.parse(dates[0]+'T00:00:00Z'))/86400000):0;
+   const annualizedCashYieldPct=invested>0&&cash.length>=2&&spanDays>=30?(netCashIncome/invested)*(365/spanDays)*100:null;
+   const p=performance(item);
+   return {id:item.id,name:item.name,assetType:item.assetType||'other',currency:item.currency||'UAH',invested,netCashIncome,cashYieldPct:invested>0?netCashIncome/invested*100:null,totalReturnPct:p.returnPct,profit:p.profit,annualizedCashYieldPct,cashEvents:cash.length,spanDays};
+  }).sort((a,b)=>a.currency.localeCompare(b.currency)||((b.cashYieldPct??-Infinity)-(a.cashYieldPct??-Infinity)));
+ }
  function summarize(items){const list=Array.isArray(items)?items:[];return {count:list.length,invested:list.reduce((s,x)=>s+(Number(x.invested)||0),0),currentValue:list.reduce((s,x)=>s+(Number(x.value)||0),0),income:list.reduce((s,x)=>s+(Number(x.income)||0),0),costs:list.reduce((s,x)=>s+(Number(x.costs)||0),0),profit:list.reduce((s,x)=>s+performance(x).profit,0)}}
- const api=Object.freeze({TYPES,TX_TYPES,validate,validateTransaction,applyTransaction,performance,summarize});
+ const api=Object.freeze({TYPES,TX_TYPES,validate,validateTransaction,applyTransaction,performance,summarize,compare});
  if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ONYXInvestments=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
