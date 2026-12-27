@@ -402,3 +402,14 @@ test('simulator uses each wealth goal planned monthly contribution, not the full
   await expect(cards.filter({ hasText: 'ONYX Simulator Goal A' })).toContainText('250');
   await expect(cards.filter({ hasText: 'ONYX Simulator Goal B' })).toContainText('500');
 });
+
+test('financial health does not double-count assets linked to accounts', async ({ page }) => {
+  await page.goto('/');
+  const groups = await page.evaluate(() => {
+    settings.financialHealth = {};
+    accounts.push({ id: 'health-linked-account', name: 'Linked account', currency: 'USD', opening: 1000 });
+    assets.push({ id: 'health-linked-asset', name: 'Linked asset', currency: 'USD', value: 1000, linkedAccountId: 'health-linked-account' });
+    return healthData().groups;
+  });
+  expect(groups).toEqual([1000]);
+});
