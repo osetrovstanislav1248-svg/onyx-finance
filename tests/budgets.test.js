@@ -146,3 +146,13 @@ test('recommendations use three prior months, median, buffer and currency isolat
  assert.equal(rows.length,1);assert.deepEqual(rows[0].amounts,[100,1000,200]);assert.equal(rows[0].median,200);assert.equal(rows[0].suggested,210);
  assert.deepEqual(budgetApi.recommendations(ops,'2027-13'),[]);
 });
+
+test('draft recommendations remain separate by currency and expose target month',()=>{
+ const ops=[];
+ for(const month of ['09','10','11'])for(const currency of ['UAH','USD'])ops.push({kind:'expense',c:'Транспорт',n:100,date:'2026-'+month+'-10',currency});
+ const drafts=budgetApi.recommendations(ops,'2026-12');
+ assert.equal(drafts.length,2);
+ assert.deepEqual(new Set(drafts.map(x=>x.currency)),new Set(['UAH','USD']));
+ assert.ok(drafts.every(x=>x.targetMonth==='2026-12'&&x.suggested===105));
+ assert.deepEqual(budgetApi.recommendations([], 'bad'),[]);
+});
