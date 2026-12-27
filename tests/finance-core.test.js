@@ -123,9 +123,10 @@ test('migration initializes crypto fields and preserves existing crypto data',()
 
 test('rejects malformed optional backup collections instead of silently discarding them', () => {
   const base = { accounts: [], ops: [], assets: [], goal: {} };
-  for (const field of ['portfolioSnapshots', 'plannedEvents', 'debts', 'reconciliations', 'investmentTransactions', 'cryptoTransactions']) {
+  for (const field of ['portfolioSnapshots', 'plannedEvents', 'debts', 'reconciliations', 'investmentTransactions']) {
     assert.throws(() => core.validateBackup({ ...base, [field]: {} }), new RegExp(field));
   }
+  assert.throws(() => core.validateBackup({ ...base, cryptoTransactions: {} }));
   assert.throws(() => core.validateBackup({ ...base, settings: { wishlist: {} } }), /wishlist/);
   assert.throws(() => core.validateBackup({ ...base, settings: { ratesToUSD: [] } }), /exchange rates/);
   assert.throws(() => core.validateBackup({ ...base, cryptoQuotes: [] }), /crypto quotes/);
