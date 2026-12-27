@@ -625,6 +625,22 @@ test('budget screen displays monthly history even before any budget is created',
 });
 
 
+test('exports analytics summary and breakdown to CSV', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Операція' }).click();
+  await page.locator('#kind').selectOption('expense');
+  await page.locator('#operationAccount').selectOption({ index: 0 });
+  await page.locator('#amount').fill('321.45');
+  await page.locator('#categoryPreset').selectOption({ index: 0 });
+  await page.locator('#operationForm button[type="submit"]').click();
+  await page.evaluate(() => tab('analytics'));
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Експортувати аналітичний звіт CSV' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^onyx-analytics-\\d{4}-\\d{2}-\\d{2}\\.csv$/);
+});
+
 test('exports the currently filtered transaction history to CSV', async ({ page }) => {
   await page.goto('/');
   await page.locator('#bmoney').click();
