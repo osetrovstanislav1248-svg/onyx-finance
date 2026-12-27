@@ -26,6 +26,8 @@
    'missing-operation-account':'Вибери рахунок або перевір, чи не був пов’язаний рахунок видалений.',
    'invalid-operation-currency':'Перевір трилітерний код валюти операції.',
    'invalid-asset':'Перевір запис активу в розділі активів.',
+   'duplicate-asset-id':'Знайди активи з однаковим ID та перевір їхні пов’язані інвестиційні події перед виправленням.',
+   'missing-asset-account':'Перевір прив’язку активу до рахунку; рахунок міг бути видалений або змінити ID.',
    'missing-asset-name':'Додай зрозумілу назву активу.',
    'invalid-asset-value':'Звір вартість активу; значення має бути числом не менше нуля.',
    'invalid-asset-currency':'Перевір код валюти активу.',
@@ -84,11 +86,16 @@
    const currency=o.currency;
    if(currency&&!/^[A-Z]{3}$/.test(String(currency)))add('warning','invalid-operation-currency','Некоректний код валюти операції.','operation',i);
   });
+  const assetIds=new Map();
   assets.forEach((a,i)=>{
    if(!a||typeof a!=='object'){add('error','invalid-asset','Актив має некоректний формат.','asset',i);return;}
+   const id=String(a.id??'');
+   if(id&&assetIds.has(id))add('warning','duplicate-asset-id','Повторюється ідентифікатор активу: '+id+'. Перевір пов’язані інвестиційні події.','asset',i);
+   else if(id)assetIds.set(id,i);
    if(!String(a.name??'').trim())add('warning','missing-asset-name','В активу немає назви.','asset',i);
    if(!amount(a.value)||Number(a.value)<0)add('error','invalid-asset-value','Вартість активу має бути невід’ємною числовою сумою.','asset',i);
    if(a.currency&&!/^[A-Z]{3}$/.test(String(a.currency)))add('warning','invalid-asset-currency','Некоректний код валюти активу.','asset',i);
+   if(a.linkedAccountId&&!accountIds.has(String(a.linkedAccountId)))add('warning','missing-asset-account','Актив прив’язаний до відсутнього рахунку: '+String(a.linkedAccountId)+'.','asset',i);
   });
   const investmentTypes=['etf','stock','bond','real_estate','taxi','business','deposit','equipment','other'];
   assets.forEach((a,i)=>{
