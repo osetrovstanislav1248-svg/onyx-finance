@@ -36,23 +36,23 @@
  async function persist(snapshot,options){
   const opts=options||{},savedAt=Number(opts.savedAt)||Date.now(),json=JSON.stringify(snapshot);
   if(typeof json!=='string')throw new TypeError('Не вдалося серіалізувати дані ONYX');
-  const checksum=await digest(json);
-  const revision=savedAt+'-'+(root.crypto&&root.crypto.randomUUID?root.crypto.randomUUID():Math.random().toString(36).slice(2));
-  const record={id:STATE_ID,clientId:getClientId(),revision,savedAt,schemaVersion:Number(snapshot&&snapshot.schemaVersion)||1,checksum, payload:snapshot};
-  const pending={id:OUTBOX_ID,clientId:getClientId(),revision,savedAt,createdAt:new Date(savedAt).toISOString(),schemaVersion:record.schemaVersion,checksum,checksumAlgorithm:checksum.algorithm,status:'pending',kind:'full-snapshot',payloadRef:STATE_ID};
   writeChain=writeChain.then(async()=>{
-   const db=await open(),tx=db.transaction([STATE_STORE,OUTBOX_STORE,META_STORE],'readwrite');
+   const checksum=await digest(json);
+   const revision=savedAt+'-'+(root.crypto&&root.crypto.randomUUID?root.crypto.randomUUID():Math.random().toString(36).slice(2));
+   const record={id:STATE_ID,clientId:getClientId(),revision,savedAt,schemaVersion:Number(snapshot&&snapshot.schemaVersion)||1,checksum,payload:snapshot};
+   const pending={id:OUTBOX_ID,clientId:getClientId(),revision,savedAt,createdAt:new Date(savedAt).toISOString(),schemaVersion:record.schemaVersion,checksum,checksumAlgorithm:checksum.algorithm,status:'pending',kind:'full-snapshot',payloadRef:STATE_ID};
+   const db=await open(),tx=db.transaction([STATE_STORE,OUTBOX_STORE,META_STORE],'readwrite'),done=transactionDone(tx);
    tx.objectStore(STATE_STORE).put(record);
    tx.objectStore(OUTBOX_STORE).put(pending);
    tx.objectStore(META_STORE).put({key:'lastLocalWriteAt',value:savedAt});
-   await transactionDone(tx);
+   await done;
    return {revision,savedAt,checksum,pending:true};
   });
   return writeChain;
  }
  async function readLatest(){
   const db=await open(),tx=db.transaction(STATE_STORE,'readonly'),req=tx.objectStore(STATE_STORE).get(STATE_ID);
-  const result=await requestValue(req);await transactionDone(tx);
+  const done=transactionDone(tx),result=await requestValue(req);await done;
   if(!result)return null;
   const json=JSON.stringify(result.payload),actual=await digest(json);
   if(actual.value!==result.checksum.value||actual.algorithm!==result.checksum.algorithm)throw new Error('Контрольна сума локальної копії не збігається');
@@ -60,18 +60,18 @@
  }
  async function listPending(){
   const db=await open(),tx=db.transaction(OUTBOX_STORE,'readonly'),req=tx.objectStore(OUTBOX_STORE).getAll();
-  const rows=await requestValue(req);await transactionDone(tx);return rows||[];
+  const done=transactionDone(tx),rows=await requestValue(req);await done;return rows||[];
  }
  async function acknowledge(revision){
-  const db=await open(),tx=db.transaction(OUTBOX_STORE,'readwrite'),store=tx.objectStore(OUTBOX_STORE),current=await requestValue(store.get(OUTBOX_ID));
+  const db=await open(),tx=db.transaction(OUTBOX_STORE,'readwrite'),done=transactionDone(tx),store=tx.objectStore(OUTBOX_STORE),current=await requestValue(store.get(OUTBOX_ID));
   if(current&&current.revision===revision)store.delete(OUTBOX_ID);
-  await transactionDone(tx);return Boolean(current&&current.revision===revision);
+  await done;return Boolean(current&&current.revision===revision);
  }
  async function initialize(initialSnapshot,localSavedAt){
   let persistentStorage=false;
   try{if(root.navigator&&root.navigator.storage&&root.navigator.storage.persist)persistentStorage=await root.navigator.storage.persist()}catch(e){}
   const db=await open();
-  const readTx=db.transaction(STATE_STORE,'readonly'),existing=await requestValue(readTx.objectStore(STATE_STORE).get(STATE_ID));await transactionDone(readTx);
+  const readTx=db.transaction(STATE_STORE,'readonly'),readDone=transactionDone(readTx),existing=await requestValue(readTx.objectStore(STATE_STORE).get(STATE_ID));await readDone;
   if(!existing){
    const json=JSON.stringify(initialSnapshot),checksum=await digest(json),savedAt=Number(localSavedAt)||Date.now();
    const tx=db.transaction([STATE_STORE,META_STORE],'readwrite');
