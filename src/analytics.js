@@ -35,7 +35,7 @@
   const datedMonths=[...months.keys()].sort();
   const firstMonth=from.startsWith('0000')?(datedMonths[0]||null):from.slice(0,7);
   const lastMonth=to.slice(0,7);
-  if(firstMonth&&/^\\d{4}-\\d{2}$/.test(firstMonth)&&/^\\d{4}-\\d{2}$/.test(lastMonth)){
+  if(firstMonth&&/^\d{4}-\d{2}$/.test(firstMonth)&&/^\d{4}-\d{2}$/.test(lastMonth)){
    let year=Number(firstMonth.slice(0,4)),month=Number(firstMonth.slice(5,7));
    const endYear=Number(lastMonth.slice(0,4)),endMonth=Number(lastMonth.slice(5,7));
    for(let guard=0;guard<1200&&(year<endYear||(year===endYear&&month<=endMonth));guard++){
