@@ -314,6 +314,47 @@ test('rejects a tampered backup without changing current financial data', async 
   expect(after).toEqual({ local: state.local, savedAt: state.savedAt });
 });
 
+test('does not begin backup restore when a durable rollback checkpoint cannot be written', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.ONYXBackup && window.ONYXFinanceCore));
+  const before = await page.evaluate(() => ({
+    local: localStorage.getItem('fincontrol_v1'),
+    savedAt: localStorage.getItem('fincontrol_v1_saved_at')
+  }));
+  const backup = await page.evaluate(async () => {
+    const data = currentData();
+    data.settings = { ...(data.settings || {}), interfaceMode: 'pro' };
+    return window.ONYXBackup.create(data, new Date().toISOString());
+  });
+
+  await page.locator('#bmore').click();
+  await page.getByRole('button', { name: /Налаштування та дані/ }).click();
+  await page.locator('#backupFile').setInputFiles({
+    name: 'onyx-e2e-checkpoint-failure.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup))
+  });
+  await expect(page.locator('#restoreBackupButton')).toBeVisible();
+
+  await page.evaluate(() => {
+    const original = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (stores, mode, options) {
+      if (mode === 'readwrite') throw new Error('Simulated durable checkpoint failure');
+      return original.call(this, stores, mode, options);
+    };
+  });
+  page.on('dialog', dialog => dialog.accept());
+  page.on('download', download => download.cancel());
+  await page.locator('#restoreBackupButton').click();
+
+  await expect(page.locator('#backupPreview')).toContainText('Відновлення скасовано');
+  const after = await page.evaluate(() => ({
+    local: localStorage.getItem('fincontrol_v1'),
+    savedAt: localStorage.getItem('fincontrol_v1_saved_at')
+  }));
+  expect(after).toEqual(before);
+});
+
 test('protects an account that is linked to a financial goal from deletion', async ({ page }) => {
   await page.goto('/');
   await page.locator('#bmoney').click();
