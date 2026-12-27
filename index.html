@@ -695,6 +695,7 @@ async function initializeOfflineStorage(){
   setStorageStatus('ready','● OFFLINE · '+diagnostics.pendingCount+' У ЧЕРЗІ');
   if(result.persistentStorage)setStorageStatus('ready','● IDB · PERSIST');
  }catch(error){
+  window.__onyxStorageError=String(error&&error.message||error);
   console.warn('ONYX offline storage initialization:',error);
   setStorageStatus('fallback','● LOCAL ONLY');
   return false;
