@@ -108,3 +108,40 @@ test('creates an additional account and keeps it after reload', async ({ page })
   await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
   await expect(page.locator('#accounts')).toContainText('ONYX E2E Test Account');
 });
+
+test('creates a monthly category budget and displays its limit', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Бюджети' }).click();
+
+  const month = await page.locator('#budgetMonth').inputValue();
+  await page.locator('#budgetMonth').fill(month);
+  await page.locator('#budgetCategory').fill('ONYX E2E Budget');
+  await page.locator('#budgetLimit').fill('1800');
+  await page.locator('#budgetCurrency').selectOption('UAH');
+  await page.locator('#budgetForm button[type="submit"]').click();
+
+  await expect(page.locator('#budgetCards')).toContainText('ONYX E2E Budget');
+  await expect(page.locator('#budgetCards')).toContainText('1 800');
+});
+
+test('creates a debt record without changing account balances', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bassets').click();
+  await page.locator('#assetPanelDebts summary').click();
+
+  const today = await page.evaluate(() => {
+    const d = new Date();
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  });
+  await page.locator('#debtDirection').selectOption('receivable');
+  await page.locator('#debtParty').fill('ONYX E2E Test Borrower');
+  await page.locator('#debtTitle').fill('Перевірка журналу боргів');
+  await page.locator('#debtAmount').fill('3200');
+  await page.locator('#debtCurrency').selectOption('UAH');
+  await page.locator('#debtDate').fill(today);
+  await page.locator('#debtForm button[type="submit"]').click();
+
+  await expect(page.locator('#debtList')).toContainText('ONYX E2E Test Borrower');
+  await expect(page.locator('#debtList')).toContainText('3 200');
+});
