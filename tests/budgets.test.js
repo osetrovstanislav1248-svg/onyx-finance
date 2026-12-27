@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const budgets = require('../src/budgets.js');
+const budgetApi = require('../src/budgets.js');
 
 test('monthly category budget sums only matching expenses in the same currency and month', () => {
   const operations = [
@@ -11,7 +11,7 @@ test('monthly category budget sums only matching expenses in the same currency a
     {kind:'expense',c:'Продукти',n:700,date:'2026-11-18T10:00:00Z',currency:'UAH'},
     {kind:'expense',c:'Продукти',n:30,date:'2026-12-18T10:00:00Z',currency:'USD'}
   ];
-  const [row] = budgets.summarize(operations,[{id:'b1',month:'2026-12',category:'Продукти',limit:250,currency:'UAH'}],'2026-12');
+  const [row] = budgetApi.summarize(operations,[{id:'b1',month:'2026-12',category:'Продукти',limit:250,currency:'UAH'}],'2026-12');
   assert.equal(row.spent,200);
   assert.equal(row.remaining,50);
   assert.equal(row.progress,80);
@@ -19,21 +19,21 @@ test('monthly category budget sums only matching expenses in the same currency a
 });
 
 test('budget reports over-limit spending without clamping the remaining amount', () => {
-  const [row] = budgets.summarize([{kind:'expense',c:'Транспорт',n:125,date:'2026-12-02',currency:'UAH'}],[{month:'2026-12',category:'Транспорт',limit:100,currency:'UAH'}],'2026-12');
+  const [row] = budgetApi.summarize([{kind:'expense',c:'Транспорт',n:125,date:'2026-12-02',currency:'UAH'}],[{month:'2026-12',category:'Транспорт',limit:100,currency:'UAH'}],'2026-12');
   assert.equal(row.remaining,-25);
   assert.equal(row.status,'over');
 });
 
 test('invalid budgets are marked and do not create a false progress percentage', () => {
-  const [row] = budgets.summarize([],[{month:'2026-12',category:'Інше',limit:0}],'2026-12');
+  const [row] = budgetApi.summarize([],[{month:'2026-12',category:'Інше',limit:0}],'2026-12');
   assert.equal(row.status,'invalid');
   assert.equal(row.progress,null);
   assert.equal(row.remaining,null);
 });
 
 test('monthKey accepts valid dates and rejects invalid values', () => {
-  assert.equal(budgets.monthKey('2026-12-27T10:00:00Z'),'2026-12');
-  assert.equal(budgets.monthKey('not-a-date'),null);
+  assert.equal(budgetApi.monthKey('2026-12-27T10:00:00Z'),'2026-12');
+  assert.equal(budgetApi.monthKey('not-a-date'),null);
 });
 
 test('copyMonth clones only missing categories into the target month', () => {
@@ -42,12 +42,12 @@ test('copyMonth clones only missing categories into the target month', () => {
     {id:'old-2',month:'2026-11',category:'Транспорт',limit:2000,currency:'UAH'},
     {id:'new-1',month:'2026-12',category:'продукти',limit:9000,currency:'UAH'}
   ];
-  const copied = budgets.copyMonth(rows,'2026-11','2026-12');
+  const copied = budgetApi.copyMonth(rows,'2026-11','2026-12');
   assert.equal(copied.length,1);
   assert.equal(copied[0].category,'Транспорт');
   assert.equal(copied[0].month,'2026-12');
-  assert.equal(budgets.copyMonth(rows,'2026-11','2026-11').length,0);
-  assert.equal(budgets.copyMonth(rows,'bad','2026-12').length,0);
+  assert.equal(budgetApi.copyMonth(rows,'2026-11','2026-11').length,0);
+  assert.equal(budgetApi.copyMonth(rows,'bad','2026-12').length,0);
 });
 
 test('unbudgeted expenses are grouped by category and currency without counting transfers or covered categories', () => {
@@ -60,14 +60,14 @@ test('unbudgeted expenses are grouped by category and currency without counting 
     {kind:'expense',c:'Інше',n:100,date:'2026-11-18',currency:'UAH'}
   ];
   const budgets = [{month:'2026-12',category:'Продукти',limit:1000,currency:'UAH'}];
-  const rows = budgets.unbudgeted(operations,budgets,'2026-12');
+  const rows = budgetApi.unbudgeted(operations,budgets,'2026-12');
   assert.deepEqual(rows.map(x=>[x.category,x.currency,x.spent,x.operations]),[
     ['Кафе','UAH',200,2],['Пальне','USD',50,1]
   ]);
 });
 
 test('unbudgeted expenses treat a budget as currency-specific', () => {
-  const rows = budgets.unbudgeted(
+  const rows = budgetApi.unbudgeted(
     [{kind:'expense',c:'Кафе',n:10,date:'2026-12-01',currency:'USD'}],
     [{month:'2026-12',category:'Кафе',limit:100,currency:'UAH'}],
     '2026-12'
