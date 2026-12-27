@@ -68,6 +68,7 @@
   await done;return Boolean(current&&current.revision===revision);
  }
  async function initialize(initialSnapshot,localSavedAt){
+  writeChain=writeChain.then(async()=>{
   let persistentStorage=false;
   try{if(root.navigator&&root.navigator.storage&&root.navigator.storage.persist)persistentStorage=await root.navigator.storage.persist()}catch(e){}
   const db=await open();
@@ -84,6 +85,8 @@
   const localTime=Number(localSavedAt)||0;
   if(latest&&latest.savedAt>localTime)return {snapshot:latest.payload,restored:true,persistentStorage,hasIndexedDB:true,savedAt:latest.savedAt};
   return {snapshot:null,restored:false,persistentStorage,hasIndexedDB:true,savedAt:latest&&latest.savedAt};
+  });
+  return writeChain;
  }
  async function diagnostics(){
   const pending=await listPending();let estimate=null;
