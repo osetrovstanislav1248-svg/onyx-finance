@@ -564,6 +564,7 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 </main>
 <script src="./src/finance-core.js"></script>
 <script src="./src/data-integrity.js"></script>
+<script src="./src/operation-guards.js"></script>
 <script src="./src/budgets.js"></script>
 <script src="./src/cashflow.js"></script>
 <script src="./src/debts.js"></script>
@@ -727,8 +728,43 @@ function addOperationSubcategory(){
  list.push(value);if(!save())return;
  updateOperationSubcategory();$('operationSubcategory').value=value;$('operationSubcategoryCustom').value='';$('operationSubcategoryCustomWrap').classList.add('hidden');
 }
-function submitOperation(){const n=Number($('amount').value),kind=$('kind').value,preset=$('categoryPreset').value,category=preset==='Інше — власна категорія'?$('category').value.trim():preset,subSelect=$('operationSubcategory').value,subcategory=subSelect==='__custom__'?'':subSelect,accountId=$('operationAccount').value,account=accounts.find(a=>a.id===accountId);if(!Number.isFinite(n)||n<=0||!category||!account)return;if(subSelect==='__custom__'){alert('Спочатку додай власну підкатегорію або обери готову.');return}ops.unshift({id:makeId(),n,kind,k:kind,c:category,sc:subcategory||'',accountId,currency:account.currency||'UAH',amountMinor:window.ONYXFinanceCore?window.ONYXFinanceCore.toMinorUnits(n):Math.round(n*100),date:new Date().toISOString()});save();$('operationForm').reset();updateOperationCategory();render();refreshAccountSelects();tab('home')}
-function submitTransfer(){const from=$('transferFrom').value,to=$('transferTo').value,sourceAmount=Number($('transferAmount').value),source=accounts.find(a=>a.id===from),destination=accounts.find(a=>a.id===to);if(!from||!to||from===to||!Number.isFinite(sourceAmount)||sourceAmount<=0||!source||!destination){alert('Обери два різні рахунки та вкажи коректну суму.');return}const sourceCurrency=source.currency||'UAH',destinationCurrency=destination.currency||'UAH',sameCurrency=sourceCurrency===destinationCurrency,destinationAmount=sameCurrency?sourceAmount:Number($('transferDestinationAmount').value);if(!Number.isFinite(destinationAmount)||destinationAmount<=0){alert('Вкажи фактичну суму зарахування.');return}const transfer=window.ONYXFinanceCore.createTransfer({id:makeId(),from,to,sourceAmount,destinationAmount,sourceCurrency,destinationCurrency,note:$('transferNote').value.trim(),date:new Date().toISOString()});ops.unshift(transfer);save();$('transferForm').reset();render();refreshAccountSelects();tab('accounts')}
+let operationSubmissionLocked=false,transferSubmissionLocked=false;
+function confirmPossibleDuplicate(candidate){
+ const duplicate=window.ONYXOperationGuards?.findRecentDuplicate(ops,candidate);
+ if(!duplicate)return true;
+ const when=duplicate.date?new Date(duplicate.date).toLocaleString('uk-UA'):'невідомий час';
+ return confirm('Можлива повторна операція: схожий запис уже є в історії ('+when+').\n\nЯкщо це окрема реальна операція — натисни «ОК», щоб усе одно зберегти. Якщо це випадковий дубль — натисни «Скасувати».');
+}
+function submitOperation(){
+ if(operationSubmissionLocked)return;
+ operationSubmissionLocked=true;
+ try{
+  const n=Number($('amount').value),kind=$('kind').value,preset=$('categoryPreset').value,category=preset==='Інше — власна категорія'?$('category').value.trim():preset,subSelect=$('operationSubcategory').value,subcategory=subSelect==='__custom__'?'':subSelect,accountId=$('operationAccount').value,account=accounts.find(a=>a.id===accountId);
+  if(!Number.isFinite(n)||n<=0||!category||!account){alert('Перевір суму, категорію та рахунок.');return}
+  if(!['income','expense'].includes(kind)){alert('Обери коректний тип операції.');return}
+  if(subSelect==='__custom__'){alert('Спочатку додай власну підкатегорію або обери готову.');return}
+  const candidate={id:makeId(),n,kind,k:kind,c:category,sc:subcategory||'',accountId,currency:account.currency||'UAH',amountMinor:window.ONYXFinanceCore?window.ONYXFinanceCore.toMinorUnits(n):Math.round(n*100),date:new Date().toISOString()};
+  if(!confirmPossibleDuplicate(candidate))return;
+  ops.unshift(candidate);
+  if(!save()){ops.shift();return}
+  $('operationForm').reset();updateOperationCategory();render();refreshAccountSelects();tab('home');
+ }finally{operationSubmissionLocked=false}
+}
+function submitTransfer(){
+ if(transferSubmissionLocked)return;
+ transferSubmissionLocked=true;
+ try{
+  const from=$('transferFrom').value,to=$('transferTo').value,sourceAmount=Number($('transferAmount').value),source=accounts.find(a=>a.id===from),destination=accounts.find(a=>a.id===to);
+  if(!from||!to||from===to||!Number.isFinite(sourceAmount)||sourceAmount<=0||!source||!destination){alert('Обери два різні рахунки та вкажи коректну суму.');return}
+  const sourceCurrency=source.currency||'UAH',destinationCurrency=destination.currency||'UAH',sameCurrency=sourceCurrency===destinationCurrency,destinationAmount=sameCurrency?sourceAmount:Number($('transferDestinationAmount').value);
+  if(!Number.isFinite(destinationAmount)||destinationAmount<=0){alert('Вкажи фактичну суму зарахування.');return}
+  const transfer=window.ONYXFinanceCore.createTransfer({id:makeId(),from,to,sourceAmount,destinationAmount,sourceCurrency,destinationCurrency,note:$('transferNote').value.trim(),date:new Date().toISOString()});
+  if(!confirmPossibleDuplicate(transfer))return;
+  ops.unshift(transfer);
+  if(!save()){ops.shift();return}
+  $('transferForm').reset();render();refreshAccountSelects();tab('accounts');
+ }finally{transferSubmissionLocked=false}
+}
 function renderHistory(){
  const q=($('historySearch').value||'').trim().toLowerCase(),type=$('historyType').value,account=$('historyAccount').value,from=$('historyFrom').value,to=$('historyTo').value,sel=$('historyAccount'),old=sel.value;
  sel.innerHTML='<option value="all">Усі рахунки</option>'+accounts.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');
