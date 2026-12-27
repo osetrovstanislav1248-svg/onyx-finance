@@ -128,3 +128,4 @@ The product scope includes every module above. Implementation is delivered in te
 - Provide a safe share preview and explicit confirmation before creating a link or invoking the device share sheet. Do not silently publish or upload financial data.
 - Keep local/offline use and local backup/restore fully functional; optional sharing must not require an account or cloud sync for the core app.
 - Do not implement shared editing, shared balances, or cross-user access to the underlying ledger as part of the initial sharing feature. Revisit only if the product direction is explicitly changed.
+- The first shipped share action is a preview-first monthly cash-flow summary containing only aggregate income and expense totals by currency. It excludes account names, balances, categories, notes and individual operations, then uses the device share sheet or a copy-to-clipboard fallback. No report is transmitted until the user chooses a recipient/action.
