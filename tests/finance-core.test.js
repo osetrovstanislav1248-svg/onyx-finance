@@ -136,7 +136,7 @@ test('preserves all supported backup collections during validation and migration
     accounts: [], ops: [], assets: [], goal: {},
     portfolioSnapshots: [{ day: '2026-12-27', totalUSD: 10 }],
     plannedEvents: [{ id: 'p1', title: 'Rent' }],
-    debts: [{ id: 'd1', amount: 100 }],
+    debts: [{ id: 'd1', amount: 100, payments: [] }],
     reconciliations: [{ id: 'r1', difference: 0 }],
     investmentTransactions: [{ id: 'i1', type: 'income' }],
     cryptoTransactions: [{ id: 'c1', type: 'buy' }],
