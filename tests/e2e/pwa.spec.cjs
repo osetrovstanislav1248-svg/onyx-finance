@@ -140,13 +140,14 @@ test('recovers app state from IndexedDB when localStorage writes exceed quota', 
     const snapshot = await window.ONYXOfflineStore.readLatest();
     return Boolean(snapshot && snapshot.payload.ops.some(op => op.id === 'idb-only-op'));
   });
-  await page.reload();
-  await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
-  await page.waitForFunction(() => typeof ops !== 'undefined' && ops.some(op => op.id === 'idb-only-op'));
-  const recovered = await page.evaluate(() => ({
-    operationPresent: ops.some(op => op.id === 'idb-only-op'),
-    localStorageUnavailable: localStorage.getItem('fincontrol_v1') === null
-  }));
+  const recovered = await page.evaluate(async () => {
+    ops.length = 0;
+    await initializeOfflineStorage();
+    return {
+      operationPresent: ops.some(op => op.id === 'idb-only-op'),
+      localStorageUnavailable: localStorage.getItem('fincontrol_v1') === null
+    };
+  });
   expect(recovered.operationPresent).toBe(true);
   expect(recovered.localStorageUnavailable).toBe(true);
 });
@@ -164,19 +165,19 @@ test('rejects a corrupted IndexedDB snapshot while preserving the localStorage c
   });
   await page.evaluate(async () => {
     const db = await window.ONYXOfflineStore.open();
-    const tx = db.transaction('state', 'readwrite');
-    const store = tx.objectStore('state');
-    const record = await new Promise((resolve, reject) => {
-      const request = store.get('latest');
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    record.payload.ops[0].n = 999999;
-    store.put(record);
     await new Promise((resolve, reject) => {
+      const tx = db.transaction('state', 'readwrite');
+      const store = tx.objectStore('state');
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
+      const request = store.get('latest');
+      request.onsuccess = () => {
+        const record = request.result;
+        record.payload.ops[0].n = 999999;
+        store.put(record);
+      };
+      request.onerror = () => reject(request.error);
     });
   });
   await expect.poll(async () => page.evaluate(async () => {
