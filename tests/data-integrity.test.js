@@ -107,3 +107,27 @@ test('does not treat null, blank strings or booleans as valid financial amounts'
  assert.ok(codes.includes('invalid-debt-amount'));
  assert.equal(codes.includes('invalid-opening-balance'),false);
 });
+
+
+test('detects duplicate asset ids and links to missing accounts without mutating data',()=>{
+ const input={accounts:[{id:'cash',opening:0,currency:'UAH'}],ops:[],assets:[
+  {id:'asset-1',name:'Deposit',value:100,currency:'UAH',linkedAccountId:'cash'},
+  {id:'asset-1',name:'Second record',value:200,currency:'UAH',linkedAccountId:'deleted-account'}
+ ]};
+ const before=JSON.stringify(input);
+ const r=integrity.auditData(input);
+ const codes=r.issues.map(x=>x.code);
+ assert.ok(codes.includes('duplicate-asset-id'));
+ assert.ok(codes.includes('missing-asset-account'));
+ assert.equal(r.issues.find(x=>x.code==='missing-asset-account').index,1);
+ assert.equal(JSON.stringify(input),before);
+});
+
+test('does not flag independent assets or valid linked account references',()=>{
+ const r=integrity.auditData({accounts:[{id:'cash',opening:0,currency:'UAH'}],ops:[],assets:[
+  {id:'asset-1',name:'Independent',value:100,currency:'UAH'},
+  {id:'asset-2',name:'Linked',value:200,currency:'UAH',linkedAccountId:'cash'}
+ ]});
+ assert.equal(r.summary.warnings,0);
+ assert.equal(r.summary.errors,0);
+});
