@@ -19,3 +19,12 @@ test('caps progress and handles missing dates',()=>{
  assert.equal(wishlist.progress({target:100,saved:150}),100);
  assert.equal(wishlist.monthlyNeeded({target:100,saved:0}),null);
 });
+
+test('includes linked account allocations in saved amount and progress',()=>{
+ const item=wishlist.normalize({title:'Car',target:1000,saved:100,allocations:[{accountId:'cash',amount:300}]});
+ assert.equal(wishlist.totalSaved(item),400);assert.equal(wishlist.progress(item),40);assert.equal(wishlist.remaining(item),600);
+});
+test('ignores invalid linked account allocations',()=>{
+ const item=wishlist.normalize({title:'Car',target:1000,allocations:[{accountId:'cash',amount:-10},{accountId:'',amount:50}]});
+ assert.equal(wishlist.allocationTotal(item),0);
+});
