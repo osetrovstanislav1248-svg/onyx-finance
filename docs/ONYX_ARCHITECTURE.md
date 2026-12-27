@@ -117,3 +117,14 @@ The product scope includes every module above. Implementation is delivered in te
 - If any open crypto holding has no current quote, withhold the consolidated total and identify the missing crypto valuation. Keep zero holdings distinct from unavailable quotes.
 - Debt balances use outstanding principal after recorded repayments. Receivables increase net worth; payables reduce it. Repayment records do not independently change account balances, so only record the corresponding cash movement as an account operation when it actually occurs.
 - Net Worth history snapshots are recorded only when the complete valuation is available. Display component totals and missing-data reasons alongside the headline figure.
+
+## Personal ownership & optional sharing
+
+- ONYX Finance is a single-person personal finance application by default. Each installation and its dataset belong to one user; there are no mandatory family, household, or multi-user workspaces.
+- All financial records remain private unless the owner deliberately shares a selected item or report.
+- Sharing is selective and read-only by default. Initial shareable outputs may include a generated monthly report, a selected savings goal, or a chosen budget/summary. Sharing one item must never grant access to the full ledger, accounts, debts, crypto holdings, or other private modules.
+- Before sharing, show exactly what fields and date range will be visible, who will receive it, and whether access is link-based or recipient-specific. Never expose account identifiers, card details, credentials, private notes, or unrelated transactions.
+- The owner can revoke a live share and set an expiry. Where a static export has already been downloaded or copied by its recipient, explain that revocation cannot retrieve that copy.
+- Provide a safe share preview and explicit confirmation before creating a link or invoking the device share sheet. Do not silently publish or upload financial data.
+- Keep local/offline use and local backup/restore fully functional; optional sharing must not require an account or cloud sync for the core app.
+- Do not implement shared editing, shared balances, or cross-user access to the underlying ledger as part of the initial sharing feature. Revisit only if the product direction is explicitly changed.
