@@ -346,7 +346,7 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 </style>
 </head>
 <body>
-<header><div class="brand-lockup"><div class="brand-mark">O</div><div><h1>ONYX <span>FINANCE</span></h1><div class="brand-sub">PRIVATE WEALTH MANAGEMENT</div></div><div class="header-status">● PERSONAL FINANCE</div></div></header>
+<header><div class="brand-lockup"><div class="brand-mark">O</div><div><h1>ONYX <span>FINANCE</span></h1><div class="brand-sub">PRIVATE WEALTH MANAGEMENT</div></div><div id="storageStatus" class="header-status" role="status" aria-live="polite">● ЛОКАЛЬНІ ДАНІ</div></div></header>
 <nav aria-label="Головна навігація">
 <button id="bhome" onclick="primaryTab('home')"><span>Огляд</span></button>
 <button id="bmoney" onclick="primaryTab('money')"><span>Гроші</span></button>
@@ -594,6 +594,7 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 </div>
 <div id="chat" class="hidden"><section class="interface-mode-card"><div class="eyebrow">ONYX EXPERIENCE</div><h3>Режим інтерфейсу</h3><label for="interfaceMode">Рівень функціональності</label><select id="interfaceMode" onchange="setInterfaceMode(this.value)"><option value="basic">Базовий</option><option value="advanced">Розширений</option><option value="pro">Професійний · PRO</option></select><p class="mode-description" id="interfaceModeDescription">Основні фінансові інструменти без зайвої складності. Дані та розрахунки залишаються повними.</p><p class="hint">Режим можна змінити будь-коли. Перемикання не видаляє, не переносить і не змінює твої фінансові дані.</p><p id="interfaceModeStatus" class="hint" role="status"></p></section><section><div class="eyebrow">TOOLS & SETTINGS</div><h2>Інструменти та налаштування</h2><p class="hint">Допоміжні можливості, які не повинні перевантажувати основні фінансові розділи.</p><button type="button" class="asset-category" onclick="openSettingsFromMore()"><span class="asset-category-icon">⚙</span><span class="asset-category-copy"><strong>Налаштування та дані</strong><small>Валюти, курси, резервні копії та перевірка цілісності</small></span><span class="asset-category-arrow">↗</span></button></section><section><h3>Фінансовий помічник</h3><small>Локальні команди для швидкого внесення операцій.</small><div class="chat" id="messages"></div><form class="flex" onsubmit="event.preventDefault();talk(msg.value);msg.value=''"><input id="msg" placeholder="-450 продукти" required><button>➤</button></form></section></div>
 </main>
+<script src="./src/offline-store.js"></script>
 <script src="./src/finance-core.js"></script>
 <script src="./src/data-integrity.js"></script>
 <script src="./src/operation-guards.js"></script>
@@ -639,7 +640,58 @@ if(!accounts.length){accounts=[{id:'cash-default',name:'Готівка',type:'Г
 if(!accounts.some(a=>a.id==='cash-default')&&!accounts.length)accounts.push({id:'cash-default',name:'Готівка',type:'Готівка',opening:0});
 ops=ops.map(x=>({...x,kind:x.kind||x.k,accountId:x.accountId||accounts[0].id}));
 const $=id=>document.getElementById(id),money=(n,c='UAH')=>new Intl.NumberFormat('uk-UA',{maximumFractionDigits:2}).format(Number(n)||0)+' '+c,esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function save(){try{localStorage.setItem(KEY,JSON.stringify({schemaVersion,settings,ops,assets,goal,accounts,cryptoTransactions,cryptoQuotes,portfolioSnapshots,plannedEvents,debts,reconciliations,investmentTransactions}));return true}catch(e){alert('Не вдалося зберегти дані. Перевір вільне місце браузера.');return false}}
+function setStorageStatus(state,label){const el=$('storageStatus');if(!el)return;el.textContent=label;el.dataset.state=state;el.title=state==='ready'?'Локальна копія збережена; зміни очікують майбутньої синхронізації.':'Перевір стан локального сховища.'}
+function save(){
+ const snapshot=currentData(),savedAt=Date.now();
+ try{
+  localStorage.setItem(KEY,JSON.stringify(snapshot));
+  localStorage.setItem(KEY+'_saved_at',String(savedAt));
+  setStorageStatus('local','● ЛОКАЛЬНО · ЗБЕРЕЖЕНО');
+  if(window.ONYXOfflineStore){
+   window.ONYXOfflineStore.persist(snapshot,{savedAt}).then(async()=>{
+    const pending=await window.ONYXOfflineStore.listPending();
+    setStorageStatus('ready','● OFFLINE · '+pending.length+' У ЧЕРЗІ');
+   }).catch(error=>{
+    console.warn('ONYX IndexedDB mirror:',error);
+    setStorageStatus('fallback','● LOCAL · IDB НЕДОСТУПНИЙ');
+   });
+  }
+  return true;
+ }catch(e){
+  if(window.ONYXOfflineStore){
+   window.ONYXOfflineStore.persist(snapshot,{savedAt}).then(()=>setStorageStatus('ready','● IDB · ЗБЕРЕЖЕНО')).catch(error=>{
+    console.error('ONYX local persistence failed:',error);
+    setStorageStatus('error','● ПОМИЛКА ЗБЕРЕЖЕННЯ');
+    alert('Не вдалося зберегти дані ні в локальному сховищі, ні в IndexedDB. Не закривай застосунок; звільни місце та створи резервну копію.');
+   });
+   setStorageStatus('pending','● ЗБЕРЕЖЕННЯ В IDB…');
+   return true;
+  }
+  alert('Не вдалося зберегти дані. Перевір вільне місце браузера.');
+  return false;
+ }
+}
+async function initializeOfflineStorage(){
+ if(!window.ONYXOfflineStore){setStorageStatus('fallback','● LOCAL · РЕЗЕРВ');return}
+ setStorageStatus('pending','● ПЕРЕВІРКА СХОВИЩА…');
+ try{
+  const localSavedAt=Number(localStorage.getItem(KEY+'_saved_at'))||0;
+  const result=await window.ONYXOfflineStore.initialize(currentData(),localSavedAt);
+  if(result.restored&&result.snapshot){
+   localStorage.setItem(KEY,JSON.stringify(result.snapshot));
+   localStorage.setItem(KEY+'_saved_at',String(result.savedAt));
+   setStorageStatus('ready','● ВІДНОВЛЕНО З IDB');
+   location.reload();
+   return;
+  }
+  const diagnostics=await window.ONYXOfflineStore.diagnostics();
+  setStorageStatus('ready','● OFFLINE · '+diagnostics.pendingCount+' У ЧЕРЗІ');
+  if(result.persistentStorage)setStorageStatus('ready','● OFFLINE · ЗАХИЩЕНЕ СХОВИЩЕ');
+ }catch(error){
+  console.warn('ONYX offline storage initialization:',error);
+  setStorageStatus('fallback','● LOCAL · IDB НЕДОСТУПНИЙ');
+ }
+}
 function interfaceModeLevel(){return ({basic:1,advanced:2,pro:3})[settings.interfaceMode]||1}
 function applyInterfaceMode(){
  const mode=settings.interfaceMode||'basic',level=interfaceModeLevel();
@@ -1381,7 +1433,7 @@ async function copyMonthlyReport(){
 function exportData(){const createdAt=new Date().toISOString(),payload={app:'ONYX Finance',backupVersion:1,createdAt,data:currentData()};downloadJson(payload,'onyx-finance-backup-'+createdAt.slice(0,10)+'.json');$('backupPreview').textContent='Резервну копію сформовано: '+new Date(createdAt).toLocaleString('uk-UA')+'. Збережи файл у Files або iCloud Drive.'}
 let pendingBackup=null;
 async function inspectBackupFile(event){pendingBackup=null;$('restoreBackupButton').classList.add('hidden');const file=event.target.files&&event.target.files[0];if(!file){$('backupPreview').textContent='Файл не вибрано.';return}if(file.size>10*1024*1024){$('backupPreview').textContent='Файл завеликий. Максимальний розмір резервної копії — 10 МБ.';return}try{const parsed=JSON.parse(await file.text()),core=window.ONYXFinanceCore;if(!core||typeof core.validateBackup!=='function')throw new Error('Модуль перевірки резервної копії недоступний. Онови сторінку.');const restored=core.validateBackup(parsed);pendingBackup={data:restored,fileName:file.name};const when=parsed.createdAt?new Date(parsed.createdAt).toLocaleString('uk-UA'):'дата не вказана';$('backupPreview').textContent='Файл перевірено: '+file.name+' · створено: '+when+' · рахунків: '+restored.accounts.length+' · операцій: '+restored.ops.length+' · активів: '+restored.assets.length+' · інвестподій: '+(restored.investmentTransactions||[]).length+' · криптоугод: '+restored.cryptoTransactions.length+'. Натисни «Відновити», якщо це потрібна копія.';$('restoreBackupButton').classList.remove('hidden')}catch(error){$('backupPreview').textContent='Не вдалося перевірити файл: '+(error&&error.message?error.message:'невідомий формат')+'. Поточні дані не змінено.'}}
-function restoreBackup(){if(!pendingBackup)return;if(!confirm('Відновити дані з файлу «'+pendingBackup.fileName+'»? Поточні дані буде замінено. Перед цим ONYX спробує завантажити їхню резервну копію.'))return;const snapshot={app:'ONYX Finance',backupVersion:1,createdAt:new Date().toISOString(),data:currentData()};try{downloadJson(snapshot,'onyx-finance-before-restore-'+snapshot.createdAt.slice(0,10)+'.json');const next=pendingBackup.data;localStorage.setItem(KEY,JSON.stringify(next));schemaVersion=next.schemaVersion||1;settings={baseCurrency:'USD',displayCurrencies:['USD','UAH'],ratesToUSD:{USD:1},...(next.settings||{})};settings.ratesToUSD={USD:1,...(settings.ratesToUSD||{})};ops=next.ops;assets=next.assets;cryptoTransactions=next.cryptoTransactions||[];cryptoQuotes=next.cryptoQuotes||{};portfolioSnapshots=next.portfolioSnapshots||[];plannedEvents=Array.isArray(next.plannedEvents)?next.plannedEvents:[];debts=Array.isArray(next.debts)?next.debts:[];reconciliations=Array.isArray(next.reconciliations)?next.reconciliations:[];investmentTransactions=Array.isArray(next.investmentTransactions)?next.investmentTransactions:[];editingAssetId=null;activeInvestmentJournalId=null;editingDebtId=null;goal=next.goal;accounts=next.accounts.length?next.accounts:[{id:'cash-default',name:'Готівка',type:'Готівка',opening:0,currency:'UAH'},{id:'card-default',name:'Банківська картка',type:'Банківська картка',opening:0,currency:'UAH'}];pendingBackup=null;$('backupFile').value='';$('restoreBackupButton').classList.add('hidden');$('backupPreview').textContent='Дані успішно відновлено. Перевір баланс і рахунки.';renderDisplayCurrencyOptions();['UAH','EUR','PLN','GBP'].forEach(c=>{$('rate'+c).value=settings.ratesToUSD[c]||''});renderFxMeta();render();refreshAccountSelects();tab('home')}catch(error){$('backupPreview').textContent='Не вдалося відновити резервну копію: '+(error&&error.message?error.message:'помилка збереження')+'. Дані в пам’яті сторінки не замінено; перевір вільне місце браузера.'}}
+function restoreBackup(){if(!pendingBackup)return;if(!confirm('Відновити дані з файлу «'+pendingBackup.fileName+'»? Поточні дані буде замінено. Перед цим ONYX спробує завантажити їхню резервну копію.'))return;const snapshot={app:'ONYX Finance',backupVersion:1,createdAt:new Date().toISOString(),data:currentData()};try{downloadJson(snapshot,'onyx-finance-before-restore-'+snapshot.createdAt.slice(0,10)+'.json');const next=pendingBackup.data;localStorage.setItem(KEY,JSON.stringify(next));schemaVersion=next.schemaVersion||1;settings={baseCurrency:'USD',displayCurrencies:['USD','UAH'],ratesToUSD:{USD:1},...(next.settings||{})};settings.ratesToUSD={USD:1,...(settings.ratesToUSD||{})};ops=next.ops;assets=next.assets;cryptoTransactions=next.cryptoTransactions||[];cryptoQuotes=next.cryptoQuotes||{};portfolioSnapshots=next.portfolioSnapshots||[];plannedEvents=Array.isArray(next.plannedEvents)?next.plannedEvents:[];debts=Array.isArray(next.debts)?next.debts:[];reconciliations=Array.isArray(next.reconciliations)?next.reconciliations:[];investmentTransactions=Array.isArray(next.investmentTransactions)?next.investmentTransactions:[];editingAssetId=null;activeInvestmentJournalId=null;editingDebtId=null;goal=next.goal;accounts=next.accounts.length?next.accounts:[{id:'cash-default',name:'Готівка',type:'Готівка',opening:0,currency:'UAH'},{id:'card-default',name:'Банківська картка',type:'Банківська картка',opening:0,currency:'UAH'}];pendingBackup=null;save();$('backupFile').value='';$('restoreBackupButton').classList.add('hidden');$('backupPreview').textContent='Дані успішно відновлено. Перевір баланс і рахунки.';renderDisplayCurrencyOptions();['UAH','EUR','PLN','GBP'].forEach(c=>{$('rate'+c).value=settings.ratesToUSD[c]||''});renderFxMeta();render();refreshAccountSelects();tab('home')}catch(error){$('backupPreview').textContent='Не вдалося відновити резервну копію: '+(error&&error.message?error.message:'помилка збереження')+'. Дані в пам’яті сторінки не замінено; перевір вільне місце браузера.'}}
 
 const WDEF={USD:[2,3,5],EUR:[2,3,5],UAH:[5,10,20],GBP:[2,3,5],PLN:[3,5,10]};let wmode='both';
 function wCfg(){const c=settings.wealth||{};return {...c,inflation:{...WDEF,...(c.inflation||{})}}}
@@ -1496,6 +1548,7 @@ window.addEventListener('popstate',()=>{if(window.__onyxNavStack&&window.__onyxN
 (function(){let start=null;document.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const t=e.touches[0],target=e.target;if(t.clientX>32||target.closest('input,textarea,select,button,[contenteditable="true"],.portfolio-ranges,.carousel'))return;start={x:t.clientX,y:t.clientY};},{passive:true});document.addEventListener('touchend',e=>{if(!start||e.changedTouches.length!==1){start=null;return}const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;if(dx>88&&Math.abs(dy)<70&&window.__onyxNavStack&&window.__onyxNavStack.length){if(history.state&&history.state.onyxTab)history.back();else onyxBack()}},{passive:true})})();
 
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('ONYX offline setup:',err)));}
+window.addEventListener('load',()=>initializeOfflineStorage());
 refreshAssetLinkSelect();updateOperationCategory();$('kind').addEventListener('change',updateOperationCategory);$('flowDate').value=new Date().toISOString().slice(0,10);refreshFlowAccountSelect();$('flowType').addEventListener('change',updateFlowForm);updateFlowForm();['UAH','EUR','PLN','GBP'].forEach(c=>{if(settings.ratesToUSD[c])$('rate'+c).value=settings.ratesToUSD[c]});renderDisplayCurrencyOptions();$('cryptoDate').value=new Date().toISOString().slice(0,10);if(settings.rateUpdatedAt)$('rateStatus').textContent='Останнє оновлення: '+new Date(settings.rateUpdatedAt).toLocaleString('uk-UA');renderFxMeta();renderCurrencyMarket();renderCryptoMarketQuotes();applyInterfaceMode();bubble('Вітаю в ONYX Finance.\nМожеш написати +25000 зарплата або -450 продукти. Команда «Баланс» покаже залишки рахунків.');render();refreshAccountSelects();tab('home');if(!settings.rateUpdatedAt||Date.now()-new Date(settings.rateUpdatedAt).getTime()>6*60*60*1000)refreshExchangeRates(false);window.addEventListener('online',()=>refreshExchangeRates(false));
 </script>
 <dialog id="operationEditDialog" class="onyx-edit-dialog" aria-labelledby="operationEditTitle">
