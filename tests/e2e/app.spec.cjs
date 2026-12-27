@@ -166,3 +166,94 @@ test('creates a savings wish and keeps it after reload', async ({ page }) => {
   await page.locator('#sectionNav button').filter({ hasText: 'Мої бажання' }).click();
   await expect(page.locator('#wishlistCards')).toContainText('ONYX E2E Test Goal');
 });
+
+test('tracks a linked financial goal automatically after an account expense', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
+
+  await page.locator('#newAccountName').fill('ONYX Goal Tracking Account');
+  await page.locator('#newAccountType').selectOption({ label: 'Заощадження' });
+  await page.locator('#newAccountCurrency').selectOption('UAH');
+  await page.locator('#newAccountBalance').fill('5000');
+  await page.locator('#accountForm button[type="submit"]').click();
+
+  await page.locator('#financialGoalName').fill('ONYX Goal Tracking Test');
+  await page.locator('#financialGoalTarget').fill('10000');
+  await page.locator('#financialGoalCurrency').selectOption('UAH');
+  await page.locator('#financialGoalAccount').selectOption({ label: /ONYX Goal Tracking Account/ });
+  await page.locator('#financialGoalForm button[type="submit"]').click();
+
+  const goal = page.locator('#financialGoalsList .life-goal-card').filter({ hasText: 'ONYX Goal Tracking Test' });
+  await expect(goal).toContainText('50.0%');
+  await expect(goal).toContainText('5 000');
+
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Операція' }).click();
+  await page.locator('#kind').selectOption('expense');
+  await page.locator('#operationAccount').selectOption({ label: /ONYX Goal Tracking Account/ });
+  await page.locator('#amount').fill('1000');
+  await page.locator('#categoryPreset').selectOption('Продукти та супермаркет');
+  await page.locator('#operationForm button[type="submit"]').click();
+
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
+  await expect(goal).toContainText('40.0%');
+  await expect(goal).toContainText('4 000');
+  await page.reload();
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
+  await expect(page.locator('#financialGoalsList')).toContainText('ONYX Goal Tracking Test');
+  await expect(page.locator('#financialGoalsList')).toContainText('40.0%');
+});
+
+test('validates a backup before restore and restores saved financial goals', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.ONYXBackup && window.ONYXFinanceCore));
+  const backup = await page.evaluate(async () => {
+    const current = currentData();
+    const account = current.accounts[0];
+    const goal = {
+      id: 'e2e-restored-goal',
+      name: 'ONYX Restored Goal',
+      target: 25000,
+      currency: account.currency || 'UAH',
+      accountId: account.id,
+      initial: 0,
+      date: '',
+      note: 'Backup restore test',
+      status: 'active',
+      createdAt: new Date().toISOString()
+    };
+    const data = {
+      ...current,
+      settings: { ...(current.settings || {}), financialGoals: [goal] }
+    };
+    return window.ONYXBackup.create(data, new Date().toISOString());
+  });
+
+  await page.locator('#bmore').click();
+  await page.locator('details').filter({ hasText: 'Резервна копія та відновлення' }).locator('summary').click();
+  await page.locator('#backupFile').setInputFiles({
+    name: 'onyx-e2e-restore.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup))
+  });
+  await expect(page.locator('#backupPreview')).toContainText('контрольна сума SHA-256 збігається');
+  await expect(page.locator('#restoreBackupButton')).toBeVisible();
+
+  page.on('dialog', dialog => dialog.accept());
+  page.on('download', download => download.cancel());
+  await page.locator('#restoreBackupButton').click();
+
+  await expect(page.locator('#backupPreview')).toContainText('Дані успішно відновлено');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
+  await expect(page.locator('#financialGoalsList')).toContainText('ONYX Restored Goal');
+  const persisted = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('fincontrol_v1') || '{}');
+    return (saved.settings?.financialGoals || []).some(goal => goal.id === 'e2e-restored-goal');
+  });
+  expect(persisted).toBe(true);
+});
+
