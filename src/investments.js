@@ -24,7 +24,7 @@
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+'T00:00:00')))throw new Error('Вкажи коректну дату.');
   if(type==='purchase'&&!units)throw new Error('Для купівлі часток вкажи їх кількість.');
   if(type==='sale'&&units!==null&&units<=0)throw new Error('Для продажу часток вкажи коректну кількість.');
-  return {id:String(input.id||''),assetId:String(input.assetId),type,amount,units,date,note:String(input.note||'').trim()};
+  return {id:String(input.id||''),assetId:String(input.assetId),type,amount,units,date,accountId:input.accountId?String(input.accountId):null,note:String(input.note||'').trim()};
  }
  function applyTransaction(asset,tx){
   const a={...asset},t=validateTransaction(tx);
