@@ -107,7 +107,10 @@
   const reconciliations=Array.isArray(data.reconciliations)?data.reconciliations:[];
   reconciliations.forEach((r,i)=>{
    if(!r||typeof r!=='object'){add('error','invalid-reconciliation','Запис звірки має некоректний формат.','reconciliation',i);return;}
-   if(!String(r.accountId||''))add('error','invalid-reconciliation-account','У звірці не вказаний рахунок.','reconciliation',i);
+   const accountId=String(r.accountId||'');
+   if(!accountId)add('error','invalid-reconciliation-account','У звірці не вказаний рахунок.','reconciliation',i);
+   else if(!accountIds.has(accountId))add('warning','missing-reconciliation-account','Звірка посилається на відсутній рахунок: '+accountId+'.','reconciliation',i);
+   if(!validDate(r.date))add('warning','invalid-reconciliation-date','У звірці відсутня або некоректна дата.','reconciliation',i);
    if(!amount(r.expected)||!amount(r.actual)||!amount(r.difference))add('error','invalid-reconciliation-amount','Суми звірки мають бути числами.','reconciliation',i);
    if(validDate(r.date)&&amount(r.expected)&&amount(r.actual)&&Math.abs(Number(r.difference)-(Number(r.actual)-Number(r.expected)))>0.005)add('warning','reconciliation-difference-mismatch','Розбіжність не відповідає фактичному й розрахунковому залишку.','reconciliation',i);
   });
