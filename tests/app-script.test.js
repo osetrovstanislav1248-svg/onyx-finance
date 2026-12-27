@@ -25,7 +25,7 @@ test('backup restore awaits durable mirror verification before reporting success
 
 test('Financial Health can return derived fields to automatic ONYX data without clearing manual reserve inputs', () => {
   const html = fs.readFileSync('index.html', 'utf8');
-  const match = html.match(/function resetHealthInputsToAuto\(\)\{[\s\S]*?\}/);
+  const match = html.match(/function resetHealthInputsToAuto\\(\\)\\{[^\\n]*/);
   assert.ok(match, 'expected automatic Financial Health reset action');
   const settings = { financialHealth: { reserve: 5000, essential: 1000, income: 3000, expense: 2500, payable: 800, groups: [70, 30], months: [{ income: 1, expense: 0 }] } };
   let saved = 0, rendered = 0;
