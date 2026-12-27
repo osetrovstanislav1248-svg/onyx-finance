@@ -642,5 +642,5 @@ test('exports the currently filtered transaction history to CSV', async ({ page 
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: /Експорт видимих операцій/ }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^onyx-transactions-\\d{4}-\\d{2}-\\d{2}\\.csv$/);
+  expect(download.suggestedFilename()).toMatch(/^onyx-transactions-\d{4}-\d{2}-\d{2}\.csv$/);
 });
