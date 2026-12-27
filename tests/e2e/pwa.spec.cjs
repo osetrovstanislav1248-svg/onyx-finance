@@ -343,9 +343,7 @@ test('keeps offline transactions after closing and reopening the app page', asyn
   await page.locator('#kind').selectOption('income');
   await page.locator('#operationAccount').selectOption({ index: 0 });
   await page.locator('#amount').fill('1350.50');
-  await page.locator('#categoryPreset').selectOption({ label: 'Зарплата' }).catch(async () => {
-    await page.locator('#categoryPreset').selectOption({ index: 0 });
-  });
+  await page.locator('#categoryPreset').selectOption({ index: 0 });
   await page.locator('#operationForm button[type="submit"]').click();
   await page.waitForFunction(() => {
     const saved = JSON.parse(localStorage.getItem('fincontrol_v1') || '{}');
