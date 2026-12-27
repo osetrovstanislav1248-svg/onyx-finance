@@ -142,7 +142,7 @@ test('recovers app state from IndexedDB when localStorage writes exceed quota', 
   });
   await page.reload();
   await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
-  await page.waitForFunction(() => Array.isArray(window.ops) && window.ops.some(op => op.id === 'idb-only-op'));
+  await page.waitForFunction(() => typeof ops !== 'undefined' && ops.some(op => op.id === 'idb-only-op'));
   const recovered = await page.evaluate(() => ({
     operationPresent: ops.some(op => op.id === 'idb-only-op'),
     localStorageUnavailable: localStorage.getItem('fincontrol_v1') === null
