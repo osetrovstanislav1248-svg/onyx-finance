@@ -1,5 +1,5 @@
 /* ONYX Finance — installable, local-first offline application shell. */
-const CACHE_NAME = 'onyx-finance-v104';
+const CACHE_NAME = 'onyx-finance-v105';
 const BASE_PATH = new URL('./', self.location).pathname;
 const APP_SHELL = [
   BASE_PATH,
@@ -18,7 +18,8 @@ const APP_SHELL = [
   BASE_PATH + 'src/debts.js',
   BASE_PATH + 'src/wishlist.js',
   BASE_PATH + 'src/investments.js',
-  BASE_PATH + 'src/reconciliation.js'
+  BASE_PATH + 'src/reconciliation.js',
+  BASE_PATH + 'src/simulator.js'
 ];
 const SHELL_PATHS = new Set(APP_SHELL.map(path => new URL(path, self.location.origin).pathname));
 
