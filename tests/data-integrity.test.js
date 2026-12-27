@@ -43,3 +43,19 @@ test('reports malformed assets and unknown operation kinds without mutating inpu
  assert.ok(r.issues.some(x=>x.code==='missing-asset-name'));
  assert.equal(JSON.stringify(input),before);
 });
+
+test('checks debt repayment totals and invalid debt records',()=>{
+ const r=integrity.auditData({accounts:[],ops:[],assets:[],debts:[
+  {id:'d1',direction:'payable',amount:100,currency:'UAH',date:'2026-12-01',payments:[{amount:120,date:'2026-12-02'}]},
+  {id:'d2',direction:'unknown',amount:-5,currency:'USDT',date:'bad',payments:[]}
+ ]});
+ const codes=r.issues.map(x=>x.code);
+ for(const code of ['debt-overpaid','invalid-debt-direction','invalid-debt-amount','invalid-debt-currency','invalid-debt-date'])assert.ok(codes.includes(code),code);
+});
+
+test('checks crypto history using the official portfolio calculator',()=>{
+ const r=integrity.auditData({accounts:[],ops:[],assets:[],cryptoTransactions:[
+  {type:'sell',symbol:'BTC',quantity:1,priceUSD:100,date:'2026-12-01'}
+ ],cryptoQuotes:{}});
+ assert.ok(r.issues.some(x=>x.code==='invalid-crypto-ledger'));
+});
