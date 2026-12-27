@@ -60,16 +60,26 @@ test('persists real app changes offline and keeps a pending sync record in Index
   expect(result.status).toBe('pending');
 
   await context.setOffline(true);
+  await page.evaluate(() => {
+    localStorage.removeItem('fincontrol_v1');
+    localStorage.removeItem('fincontrol_v1_saved_at');
+  });
   await page.reload();
   await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
+  await page.waitForFunction(() => {
+    const stored = JSON.parse(localStorage.getItem('fincontrol_v1') || '{}');
+    return Array.isArray(stored.ops) && stored.ops.some(op => op.id === 'offline-op');
+  });
   const offlineRead = await page.evaluate(async () => {
     const latest = await window.ONYXOfflineStore.readLatest();
     const pending = await window.ONYXOfflineStore.listPending();
     return {
       hasOperation: latest.payload.ops.some(op => op.id === 'offline-op'),
+      restoredToLocalStorage: JSON.parse(localStorage.getItem('fincontrol_v1')).ops.some(op => op.id === 'offline-op'),
       pendingCount: pending.length
     };
   });
   expect(offlineRead.hasOperation).toBe(true);
+  expect(offlineRead.restoredToLocalStorage).toBe(true);
   expect(offlineRead.pendingCount).toBe(1);
 });
