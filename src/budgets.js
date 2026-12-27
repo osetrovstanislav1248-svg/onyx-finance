@@ -18,7 +18,7 @@
   return rows;
  }
  function copyMonth(budgets,sourceMonth,targetMonth){
-  if(!/^\\d{4}-\\d{2}$/.test(sourceMonth)||monthKey(sourceMonth+'-01')!==sourceMonth||!/^\\d{4}-\\d{2}$/.test(targetMonth)||monthKey(targetMonth+'-01')!==targetMonth||sourceMonth===targetMonth)return [];
+  if(!/^\d{4}-\d{2}$/.test(sourceMonth)||monthKey(sourceMonth+'-01')!==sourceMonth||!/^\d{4}-\d{2}$/.test(targetMonth)||monthKey(targetMonth+'-01')!==targetMonth||sourceMonth===targetMonth)return [];
   const rows=Array.isArray(budgets)?budgets:[];
   const key=b=>String(b.category||'').trim().toLocaleLowerCase('uk-UA')+'|'+String(b.currency||'UAH').toUpperCase();
   const existing=new Set(rows.filter(b=>b&&b.month===targetMonth).map(key));
