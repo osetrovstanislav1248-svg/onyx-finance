@@ -19,7 +19,9 @@
   if(event.until&&!until)return [];
   const end=until&&until<toDate?until:toDate,completed=new Set(Array.isArray(event.completedDates)?event.completedDates:[]);
   const max=Math.max(1,Math.min(1000,Math.floor(Number(limit)||600))),dates=[];
-  for(let step=0;step<max;step++){
+  const monthGap=(fromDate.getFullYear()-start.getFullYear())*12+fromDate.getMonth()-start.getMonth();
+  let step=recurrence==='weekly'?Math.max(0,Math.floor((fromDate-start)/(7*interval*86400000))-1):recurrence==='monthly'?Math.max(0,Math.floor(monthGap/interval)-1):recurrence==='yearly'?Math.max(0,Math.floor(monthGap/(12*interval))-1):0;
+  for(let count=0;count<max;count++,step++){
    let current;
    if(step===0)current=start;
    else if(recurrence==='weekly')current=new Date(start.getFullYear(),start.getMonth(),start.getDate()+step*7*interval,12);
