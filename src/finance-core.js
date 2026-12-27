@@ -168,6 +168,26 @@
     if (payload.settings != null && (typeof payload.settings !== 'object' || Array.isArray(payload.settings))) {
       throw new TypeError('Backup settings must be an object');
     }
+    if (payload.settings && payload.settings.wishlist != null && !Array.isArray(payload.settings.wishlist)) {
+      throw new TypeError('Backup wishlist must be an array');
+    }
+    if (payload.settings && payload.settings.ratesToUSD != null &&
+        (typeof payload.settings.ratesToUSD !== 'object' || Array.isArray(payload.settings.ratesToUSD))) {
+      throw new TypeError('Backup exchange rates must be an object');
+    }
+    const optionalArrays = [
+      'portfolioSnapshots', 'plannedEvents', 'debts', 'reconciliations',
+      'investmentTransactions', 'cryptoTransactions'
+    ];
+    for (const field of optionalArrays) {
+      if (payload[field] != null && !Array.isArray(payload[field])) {
+        throw new TypeError('Backup ' + field + ' must be an array');
+      }
+    }
+    if (payload.cryptoQuotes != null &&
+        (typeof payload.cryptoQuotes !== 'object' || Array.isArray(payload.cryptoQuotes))) {
+      throw new TypeError('Backup crypto quotes must be an object');
+    }
     if (payload.goal != null && (typeof payload.goal !== 'object' || Array.isArray(payload.goal))) {
       throw new TypeError('Backup goal must be an object');
     }
