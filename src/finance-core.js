@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const SCHEMA_VERSION = 3;
+  const SCHEMA_VERSION = 4;
   const DEFAULT_CURRENCY = 'UAH';
   const BASE_CURRENCY = 'USD';
 
@@ -114,6 +114,7 @@
       assets: migratedAssets,
       cryptoTransactions: Array.isArray(source.cryptoTransactions) ? source.cryptoTransactions.map((trade) => ({...trade})) : [],
       cryptoQuotes: source.cryptoQuotes && typeof source.cryptoQuotes === 'object' && !Array.isArray(source.cryptoQuotes) ? {...source.cryptoQuotes} : {},
+      debts: Array.isArray(source.debts) ? source.debts.map(debt => ({...debt, payments: Array.isArray(debt.payments) ? debt.payments.map(payment => ({...payment})) : []})) : [],
       goal: source.goal || {}
     };
   }
@@ -161,7 +162,7 @@
     const payload = raw.app === 'ONYX Finance' && raw.data && typeof raw.data === 'object'
       ? raw.data : raw;
     if (!Array.isArray(payload.accounts) || !Array.isArray(payload.ops) ||
-        !Array.isArray(payload.assets) || (payload.cryptoTransactions != null && !Array.isArray(payload.cryptoTransactions))) {
+        !Array.isArray(payload.assets) || (payload.cryptoTransactions != null && !Array.isArray(payload.cryptoTransactions)) || (payload.debts != null && !Array.isArray(payload.debts))) {
       throw new TypeError('Backup is missing required accounts, ops, or assets arrays');
     }
     if (payload.settings != null && (typeof payload.settings !== 'object' || Array.isArray(payload.settings))) {
