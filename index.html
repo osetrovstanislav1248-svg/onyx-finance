@@ -786,7 +786,7 @@ function healthData(){
   const groups=[];
   const sumConverted=(rows,getAmount,getCurrency)=>{let total=0;for(const row of rows){const amount=Number(getAmount(row));if(!Number.isFinite(amount)||amount<=0)continue;const value=convert(amount,getCurrency(row));if(value===null)return null;total+=value}return total};
   const cash=sumConverted(accounts,a=>accountBalance(a.id),a=>a.currency||'UAH');
-  const other=sumConverted(assets,a=>a.value,a=>a.currency||'UAH');
+  const linkedAccountIds=new Set(accounts.map(a=>String(a.id)));const independentAssets=assets.filter(a=>!a.linkedAccountId||!linkedAccountIds.has(String(a.linkedAccountId)));const other=sumConverted(independentAssets,a=>a.value,a=>a.currency||'UAH');
   const portfolio=cryptoPortfolio(),crypto=portfolio.totalValueUSD==null?(cryptoTransactions.length?null:0):convert(portfolio.totalValueUSD,'USD');
   if(cash!==null&&other!==null&&crypto!==null){if(cash>0)groups.push(cash);if(other>0)groups.push(other);if(crypto>0)groups.push(crypto);if(groups.length)d.groups=groups}
  }
