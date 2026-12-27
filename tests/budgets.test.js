@@ -156,3 +156,14 @@ test('draft recommendations remain separate by currency and expose target month'
  assert.ok(drafts.every(x=>x.targetMonth==='2026-12'&&x.suggested===110));
  assert.deepEqual(budgetApi.recommendations([], 'bad'),[]);
 });
+
+test('monthly plan separates currencies and distinguishes unknown income from zero',()=>{
+ const budgets=[{month:'2027-01',currency:'UAH',limit:27000},{month:'2027-01',currency:'USD',limit:50},{month:'2027-02',currency:'UAH',limit:999}];
+ const rows=budgetApi.monthlyPlan({month:'2027-01',incomes:[{currency:'UAH',amount:35000},{currency:'EUR',amount:0}],budgets,allocations:[{currency:'UAH',amount:5000},{currency:'USD',amount:10}]});
+ const u=rows.find(x=>x.currency==='UAH');assert.equal(u.free,8000);assert.equal(u.remaining,3000);assert.equal(u.status,'ok');
+ const d=rows.find(x=>x.currency==='USD');assert.equal(d.free,null);assert.equal(d.status,'missing-income');
+ assert.equal(rows.find(x=>x.currency==='EUR').free,0);
+ assert.equal(budgetApi.monthlyPlan({month:'bad'}).length,0);
+ assert.equal(budgetApi.monthlyPlan({month:'2027-01',incomes:[{amount:10}],budgets:[{month:'2027-01',limit:20}]} )[0].status,'deficit');
+ assert.equal(budgetApi.monthlyPlan({month:'2027-01',incomes:[{amount:10}],allocations:[{amount:20}]} )[0].status,'overallocated');
+});
