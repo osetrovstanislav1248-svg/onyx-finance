@@ -441,6 +441,7 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 <div class="grid"><div><label for="analyticsPeriod">Період</label><select id="analyticsPeriod" onchange="renderAnalytics()"><option value="1">Поточний місяць</option><option value="3" selected>Останні 3 місяці</option><option value="6">Останні 6 місяців</option><option value="12">Останні 12 місяців</option><option value="all">Увесь час</option></select></div><div><label for="analyticsCurrency">Валюта звіту</label><select id="analyticsCurrency" onchange="renderAnalytics()"><option>UAH</option><option>USD</option><option>EUR</option><option>PLN</option><option>GBP</option></select></div></div>
 <p id="analyticsRange" class="hint"></p></section>
 <section><div class="eyebrow">CASH FLOW</div><h3>Підсумок періоду</h3><div class="grid"><div class="stat"><small>ДОХОДИ</small><strong id="analyticsIncome" class="green">—</strong></div><div class="stat"><small>ВИТРАТИ</small><strong id="analyticsExpense" class="red">—</strong></div><div class="stat"><small>ЧИСТИЙ ПОТІК</small><strong id="analyticsNet">—</strong></div><div class="stat"><small>НОРМА ЗАОЩАДЖЕНЬ</small><strong id="analyticsSavingsRate">—</strong></div></div><p id="analyticsDataNote" class="hint"></p></section>
+<section><div class="eyebrow">PERIOD COMPARISON</div><h3>Порівняння з попереднім періодом</h3><p id="analyticsCompareNote" class="hint">Порівнюємо рівнозначні за тривалістю періоди в одній валюті.</p><div class="grid"><div class="stat"><small>ДОХОДИ</small><strong id="analyticsCompareIncome">—</strong><p id="analyticsCompareIncomeDetail" class="hint"></p></div><div class="stat"><small>ВИТРАТИ</small><strong id="analyticsCompareExpense">—</strong><p id="analyticsCompareExpenseDetail" class="hint"></p></div><div class="stat"><small>ЧИСТИЙ ПОТІК</small><strong id="analyticsCompareNet">—</strong><p id="analyticsCompareNetDetail" class="hint"></p></div></div></section>
 <section><div class="eyebrow">MONTHLY TREND</div><h3>Динаміка доходів і витрат</h3><div id="analyticsMonths"><div class="empty">Ще немає операцій за обраний період.</div></div></section>
 <section><div class="eyebrow">SPENDING STRUCTURE</div><h3>Куди йдуть гроші</h3><div id="analyticsCategories"><div class="empty">Ще немає витрат за обраний період.</div></div></section>
 <section><div class="eyebrow">NET WORTH</div><h3>Чистий капітал зараз</h3><div class="big" id="analyticsNetWorth">—</div><p id="analyticsNetWorthNote" class="hint">Оцінка активів мінус зобов’язання. Не додаємо бажання або віртуальні резерви повторно.</p><div class="grid"><div class="stat"><small>ЗМІНА ЗА ПЕРІОД</small><strong id="analyticsWealthChange">—</strong></div><div class="stat"><small>ТОЧОК ІСТОРІЇ</small><strong id="analyticsSnapshotCount">0</strong></div></div></section>
@@ -811,6 +812,23 @@ function renderAnalytics(){
  $('analyticsRange').textContent='Період: '+range.from+' — '+range.to+' · '+report.operations+' врахованих операцій';
  $('analyticsIncome').textContent=fmt(report.income);$('analyticsExpense').textContent=fmt(report.expense);$('analyticsNet').textContent=fmt(report.net);$('analyticsNet').className=report.net>=0?'green':'red';$('analyticsSavingsRate').textContent=pct(report.savingsRate);
  $('analyticsDataNote').textContent=(report.missingRates.length?'Не враховано валюти без збереженого курсу: '+report.missingRates.join(', ')+'. ':'')+(report.excluded?'Пропущено записів через відсутні курси або некоректні суми: '+report.excluded+'. ':'')+(report.income===0?'Для норми заощаджень потрібні доходи за період.':'Норма заощаджень = (доходи − витрати) ÷ доходи.');
+ const previousRange=window.ONYXAnalytics.previousPeriodRange(range);
+ const previous=previousRange?window.ONYXAnalytics.summarize(ops,{ratesToUSD:settings.ratesToUSD||{},currency:currency.value,from:previousRange.from,to:previousRange.to,accountCurrencies}):null;
+ const comparison=(current,prior,metric)=>{
+  if(!previous)return {value:'—',detail:'Для всього часу порівняння не застосовується.',className:''};
+  if(!prior.operations&&!current.operations)return {value:'Без змін',detail:'Операцій немає в обох періодах.',className:''};
+  const delta=current-prior,sign=delta>0?'+':delta<0?'−':'';
+  const pct=prior!==0?(Math.abs(delta)/Math.abs(prior)*100).toFixed(1)+'%':(current===0?'0.0%':'нова активність');
+  const favorable=metric==='expense'?-delta:delta;
+  return {value:(sign||'')+fmt(Math.abs(delta))+' · '+(sign||'')+pct,detail:'Попередній період: '+fmt(prior),className:favorable>0?'green':favorable<0?'red':''};
+ };
+ const comparisons=[
+  ['Income',comparison(report.income,previous?.income||0,'income')],
+  ['Expense',comparison(report.expense,previous?.expense||0,'expense')],
+  ['Net',comparison(report.net,previous?.net||0,'net')]
+ ];
+ for(const [key,item] of comparisons){$('analyticsCompare'+key).textContent=item.value;$('analyticsCompare'+key).className=item.className;$('analyticsCompare'+key+'Detail').textContent=item.detail}
+ $('analyticsCompareNote').textContent=previous?'Поточний період '+range.from+' — '+range.to+' · попередній '+previousRange.from+' — '+previousRange.to+'. Зміна витрат у бік зменшення позначається позитивно.':'Порівняння доступне для обмежених періодів; для «Увесь час» немає рівнозначного попереднього інтервалу.';
  const months=report.months,monthMax=Math.max(1,...months.flatMap(m=>[m.income,m.expense]));
  $('analyticsMonths').innerHTML=months.length?months.map(m=>'<div style="padding:10px 0;border-bottom:1px solid #29342d"><div class="line" style="padding:0;border:0"><strong>'+esc(m.month)+'</strong><span class="hint">Чистий потік: '+fmt(m.income-m.expense)+'</span></div><div class="hint" style="margin:7px 0 3px">Доходи · '+fmt(m.income)+'</div><div style="height:7px;background:#1b2a20;border-radius:9px;overflow:hidden"><span style="display:block;width:'+Math.max(0,m.income/monthMax*100)+'%;height:100%;background:#00C878"></span></div><div class="hint" style="margin:7px 0 3px">Витрати · '+fmt(m.expense)+'</div><div style="height:7px;background:#1b2a20;border-radius:9px;overflow:hidden"><span style="display:block;width:'+Math.max(0,m.expense/monthMax*100)+'%;height:100%;background:#C85B70"></span></div></div>').join(''):'<div class="empty">Ще немає операцій за обраний період.</div>';
  const cats=report.categories.slice(0,8),catMax=Math.max(1,...cats.map(x=>x.amount));
