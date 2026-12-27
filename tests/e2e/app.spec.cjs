@@ -250,7 +250,7 @@ test('validates a backup before restore and restores saved financial goals', asy
   page.on('download', download => download.cancel());
   await page.locator('#restoreBackupButton').click();
 
-  await expect(page.locator('#backupPreview')).toContainText('Дані успішно відновлено');
+  await expect(page.locator('#backupPreview')).toContainText('Дані відновлено та перевірено');
   await page.locator('#bmoney').click();
   await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
   await expect(page.locator('#financialGoalsList')).toContainText('ONYX Restored Goal');
