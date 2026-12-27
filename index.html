@@ -766,7 +766,7 @@ async function refreshCryptoMarketQuotes(manual=false){
   const res=await fetch(CRYPTO_24H_API+encodeURIComponent(JSON.stringify(pairs)),{cache:'no-store',headers:{Accept:'application/json'}});
   if(!res.ok)throw new Error('Binance HTTP '+res.status);
   const rows=await res.json(),byPair=new Map(rows.map(x=>[x.symbol,x])),data={},now=new Date().toISOString();let found=0;
-  for(const coin of coins){if(!coin.pair)continue;const q=byPair.get(coin.pair);if(!q)continue;const price=Number(q.lastPrice),change=Number(q.priceChangePercent);if(Number.isFinite(price)&&price>0){data[coin.symbol]={price,change24h:Number.isFinite(change)?change:null};found++}}for(const coin of (settings.customCryptoCoins||[]).filter(x=>!x.pair)){const prior=cryptoWatchlistCache.data?.[coin.symbol];if(prior?.price)data[coin.symbol]=prior;else if(coin.manualPriceUSD>0)data[coin.symbol]={price:coin.manualPriceUSD,change24h:null,manual:true}}
+  for(const coin of coins){if(!coin.pair)continue;const q=byPair.get(coin.pair);if(!q)continue;const price=Number(q.lastPrice),change=Number(q.priceChangePercent);if(Number.isFinite(price)&&price>0){data[coin.symbol]={price,change24h:Number.isFinite(change)?change:null};found++}}for(const coin of (settings.customCryptoCoins||[])){if(data[coin.symbol])continue;const prior=cryptoWatchlistCache.data?.[coin.symbol];if(prior?.price)data[coin.symbol]=prior;else if(coin.manualPriceUSD>0)data[coin.symbol]={price:coin.manualPriceUSD,change24h:null,manual:true}}
   if(!found)throw new Error('Binance не повернув жодного котирування');
   cryptoWatchlistCache={data,updatedAt:now};localStorage.setItem(CRYPTO_WATCHLIST_CACHE_KEY,JSON.stringify(cryptoWatchlistCache));renderCryptoMarketQuotes();return true;
  }catch(e){
