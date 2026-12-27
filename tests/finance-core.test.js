@@ -119,3 +119,34 @@ test('migration initializes crypto fields and preserves existing crypto data',()
  const current=core.migrate({accounts:[],ops:[],assets:[],cryptoTransactions:[{id:'x'}],cryptoQuotes:{BTC:{priceUSD:1}}});
  assert.equal(current.cryptoTransactions.length,1);assert.equal(current.cryptoQuotes.BTC.priceUSD,1);
 });
+
+
+test('rejects malformed optional backup collections instead of silently discarding them', () => {
+  const base = { accounts: [], ops: [], assets: [], goal: {} };
+  for (const field of ['portfolioSnapshots', 'plannedEvents', 'debts', 'reconciliations', 'investmentTransactions', 'cryptoTransactions']) {
+    assert.throws(() => core.validateBackup({ ...base, [field]: {} }), new RegExp(field));
+  }
+  assert.throws(() => core.validateBackup({ ...base, settings: { wishlist: {} } }), /wishlist/);
+  assert.throws(() => core.validateBackup({ ...base, settings: { ratesToUSD: [] } }), /exchange rates/);
+  assert.throws(() => core.validateBackup({ ...base, cryptoQuotes: [] }), /crypto quotes/);
+});
+
+test('preserves all supported backup collections during validation and migration', () => {
+  const data = {
+    accounts: [], ops: [], assets: [], goal: {},
+    portfolioSnapshots: [{ day: '2026-12-27', totalUSD: 10 }],
+    plannedEvents: [{ id: 'p1', title: 'Rent' }],
+    debts: [{ id: 'd1', amount: 100 }],
+    reconciliations: [{ id: 'r1', difference: 0 }],
+    investmentTransactions: [{ id: 'i1', type: 'income' }],
+    cryptoTransactions: [{ id: 'c1', type: 'buy' }],
+    cryptoQuotes: { BTC: { priceUSD: 100 } },
+    settings: { wishlist: [{ id: 'w1', title: 'Laptop' }], ratesToUSD: { USD: 1 } }
+  };
+  const restored = core.validateBackup({ app: 'ONYX Finance', backupVersion: 1, data });
+  for (const field of ['portfolioSnapshots', 'plannedEvents', 'debts', 'reconciliations', 'investmentTransactions', 'cryptoTransactions']) {
+    assert.deepEqual(restored[field], data[field], field);
+  }
+  assert.deepEqual(restored.cryptoQuotes, data.cryptoQuotes);
+  assert.deepEqual(restored.settings.wishlist, data.settings.wishlist);
+});
