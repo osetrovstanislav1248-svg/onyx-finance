@@ -1560,6 +1560,8 @@ function renderBudgets(){
     }).join('')+'</div>';
    }).join(''):'<p class="empty">Для цього періоду ще немає зафіксованих витрат.</p>';
   }
+  const rising=window.ONYXBudgets.risingCategories(ops,month.value,3,month.value===budgetMonthNow()),historyHost=$('budgetHistory');
+  if(historyHost)historyHost.innerHTML+='<div class="eyebrow" style="margin:22px 0 8px">КАТЕГОРІЇ ЗІ СТІЙКИМ ЗРОСТАННЯМ</div><p class="hint">Показуємо лише категорії, де витрати зростали три завершені місяці поспіль і загалом щонайменше на 10%. Поточний неповний місяць не враховується. Це сигнал для уваги, а не прогноз.</p>'+(rising.length?rising.slice(0,5).map(x=>'<div class="line"><div class="detail"><strong>'+esc(x.category)+'</strong><div class="hint">'+esc(x.currency)+' · '+x.amounts.map((v,i)=>budgetMonthName(x.months[i])+': '+money(v,x.currency)).join(' → ')+'</div></div><strong class="red">+'+x.growthPct.toFixed(1)+'%</strong></div>').join(''):'<p class="hint">Поки немає категорій із трьома послідовними місяцями зростання.</p>');
   const unbudgeted=window.ONYXBudgets.unbudgeted(ops,all,month.value);
   const unbudgetedHost=$('budgetUnbudgeted');
   if(unbudgetedHost)unbudgetedHost.innerHTML=unbudgeted.length?'<div class="eyebrow" style="margin:18px 0 8px">ВИТРАТИ БЕЗ ЛІМІТУ</div><p class="hint">Ці витрати не мають окремого бюджету в цій категорії та валюті. Це не обов’язково помилка — просто вони не входять до планових лімітів.</p>'+unbudgeted.map(x=>'<div class="line"><div class="detail"><strong>'+esc(x.category)+'</strong><div class="hint">'+esc(x.currency)+' · '+x.operations+' оп.</div></div><strong>'+money(x.spent,x.currency)+'</strong></div>').join(''):'<p class="hint">Усі зафіксовані витрати цього місяця мають відповідний бюджет.</p>';
