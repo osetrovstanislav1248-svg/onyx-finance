@@ -37,7 +37,7 @@ test('category totals include fallback category and ignore malformed dates',()=>
 
 test('previous period has the same inclusive duration and ends before the selected range',()=>{
  assert.deepEqual(analytics.previousPeriodRange({from:'2026-12-01',to:'2026-12-27'}),{from:'2026-11-04',to:'2026-11-30'});
- assert.deepEqual(analytics.previousPeriodRange({from:'2026-10-01',to:'2026-12-27'}),{from:'2026-07-06',to:'2026-09-30'});
+ assert.deepEqual(analytics.previousPeriodRange({from:'2026-10-01',to:'2026-12-27'}),{from:'2026-07-05',to:'2026-09-30'});
  assert.equal(analytics.previousPeriodRange({from:'0000-01-01',to:'2026-12-27'}),null);
  assert.equal(analytics.previousPeriodRange({from:'2026-12-28',to:'2026-12-01'}),null);
 });
