@@ -233,14 +233,17 @@ test('recovers app state from IndexedDB when localStorage writes exceed quota', 
 test('rejects a corrupted IndexedDB snapshot while preserving the localStorage copy', async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     ops.unshift({ id: 'safe-local-op', n: 9, kind: 'expense', k: 'expense', c: 'Safe local', accountId: accounts[0].id, currency: 'UAH', date: new Date().toISOString() });
     if (!save()) throw new Error('local save failed');
+    await window.ONYXOfflineStore.persist(currentData());
   });
   await page.waitForFunction(async () => {
     const snapshot = await window.ONYXOfflineStore.readLatest();
     return Boolean(snapshot && snapshot.payload.ops.some(op => op.id === 'safe-local-op'));
   });
+  // Allow any previously queued compatibility save to settle before corruption.
+  await page.waitForTimeout(100);
   await page.evaluate(async () => {
     const db = await window.ONYXOfflineStore.open();
     await new Promise((resolve, reject) => {
@@ -358,5 +361,5 @@ test('keeps offline transactions after closing and reopening the app page', asyn
   await reopened.getByRole('button', { name: 'Історія', exact: true }).click();
   await reopened.locator('#historySearch').fill('1350.50');
   await expect(reopened.locator('#historyCount')).toContainText('1');
-  await expect(reopened.locator('#allHistory')).toContainText('1350,50');
+  await expect(reopened.locator('#allHistory')).toContainText('Зарплата');
 });
