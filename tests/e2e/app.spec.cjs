@@ -623,3 +623,24 @@ test('budget screen displays monthly history even before any budget is created',
   await page.locator('#sectionNav button').filter({ hasText: 'Бюджети' }).click();
   await expect(page.locator('#budgetHistory')).toContainText('Для цього періоду ще немає');
 });
+
+
+test('exports the currently filtered transaction history to CSV', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Операція' }).click();
+  await page.locator('#kind').selectOption('expense');
+  await page.locator('#operationAccount').selectOption({ index: 0 });
+  await page.locator('#amount').fill('456.78');
+  await page.locator('#categoryPreset').selectOption({ index: 0 });
+  await page.locator('#operationForm button[type="submit"]').click();
+
+  await page.locator('#bmoney').click();
+  await page.getByRole('button', { name: 'Історія', exact: true }).click();
+  await page.locator('#historySearch').fill('456.78');
+  await expect(page.locator('#historyCount')).toContainText('1');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Експорт видимих операцій/ }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^onyx-transactions-\\d{4}-\\d{2}-\\d{2}\\.csv$/);
+});
