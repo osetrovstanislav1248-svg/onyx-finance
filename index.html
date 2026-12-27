@@ -706,8 +706,6 @@ const keys=Object.keys(cats).sort((a,b)=>a.localeCompare(b,'uk'));$('lwCategorie
 $('lwSummary').textContent='Разом враховано: '+money(sum,$('wCurrency')?.value||'UAH')+'. Період: '+({month:'поточний місяць',quarter:'поточний квартал',year:'поточний рік'}[cfg.period||'month'])+'.';}
 function lwPeriod(v){const c=lwCfg();c.period=['month','quarter','year'].includes(v)?v:'month';lwSave(c);lwRender()}
 function lwMove(id,delta){const c=lwCfg(),i=c.areas.findIndex(a=>a.id===id),j=i+delta;if(i<0||j<0||j>=c.areas.length)return;[c.areas[i],c.areas[j]]=[c.areas[j],c.areas[i]];lwSave(c);lwRender()}
-function lwPeriod(v){const c=lwCfg();c.period=['month','quarter','year'].includes(v)?v:'month';lwSave(c);lwRender()}
-function lwMove(id,delta){const c=lwCfg(),i=c.areas.findIndex(a=>a.id===id),j=i+delta;if(i<0||j<0||j>=c.areas.length)return;[c.areas[i],c.areas[j]]=[c.areas[j],c.areas[i]];lwSave(c);lwRender()}
 function lwScore(id,v){const c=lwCfg();c.areas=c.areas.map(a=>a.id===id?{...a,score:Math.max(1,Math.min(10,Number(v)||1))}:a);lwSave(c);lwRender()}
 function lwAdd(){const name=$('lwNewName').value.trim();if(!name)return;const c=lwCfg();c.areas.push({id:makeId(),name,emoji:'◈',score:Math.max(1,Math.min(10,Number($('lwNewScore').value)||5))});if(lwSave(c)){$('lwNewName').value='';lwRender()}}
 function lwRename(id){const c=lwCfg(),a=c.areas.find(x=>x.id===id);if(!a)return;const n=prompt('Нова назва сфери',a.name);if(n===null)return;if(!n.trim())return alert('Назва не може бути порожньою.');a.name=n.trim();lwSave(c);lwRender()}
