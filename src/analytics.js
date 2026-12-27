@@ -47,7 +47,7 @@
   return {from:start.getFullYear()+'-'+String(start.getMonth()+1).padStart(2,'0')+'-01',to:end.getFullYear()+'-'+String(end.getMonth()+1).padStart(2,'0')+'-'+String(end.getDate()).padStart(2,'0')};
  }
  function previousPeriodRange(range){
-  if(!range||!/^\\d{4}-\\d{2}-\\d{2}$/.test(range.from)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(range.to)||range.from.startsWith('0000'))return null;
+  if(!range||!/^\d{4}-\d{2}-\d{2}$/.test(range.from)||!/^\d{4}-\d{2}-\d{2}$/.test(range.to)||range.from.startsWith('0000'))return null;
   const start=Date.parse(range.from+'T00:00:00Z'),end=Date.parse(range.to+'T00:00:00Z');
   if(!Number.isFinite(start)||!Number.isFinite(end)||end<start)return null;
   const duration=Math.round((end-start)/86400000)+1;
