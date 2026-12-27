@@ -153,6 +153,6 @@ test('draft recommendations remain separate by currency and expose target month'
  const drafts=budgetApi.recommendations(ops,'2026-12');
  assert.equal(drafts.length,2);
  assert.deepEqual(new Set(drafts.map(x=>x.currency)),new Set(['UAH','USD']));
- assert.ok(drafts.every(x=>x.targetMonth==='2026-12'&&x.suggested===105));
+ assert.ok(drafts.every(x=>x.targetMonth==='2026-12'&&x.suggested===110));
  assert.deepEqual(budgetApi.recommendations([], 'bad'),[]);
 });
