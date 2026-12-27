@@ -281,6 +281,8 @@ input,select,textarea{scroll-margin-top:24px;scroll-margin-bottom:180px}
 
 .crypto-watchlist{margin-top:16px;padding-top:14px;border-top:1px solid var(--border,#24352c)}.crypto-watchlist-list{display:flex;flex-direction:column;gap:0;margin-top:8px}.crypto-watch-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--border,#24352c)}.crypto-watch-coin{display:flex;flex-direction:column;gap:2px;min-width:0}.crypto-watch-coin strong{font-size:14px}.crypto-watch-coin small{font-size:11px;color:var(--muted,#9aa79f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crypto-watch-price{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;text-align:right}.crypto-watch-change{font-size:12px;font-weight:650;text-align:right;min-width:68px;font-variant-numeric:tabular-nums}.currency-market-card{border:1px solid var(--border,#24352c);border-radius:16px;padding:14px;margin-bottom:14px;background:linear-gradient(145deg,rgba(0,77,45,.16),rgba(8,11,9,.1))}.currency-market-card .stat strong{font-size:16px;font-variant-numeric:tabular-nums}
 @media(max-width:380px){.crypto-watch-row{gap:7px}.crypto-watch-change{min-width:58px;font-size:11px}.crypto-watch-price{font-size:12px}}
+
+.custom-market-add{margin-top:12px;border-top:1px solid var(--border,#24352c);padding-top:10px}.custom-market-add summary{cursor:pointer;color:var(--accent,#00C878);font-weight:650;padding:6px 0}.custom-market-add label{display:block;margin:9px 0 5px}.custom-market-add input{width:100%}.custom-market-add button{margin-top:10px}
 </style>
 <style>.wh{background:linear-gradient(145deg,#103a29,#0b1710);border-color:#00683e}.wc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wc label{display:block;font-size:12px;color:var(--muted)}.wc input,.wc select{width:100%;margin:4px 0}.wm{display:flex;gap:6px}.wm button{flex:1;font-size:11px;padding:10px 4px}.wm .active{background:var(--royal);border-color:var(--green)}.wn{font-size:12px;line-height:1.6;color:var(--muted)}.wg{border-left:3px solid var(--green);padding:12px;background:#004d2d22;border-radius:8px}.wchart{width:100%;display:block}.scenario-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}.scenario-card{border:1px solid var(--border);border-radius:10px;padding:10px;min-width:0}.scenario-card strong{display:block;margin-bottom:8px}.scenario-card label{font-size:11px!important;margin-top:8px}.scenario-card input{font-size:13px;padding:8px 5px}.scenario-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.scenario-result{border:1px solid var(--border);border-radius:9px;padding:10px;min-width:0}.scenario-result strong{display:block;font-size:12px}.scenario-result b{display:block;font-size:15px;margin-top:6px;overflow-wrap:anywhere}.scenario-chart{width:100%;display:block;margin-top:12px}@media(max-width:520px){.scenario-grid{grid-template-columns:1fr}.scenario-results{grid-template-columns:1fr}}.wc .wide{grid-column:1/-1}.period-option{display:flex!important;align-items:center;gap:7px;padding:7px 8px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:12px!important;color:var(--text)!important}.wc .period-option input{width:auto!important;margin:0;accent-color:var(--green)}#wPeriods{margin-top:8px}</style>
 <style>/* LIFE WHEEL — editorial dashboard refinement */
@@ -628,7 +630,7 @@ async function refreshExchangeRates(manual=false){
   const rows=await response.json();
   const result=window.ONYXFinanceCore.buildRatesToUSD(rows);
   settings.ratesToUSD={...settings.ratesToUSD,...result.ratesToUSD,USD:1};
-  settings.ratesToUAH=result.ratesToUAH;
+  settings.ratesToUAH={...(settings.ratesToUAH||{}),...result.ratesToUAH};
   settings.rateUpdatedAt=new Date().toISOString();
   settings.rateDate=result.rateDate;
   settings.rateSource='nbu';
@@ -669,6 +671,7 @@ function render(){
 }
 
 const CRYPTO_CATALOG={BTC:{name:'Bitcoin',pair:'BTCUSDT'},ETH:{name:'Ethereum',pair:'ETHUSDT'},SOL:{name:'Solana',pair:'SOLUSDT'},BNB:{name:'BNB',pair:'BNBUSDT'},XRP:{name:'XRP',pair:'XRPUSDT'},ADA:{name:'Cardano',pair:'ADAUSDT'},DOGE:{name:'Dogecoin',pair:'DOGEUSDT'},TON:{name:'Toncoin',pair:'TONUSDT'},TRX:{name:'TRON',pair:'TRXUSDT'},LINK:{name:'Chainlink',pair:'LINKUSDT'},AVAX:{name:'Avalanche',pair:'AVAXUSDT'},DOT:{name:'Polkadot',pair:'DOTUSDT'},LTC:{name:'Litecoin',pair:'LTCUSDT'},XLM:{name:'Stellar',pair:'XLMUSDT'},SHIB:{name:'Shiba Inu',pair:'SHIBUSDT'}};
+Object.assign(CRYPTO_CATALOG,...(settings.customCryptoCoins||[]).map(x=>({[x.symbol]:{name:x.name,pair:x.pair||null}})));
 const CRYPTO_API='https://data-api.binance.vision/api/v3/ticker/price?symbols=';
 const CRYPTO_24H_API='https://data-api.binance.vision/api/v3/ticker/24hr?symbols=';
 const CRYPTO_WATCHLIST_CACHE_KEY='fincontrol_crypto_watchlist_v1';
@@ -731,8 +734,8 @@ function addCustomCrypto(){
  if(raw!==''&&(!Number.isFinite(price)||price<=0)){if(status)status.textContent='Ціна має бути додатним числом.';return}
  settings.customCryptoCoins=Array.isArray(settings.customCryptoCoins)?settings.customCryptoCoins:[];
  if(CRYPTO_CATALOG[symbol]||settings.customCryptoCoins.some(x=>x.symbol===symbol)){if(status)status.textContent='Цей тикер уже є у списку.';return}
- settings.customCryptoCoins.push({symbol,name,pair:pair||null,manualPriceUSD:price||null});
- if(price>0){cryptoWatchlistCache.data=cryptoWatchlistCache.data||{};cryptoWatchlistCache.data[symbol]={price,change24h:null,manual:true};cryptoWatchlistCache.updatedAt=cryptoWatchlistCache.updatedAt||new Date().toISOString();try{localStorage.setItem(CRYPTO_WATCHLIST_CACHE_KEY,JSON.stringify(cryptoWatchlistCache))}catch(e){}}
+ settings.customCryptoCoins.push({symbol,name,pair:pair||null,manualPriceUSD:price||null});CRYPTO_CATALOG[symbol]={name,pair:pair||null};
+ if(price>0){cryptoQuotes[symbol]={priceUSD:price,updatedAt:new Date().toISOString(),receivedAt:new Date().toISOString(),source:'Manual'};cryptoWatchlistCache.data=cryptoWatchlistCache.data||{};cryptoWatchlistCache.data[symbol]={price,change24h:null,manual:true};cryptoWatchlistCache.updatedAt=cryptoWatchlistCache.updatedAt||new Date().toISOString();try{localStorage.setItem(CRYPTO_WATCHLIST_CACHE_KEY,JSON.stringify(cryptoWatchlistCache))}catch(e){}}
  save();$('customCryptoSymbol').value='';$('customCryptoName').value='';$('customCryptoPair').value='';$('customCryptoPrice').value='';if(status)status.textContent=symbol+' додано до списку котирувань.';renderCryptoMarketQuotes();updateCryptoSymbolOptions();
 }
 function updateCryptoSymbolOptions(){
@@ -747,10 +750,10 @@ function renderCryptoMarketQuotes(){
  const data=cryptoWatchlistCache.data||{},coins=[...Object.entries(CRYPTO_CATALOG).map(([symbol,coin])=>({symbol,...coin})),...(settings.customCryptoCoins||[]).map(coin=>({symbol:coin.symbol,name:coin.name,pair:coin.pair}))];
  el.innerHTML=coins.map(coin=>{const symbol=coin.symbol;
   const q=data[symbol]||{},price=Number(q.price),change=Number(q.change24h),valid=Number.isFinite(price)&&price>0;
-  return '<div class="crypto-watch-row"><div class="crypto-watch-coin"><strong>'+symbol+'</strong><small>'+coin.name+'</small></div><div class="crypto-watch-price">'+(valid?cryptoMoney(price):'—')+'</div><div class="crypto-watch-change '+(Number.isFinite(change)&&change<0?'red':'green')+'">'+(Number.isFinite(change)?(change>0?'+':'')+change.toFixed(2)+'%':'—')+'</div></div>';
+  return '<div class="crypto-watch-row"><div class="crypto-watch-coin"><strong>'+esc(symbol)+'</strong><small>'+esc(coin.name)+'</small></div><div class="crypto-watch-price">'+(valid?cryptoMoney(price):'—')+'</div><div class="crypto-watch-change '+(Number.isFinite(change)&&change<0?'red':'green')+'">'+(Number.isFinite(change)?(change>0?'+':'')+change.toFixed(2)+'%':'—')+'</div></div>';
  }).join('');
  const status=$('cryptoMarketQuotesStatus');
- if(status)status.textContent=cryptoWatchlistCache.updatedAt?'Binance · оновлено '+new Date(cryptoWatchlistCache.updatedAt).toLocaleString('uk-UA')+(navigator.onLine?'':' · офлайн, кеш')+(cryptoWatchlistCache.error?' · останній запит не вдався':''):'Котирування основних монет ще не завантажувалися.';
+ if(status)status.textContent=cryptoWatchlistCache.updatedAt?'Binance та власні котирування · оновлено '+new Date(cryptoWatchlistCache.updatedAt).toLocaleString('uk-UA')+(navigator.onLine?'':' · офлайн, кеш')+(cryptoWatchlistCache.error?' · останній запит не вдався':''):'Котирування основних монет ще не завантажувалися.';
 }
 async function refreshCryptoMarketQuotes(manual=false){
  const last=Date.parse(cryptoWatchlistCache.updatedAt||'');
