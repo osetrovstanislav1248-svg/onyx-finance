@@ -70,3 +70,22 @@ test('every integrity finding includes practical guidance and record location',(
  assert.ok(issue.recommendation.includes('Звір'));
  assert.ok(r.issues.every(x=>typeof x.recommendation==='string'&&x.recommendation.length>10));
 });
+
+test('audits financial goals, linked accounts, currencies and duplicate allocations',()=>{
+ const r=integrity.auditData({accounts:[{id:'savings',opening:100,currency:'UAH'},{id:'usd',opening:0,currency:'USD'}],ops:[],assets:[],settings:{financialGoals:[
+  {id:'g1',name:'Резерв',target:1000,currency:'UAH',accountId:'savings',status:'active'},
+  {id:'g2',name:'Подорож',target:500,currency:'USD',accountId:'savings',status:'active'},
+  {id:'g3',name:'Дім',target:-1,currency:'UAH',accountId:'missing',status:'active'},
+  {id:'g4',name:'Авто',target:100,currency:'UAH',accountId:'savings',status:'active'}
+ ]}});
+ const codes=r.issues.map(x=>x.code);
+ for(const code of ['financial-goal-currency-mismatch','invalid-financial-goal-target','missing-financial-goal-account','duplicate-active-goal-account'])assert.ok(codes.includes(code),code);
+ assert.ok(r.issues.filter(x=>x.entity==='goal').every(x=>Number.isInteger(x.index)&&x.recommendation.length>10));
+});
+test('does not report a completed goal as a duplicate active account allocation',()=>{
+ const r=integrity.auditData({accounts:[{id:'savings',opening:0,currency:'UAH'}],ops:[],assets:[],settings:{financialGoals:[
+  {id:'g1',name:'Резерв',target:1000,currency:'UAH',accountId:'savings',status:'completed'},
+  {id:'g2',name:'Подорож',target:500,currency:'UAH',accountId:'savings',status:'active'}
+ ]}});
+ assert.ok(!r.issues.some(x=>x.code==='duplicate-active-goal-account'));
+});
