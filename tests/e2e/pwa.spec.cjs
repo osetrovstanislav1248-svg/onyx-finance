@@ -329,3 +329,36 @@ test('clears a removed history account filter immediately while offline', async 
   await page.getByRole('button', { name: 'Історія', exact: true }).click();
   await expect(page.locator('#allHistory')).toContainText('Remaining history');
 });
+
+
+test('keeps offline transactions after closing and reopening the app page', async ({ page, context }) => {
+  await page.goto('/');
+  await expect(page.locator('#home')).toBeVisible();
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+
+  await context.setOffline(true);
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Операція' }).click();
+  await page.locator('#kind').selectOption('income');
+  await page.locator('#operationAccount').selectOption({ index: 0 });
+  await page.locator('#amount').fill('1350.50');
+  await page.locator('#categoryPreset').selectOption({ label: 'Зарплата' }).catch(async () => {
+    await page.locator('#categoryPreset').selectOption({ index: 0 });
+  });
+  await page.locator('#operationForm button[type="submit"]').click();
+  await page.waitForFunction(() => {
+    const saved = JSON.parse(localStorage.getItem('fincontrol_v1') || '{}');
+    return saved.ops?.some(op => Number(op.n) === 1350.5);
+  });
+
+  await page.close();
+  const reopened = await context.newPage();
+  await reopened.goto('/');
+  await expect(reopened.locator('#home')).toBeVisible();
+  await reopened.locator('#bmoney').click();
+  await reopened.getByRole('button', { name: 'Історія', exact: true }).click();
+  await reopened.locator('#historySearch').fill('1350.50');
+  await expect(reopened.locator('#historyCount')).toContainText('1');
+  await expect(reopened.locator('#allHistory')).toContainText('1350,50');
+});
