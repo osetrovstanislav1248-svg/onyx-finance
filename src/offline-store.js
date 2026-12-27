@@ -27,6 +27,7 @@
   return dbPromise;
  }
  function transactionDone(tx){return new Promise((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error('Помилка транзакції IndexedDB'));tx.onabort=()=>reject(tx.error||new Error('Транзакцію IndexedDB скасовано'))})}
+ function createTransaction(db,stores,mode){if(mode==='readwrite'){try{return db.transaction(stores,mode,{durability:'strict'})}catch(e){}}return db.transaction(stores,mode)}
  function requestValue(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Помилка читання IndexedDB'))})}
  async function digest(json){
   if(root.crypto&&root.crypto.subtle&&root.crypto.subtle.digest){const bytes=new TextEncoder().encode(json),hash=await root.crypto.subtle.digest('SHA-256',bytes);return {algorithm:'SHA-256',value:Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')}}
@@ -41,7 +42,7 @@
    const revision=savedAt+'-'+(root.crypto&&root.crypto.randomUUID?root.crypto.randomUUID():Math.random().toString(36).slice(2));
    const record={id:STATE_ID,clientId:getClientId(),revision,savedAt,schemaVersion:Number(snapshot&&snapshot.schemaVersion)||1,checksum,payload:snapshot};
    const pending={id:OUTBOX_ID,clientId:getClientId(),revision,savedAt,createdAt:new Date(savedAt).toISOString(),schemaVersion:record.schemaVersion,checksum,checksumAlgorithm:checksum.algorithm,status:'pending',kind:'full-snapshot',payloadRef:STATE_ID};
-   const db=await open(),tx=db.transaction([STATE_STORE,OUTBOX_STORE,META_STORE],'readwrite'),done=transactionDone(tx);
+   const db=await open(),tx=createTransaction(db,[STATE_STORE,OUTBOX_STORE,META_STORE],'readwrite'),done=transactionDone(tx);
    tx.objectStore(STATE_STORE).put(record);
    tx.objectStore(OUTBOX_STORE).put(pending);
    tx.objectStore(META_STORE).put({key:'lastLocalWriteAt',value:savedAt});
@@ -63,7 +64,7 @@
   const done=transactionDone(tx),rows=await requestValue(req);await done;return rows||[];
  }
  async function acknowledge(revision){
-  const db=await open(),tx=db.transaction(OUTBOX_STORE,'readwrite'),done=transactionDone(tx),store=tx.objectStore(OUTBOX_STORE),current=await requestValue(store.get(OUTBOX_ID));
+  const db=await open(),tx=createTransaction(db,OUTBOX_STORE,'readwrite'),done=transactionDone(tx),store=tx.objectStore(OUTBOX_STORE),current=await requestValue(store.get(OUTBOX_ID));
   if(current&&current.revision===revision)store.delete(OUTBOX_ID);
   await done;return Boolean(current&&current.revision===revision);
  }
@@ -75,7 +76,7 @@
   const readTx=db.transaction(STATE_STORE,'readonly'),readDone=transactionDone(readTx),existing=await requestValue(readTx.objectStore(STATE_STORE).get(STATE_ID));await readDone;
   if(!existing){
    const json=JSON.stringify(initialSnapshot),checksum=await digest(json),savedAt=Number(localSavedAt)||Date.now();
-   const tx=db.transaction([STATE_STORE,META_STORE],'readwrite');
+   const tx=createTransaction(db,[STATE_STORE,META_STORE],'readwrite');
    tx.objectStore(STATE_STORE).put({id:STATE_ID,clientId:getClientId(),revision:'baseline-'+savedAt,savedAt,schemaVersion:Number(initialSnapshot&&initialSnapshot.schemaVersion)||1,checksum,payload:initialSnapshot});
    tx.objectStore(META_STORE).put({key:'lastLocalWriteAt',value:savedAt});
    await transactionDone(tx);
