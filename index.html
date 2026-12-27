@@ -889,11 +889,11 @@ function deleteFlowEvent(id){const event=plannedEvents.find(x=>String(x.id)===St
 let editingBudgetId=null;
 function budgetItems(){return Array.isArray(settings.budgets)?settings.budgets:[]}
 function budgetMonthNow(){return new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')}
-function budgetCurrencyOptions(){const values=[...new Set(accounts.map(a=>String(a.currency||'UAH').toUpperCase()))];return ['UAH','USD','EUR','PLN','GBP',...values].filter((x,i,a)=>a.indexOf(x)===i)}
+function budgetCurrencyOptions(){const values=[...accounts.map(a=>String(a.currency||'UAH').toUpperCase()),...budgetItems().map(b=>String(b.currency||'UAH').toUpperCase())];return ['UAH','USD','EUR','PLN','GBP',...values].filter((x,i,a)=>a.indexOf(x)===i)}
 function budgetMonthName(value){const [y,m]=String(value||'').split('-').map(Number);return y&&m?new Date(y,m-1,1).toLocaleDateString('uk-UA',{month:'long',year:'numeric'}):value}
 function renderBudgets(){
  const month=$('budgetViewMonth'),formMonth=$('budgetMonth');if(!month||!formMonth||!window.ONYXBudgets)return;
- const all=budgetItems(),current=budgetMonthNow(),months=[...new Set([current,...all.map(x=>x.month).filter(Boolean)])].sort().reverse(),selected=month.value||current;
+ const all=budgetItems(),currencySelect=$('budgetCurrency'),priorCurrency=currencySelect.value;currencySelect.innerHTML=budgetCurrencyOptions().map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');if(budgetCurrencyOptions().includes(priorCurrency))currencySelect.value=priorCurrency;const current=budgetMonthNow(),months=[...new Set([current,...all.map(x=>x.month).filter(Boolean)])].sort().reverse(),selected=month.value||current;
  month.innerHTML=months.map(x=>'<option value="'+esc(x)+'">'+esc(budgetMonthName(x))+'</option>').join('');month.value=months.includes(selected)?selected:current;
  if(!formMonth.value)formMonth.value=current;
  $('budgetMonthLabel').textContent=budgetMonthName(month.value);
