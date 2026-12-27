@@ -87,8 +87,11 @@
   const localTime=Number(localSavedAt)||0;
   if(latest&&latest.savedAt>localTime)return {snapshot:latest.payload,restored:true,persistentStorage,hasIndexedDB:true,savedAt:latest.savedAt};
   if(latest&&localTime>latest.savedAt){
-   const json=JSON.stringify(initialSnapshot),payload=JSON.parse(json),checksum=await digest(json),tx=createTransaction(db,STATE_STORE,'readwrite'),done=transactionDone(tx);
-   tx.objectStore(STATE_STORE).put({id:STATE_ID,clientId:getClientId(),revision:'baseline-'+localTime,savedAt:localTime,schemaVersion:Number(payload&&payload.schemaVersion)||1,checksum,payload});
+   const json=JSON.stringify(initialSnapshot),payload=JSON.parse(json),checksum=await digest(json),revision='baseline-'+localTime;
+   const pendingRows=await listPending(),tx=createTransaction(db,pendingRows.length?[STATE_STORE,OUTBOX_STORE]:STATE_STORE,'readwrite'),done=transactionDone(tx);
+   const record={id:STATE_ID,clientId:getClientId(),revision,savedAt:localTime,schemaVersion:Number(payload&&payload.schemaVersion)||1,checksum,payload};
+   tx.objectStore(STATE_STORE).put(record);
+   if(pendingRows.length){const previous=pendingRows.find(x=>x.id===OUTBOX_ID);if(previous)tx.objectStore(OUTBOX_STORE).put({...previous,revision,savedAt:localTime,schemaVersion:record.schemaVersion,checksum,checksumAlgorithm:checksum.algorithm,status:'pending',payloadRef:STATE_ID})}
    await done;
   }
   return {snapshot:null,restored:false,persistentStorage,hasIndexedDB:true,savedAt:Math.max(localTime,latest&&latest.savedAt||0)};
