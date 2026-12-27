@@ -4,7 +4,17 @@ const APP_SHELL = [
   BASE_PATH,
   BASE_PATH + 'index.html',
   BASE_PATH + 'manifest.webmanifest',
-  BASE_PATH + 'icon.svg'
+  BASE_PATH + 'icon.svg',
+  BASE_PATH + 'src/finance-core.js',
+  BASE_PATH + 'src/data-integrity.js',
+  BASE_PATH + 'src/operation-guards.js',
+  BASE_PATH + 'src/budgets.js',
+  BASE_PATH + 'src/cashflow.js',
+  BASE_PATH + 'src/analytics.js',
+  BASE_PATH + 'src/debts.js',
+  BASE_PATH + 'src/wishlist.js',
+  BASE_PATH + 'src/investments.js',
+  BASE_PATH + 'src/reconciliation.js'
 ];
 
 self.addEventListener('install', event => {
