@@ -560,7 +560,7 @@ window.onyxHealthCalculate=function(d){
  ['Баланс доходів і витрат',20,'(Доходи − витрати) / доходи; 20% надлишку = 100',valid(d.income)&&d.income>0&&valid(d.expense)?clamp((d.income-d.expense)/d.income*500):null],
  ['Боргове навантаження',20,'Борг / річний дохід; 0% = 100, 50% = 0',valid(d.payable)&&valid(d.income)&&d.income>0?clamp(100-d.payable/(d.income*12)*200):null],
  ['Регулярність заощаджень',15,'Частка повних місяців із надлишком; джерело: історія операцій',Array.isArray(d.months)&&d.months.length?100*d.months.filter(m=>m.income>m.expense).length/d.months.length:null],
- ['Диверсифікація активів',10,'25% найбільшої групи = 100; 100% = 0; джерело: капітал',Array.isArray(d.groups)&&d.groups.length&&d.groups.every(valid)&&d.groups.reduce((a,b)=>a+b,0)>0?clamp((1-Math.max(...d.groups)/d.groups.reduce((a,b)=>a+b,0))*100/75):null],
+ ['Диверсифікація активів',10,'25% найбільшої групи = 100; 100% = 0; джерело: капітал',Array.isArray(d.groups)&&d.groups.length&&d.groups.every(valid)&&d.groups.reduce((a,b)=>a+b,0)>0?clamp((1-Math.max(...d.groups)/d.groups.reduce((a,b)=>a+b,0))*10000/75):null],
  ['Прогрес цілей',10,'Середній прогрес активних цілей; джерело: фінансова ціль',Array.isArray(d.goals)&&d.goals.length&&d.goals.every(g=>valid(g.saved)&&valid(g.target)&&g.target>0)?d.goals.reduce((a,g)=>a+clamp(g.saved/g.target*100),0)/d.goals.length:null]];
  const available=defs.filter(x=>x[3]!==null),coverage=available.reduce((s,x)=>s+x[1],0),score=coverage?Math.round(available.reduce((s,x)=>s+x[1]*x[3],0)/coverage):null;
  return {score,coverage,defs,level:score===null?'Недостатньо даних':score<20?'Критичний':score<40?'Вразливий':score<60?'Потребує уваги':score<80?'Стабільний':'Сильний'};
