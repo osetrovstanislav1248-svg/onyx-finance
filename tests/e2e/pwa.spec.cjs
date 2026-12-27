@@ -300,3 +300,32 @@ test('recreates a missing outbox record when localStorage is newer than IndexedD
     return latest.payload.ops.some(op => op.id === 'interrupted-local-op') && pending.length === 1 && pending[0].status === 'pending';
   })).toBe(true);
 });
+
+
+test('clears a removed history account filter immediately while offline', async ({ page, context }) => {
+  await page.goto('/');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await page.locator('#bmoney').click();
+  await page.getByRole('button', { name: 'Історія', exact: true }).click();
+  await page.evaluate(() => {
+    accounts.push({ id: 'temporary-filter-account', name: 'Temporary filter', currency: 'UAH', opening: 0 });
+    ops.unshift({ id: 'remaining-history-op', n: 12, kind: 'expense', k: 'expense', c: 'Remaining history', accountId: accounts[0].id, currency: 'UAH', date: new Date().toISOString() });
+    if (!save()) throw new Error('Save failed');
+    renderHistory();
+  });
+  await page.locator('#historyAccount').selectOption('temporary-filter-account');
+  await expect(page.locator('#historyCount')).toContainText('0');
+  await context.setOffline(true);
+  await page.evaluate(() => {
+    accounts = accounts.filter(a => a.id !== 'temporary-filter-account');
+    if (!save()) throw new Error('Save failed');
+    renderHistory();
+  });
+  await expect(page.locator('#historyAccount')).toHaveValue('all');
+  await expect(page.locator('#allHistory')).toContainText('Remaining history');
+  await page.reload();
+  await page.locator('#bmoney').click();
+  await page.getByRole('button', { name: 'Історія', exact: true }).click();
+  await expect(page.locator('#allHistory')).toContainText('Remaining history');
+});
