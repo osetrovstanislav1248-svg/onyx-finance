@@ -1338,7 +1338,7 @@ function moneonDuplicateKey(x){return [x.kind||x.k,Number(x.amountMinor??Math.ro
 function parseMoneonCsv(raw){
  const source=String(raw??'').replace(/^\uFEFF/,'');
  const first=source.split(/\r?\n/,1)[0]||'';
- const counts=[',',';','\\t'].map(delimiter=>({delimiter,count:csvCells(first,delimiter).length}));
+ const counts=[',',';','\t'].map(delimiter=>({delimiter,count:csvCells(first,delimiter).length}));
  counts.sort((a,b)=>b.count-a.count);
  const delimiter=counts[0].delimiter;
  const rows=[];let row=[],value='',quoted=false;
@@ -1348,8 +1348,8 @@ function parseMoneonCsv(raw){
    if(quoted&&source[i+1]==='"'){value+='"';i++}
    else quoted=!quoted;
   }else if(ch===delimiter&&!quoted){row.push(value.trim());value=''}
-  else if((ch==='\\n'||ch==='\\r')&&!quoted){
-   if(ch==='\\r'&&source[i+1]==='\\n')i++;
+  else if((ch==='\n'||ch==='\r')&&!quoted){
+   if(ch==='\r'&&source[i+1]==='\n')i++;
    row.push(value.trim());value='';
    if(row.some(cell=>cell!==''))rows.push(row);
    row=[];
