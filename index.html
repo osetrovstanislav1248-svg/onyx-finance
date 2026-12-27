@@ -1310,6 +1310,71 @@ async function refreshCryptoMarket(manual=false){
 function bubble(s,u=false){const d=document.createElement('div');d.className='bubble'+(u?' user':'');d.textContent=s;$('messages').append(d);$('messages').scrollTop=$('messages').scrollHeight}
 function talk(s){bubble(s,true);const m=s.trim().match(/^([+-])\s*(\d+(?:[.,]\d+)?)\s+(.+)$/);if(m){const n=Number(m[2].replace(',','.'));ops.unshift({id:makeId(),n,kind:m[1]==='+'?'income':'expense',k:m[1]==='+'?'income':'expense',c:m[3],accountId:accounts[0].id,currency:accounts[0].currency||'UAH',amountMinor:Math.round(n*100),date:new Date().toISOString()});save();render();bubble('Записано на рахунок «'+accounts[0].name+'»: '+money(n)+' — '+m[3]);return}const q=s.toLowerCase();if(q.includes('баланс'))bubble('Загальний баланс: '+currencyTotals(accounts.map(a=>({currency:a.currency||'UAH',amount:accountBalance(a.id)})))+'\n'+accounts.map(a=>a.name+': '+money(accountBalance(a.id),a.currency||'UAH')).join('\n'));else if(q.includes('ціль'))bubble(goal.amount?'Залишилось накопичити '+money(Math.max(0,goal.amount-goal.saved)):'Спочатку створи ціль на вкладці Огляд.');else if(q.includes('актив'))bubble('Оцінка активів: '+money(assets.reduce((s,a)=>s+Number(a.value),0)));else bubble('Команди:\n+25000 зарплата — дохід на перший рахунок\n-450 продукти — витрата з першого рахунку\nБаланс — залишки всіх рахунків')}
 
+let pendingMoneonImport=[];
+function moneonDate(value){
+ const raw=String(value??'').trim();if(!raw)return null;
+ if(/^\d{4}-\d{1,2}-\d{1,2}/.test(raw)){const d=new Date(raw.length===10?raw+'T12:00:00':raw);return Number.isNaN(d.getTime())?null:d.toISOString()}
+ const m=raw.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/);
+ if(m){let y=Number(m[3]);if(y<100)y+=y<50?2000:1900;const d=new Date(y,Number(m[2])-1,Number(m[1]),12);return d.getFullYear()===y&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[1])?d.toISOString():null}
+ if(/^\d{5}(\.\d+)?$/.test(raw)){const d=new Date(Date.UTC(1899,11,30)+Number(raw)*86400000);return Number.isNaN(d.getTime())?null:d.toISOString()}
+ const d=new Date(raw);return Number.isNaN(d.getTime())?null:d.toISOString();
+}
+function moneonNumber(value){
+ let raw=String(value??'').trim().replace(/[\s\u00a0]/g,'').replace(/[₴$€£]/g,'').replace(/[^\d,.\-+]/g,'');
+ if(!raw)return NaN;
+ const comma=raw.lastIndexOf(','),dot=raw.lastIndexOf('.');
+ if(comma>=0&&dot>=0){raw=comma>dot?raw.replace(/\./g,'').replace(',','.'):raw.replace(/,/g,'')}
+ else if(comma>=0){const parts=raw.split(',');raw=parts.length===2&&parts[1].length<=2?parts[0].replace(/\./g,'')+'.'+parts[1]:parts.join('')}
+ else if((raw.match(/\./g)||[]).length>1){const parts=raw.split('.');const tail=parts.pop();raw=parts.join('')+'.'+tail}
+ const n=Number(raw);return Number.isFinite(n)?n:NaN;
+}
+function moneonKind(value,amount){
+ const v=String(value??'').trim().toLocaleLowerCase('uk-UA');
+ if(/витрат|expense|списан|покуп|оплат|расход|outgoing|debit/.test(v))return 'expense';
+ if(/дохід|доход|income|надход|прибут|поповнен|зарах|incoming|credit/.test(v))return 'income';
+ if(amount<0)return 'expense';if(amount>0)return 'income';return null;
+}
+function moneonDuplicateKey(x){return [x.kind||x.k,Number(x.amountMinor??Math.round(Number(x.n)*100)),x.currency||'UAH',(x.date||'').slice(0,10),String(x.c||'').trim().toLocaleLowerCase('uk-UA'),String(x.sc||'').trim().toLocaleLowerCase('uk-UA'),String(x.accountId||'')].join('|')}
+function inspectMoneonCsv(event){
+ pendingMoneonImport=[];$('moneonImportConfirm').classList.add('hidden');$('moneonImportRows').classList.add('hidden');
+ const file=event.target.files&&event.target.files[0];if(!file){$('moneonImportPreview').textContent='Файл не вибрано.';return}
+ if(file.size>10*1024*1024){$('moneonImportPreview').textContent='CSV завеликий. Максимум 10 МБ.';return}
+ const accountSelect=$('moneonImportAccount');accountSelect.innerHTML=accounts.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' · '+esc(a.currency||'UAH')+'</option>').join('');
+ file.text().then(raw=>{
+  const lines=raw.replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());if(lines.length<2)throw new Error('У файлі немає рядків з операціями.');
+  const delimiter=[',',';','\t'].sort((a,b)=>(lines[0].split(b).length-1)-(lines[0].split(a).length-1))[0];
+  const headers=csvCells(lines[0],delimiter).map(x=>x.toLocaleLowerCase('uk-UA').replace(/[ _-]+/g,''));
+  const find=names=>headers.findIndex(h=>names.some(n=>h===n||h.includes(n)));
+  const dateCol=find(['date','дата','createdat','datetime','час']);
+  const amountCol=find(['amount','сума','value','сумма','total']);
+  const typeCol=find(['type','тип','kind','operation','операц']);
+  const categoryCol=find(['category','категор','категория','папка']);
+  const noteCol=find(['description','опис','коментар','note','назва','title','merchant','магазин']);
+  const currencyCol=find(['currency','валюта','curr']);
+  if(dateCol<0||amountCol<0)throw new Error('Не вдалося визначити колонки дати та суми. Переконайся, що перший рядок містить заголовки.');
+  const selected=accounts.find(a=>String(a.id)===String(accountSelect.value))||accounts[0],fallbackCurrency=selected?.currency||'UAH',parsed=[],skipped=[];
+  for(let i=1;i<lines.length;i++){
+   const cells=csvCells(lines[i],delimiter),date=moneonDate(cells[dateCol]),signed=moneonNumber(cells[amountCol]),kind=moneonKind(typeCol>=0?cells[typeCol]:'',signed),currency=String(currencyCol>=0?cells[currencyCol]||fallbackCurrency:fallbackCurrency).trim().toUpperCase();
+   const n=Math.abs(signed),category=String(categoryCol>=0?cells[categoryCol]||'Імпорт Moneon':'Імпорт Moneon').trim().slice(0,80),note=String(noteCol>=0?cells[noteCol]||'':'').trim().slice(0,240);
+   if(!date||!Number.isFinite(n)||n<=0||!kind||currency!==fallbackCurrency){skipped.push(i+1);continue}
+   parsed.push({id:makeId(),n,kind,k:kind,c:category||'Імпорт Moneon',sc:note,accountId:selected.id,currency,amountMinor:window.ONYXFinanceCore?window.ONYXFinanceCore.toMinorUnits(n):Math.round(n*100),date,note,importSource:'CSV'});
+  }
+  pendingMoneonImport=parsed;
+  const existing=new Set(ops.map(moneonDuplicateKey)),seen=new Set(),fresh=parsed.filter(x=>{const k=moneonDuplicateKey(x);if(existing.has(k)||seen.has(k))return false;seen.add(k);return true});
+  $('moneonImportPreview').textContent='Файл: '+file.name+' · рядків: '+(lines.length-1)+' · розпізнано: '+parsed.length+' · нових: '+fresh.length+' · дублів: '+(parsed.length-fresh.length)+' · пропущено: '+skipped.length+(skipped.length?' (рядки '+skipped.slice(0,10).join(', ')+(skipped.length>10?'…':'')+')':'')+'. Рахунок: '+selected.name+'. Перевір записи нижче.';
+  $('moneonImportRows').innerHTML=fresh.slice(0,40).map(x=>'<div class="line"><div class="detail"><strong>'+esc(x.kind==='income'?'Дохід':'Витрата')+' · '+esc(x.c)+'</strong><small>'+new Date(x.date).toLocaleDateString('uk-UA')+(x.sc?' · '+esc(x.sc):'')+'</small></div><strong class="'+(x.kind==='income'?'green':'red')+'">'+(x.kind==='income'?'+':'−')+money(x.n,x.currency)+'</strong></div>').join('')+(fresh.length>40?'<p class="hint">Показано перші 40 із '+fresh.length+' нових операцій.</p>':'');
+  $('moneonImportRows').classList.toggle('hidden',!fresh.length);$('moneonImportConfirm').classList.toggle('hidden',!fresh.length);
+ }).catch(error=>{$('moneonImportPreview').textContent='Не вдалося прочитати CSV: '+(error&&error.message?error.message:'невідомий формат')+'. Поточні дані не змінено.'});
+}
+function commitMoneonImport(){
+ if(!pendingMoneonImport.length)return;
+ const accountId=$('moneonImportAccount').value,account=accounts.find(a=>String(a.id)===String(accountId));if(!account){alert('Спочатку створи або обери рахунок.');return}
+ const currency=account.currency||'UAH',eligible=pendingMoneonImport.filter(x=>x.accountId===account.id&&x.currency===currency),existing=new Set(ops.map(moneonDuplicateKey)),seen=new Set(),fresh=eligible.filter(x=>{const k=moneonDuplicateKey(x);if(existing.has(k)||seen.has(k))return false;seen.add(k);return true});
+ if(!fresh.length){$('moneonImportPreview').textContent='Нових операцій для імпорту немає. Усі записи вже існують або не відповідають валюті рахунку.';return}
+ const previous=ops;ops=[...fresh,...ops];if(!save()){ops=previous;return}
+ $('moneonImportPreview').textContent='Імпорт завершено: '+fresh.length+' операцій додано до «'+account.name+'». Дублів пропущено: '+(pendingMoneonImport.length-fresh.length)+'.';pendingMoneonImport=[];$('moneonImportConfirm').classList.add('hidden');$('moneonImportRows').classList.add('hidden');$('moneonImportFile').value='';render();refreshAccountSelects();renderHistory();
+}
+
 let pendingCryptoImport=[];
 function csvCells(line,delimiter){const out=[];let value='',quoted=false;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'&&quoted&&line[i+1]==='"'){value+='"';i++}else if(ch==='"'){quoted=!quoted}else if(ch===delimiter&&!quoted){out.push(value.trim());value=''}else value+=ch}out.push(value.trim());return out}
 function parseCryptoDate(value){const raw=String(value||'').trim();if(!raw)return null;if(/^\d{10,13}$/.test(raw)){const n=Number(raw);const d=new Date(raw.length===10?n*1000:n);return Number.isNaN(d.getTime())?null:d.toISOString()}const d=new Date(raw);return Number.isNaN(d.getTime())?null:d.toISOString()}
