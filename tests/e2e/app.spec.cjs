@@ -534,3 +534,71 @@ test('recovers a newer verified IndexedDB snapshot when localStorage is stale', 
   expect(recovered.goal).toBe(marker);
   expect(recovered.savedAt).toBeGreaterThan(Date.now() - 30000);
 });
+
+
+test('repairs a corrupted IndexedDB mirror from a newer intact local snapshot', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
+  const marker = 'ONYX Intact Local Recovery';
+  await page.evaluate(async marker => {
+    const snapshot = currentData();
+    snapshot.settings = {
+      ...(snapshot.settings || {}),
+      financialGoals: [{
+        id: 'e2e-local-recovery-goal',
+        name: marker,
+        target: 9876,
+        currency: 'UAH',
+        initial: 0,
+        status: 'active',
+        createdAt: new Date().toISOString()
+      }]
+    };
+    const savedAt = Date.now() + 120000;
+    localStorage.setItem('fincontrol_v1', JSON.stringify(snapshot));
+    localStorage.setItem('fincontrol_v1_saved_at', String(savedAt));
+
+    const db = await window.ONYXOfflineStore.open();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('state', 'readwrite');
+      const store = tx.objectStore('state');
+      const request = store.get('latest');
+      request.onsuccess = () => {
+        const record = request.result;
+        if (!record) {
+          reject(new Error('Missing IndexedDB snapshot for corruption test'));
+          return;
+        }
+        record.payload.settings = { ...(record.payload.settings || {}), interfaceMode: 'tampered' };
+        record.savedAt = Date.now() - 120000;
+        store.put(record);
+      };
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('IndexedDB corruption test aborted'));
+    });
+  }, marker);
+
+  await page.reload();
+  await page.waitForFunction(marker => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('fincontrol_v1') || '{}');
+      return (saved.settings?.financialGoals || []).some(goal => goal.name === marker);
+    } catch (error) {
+      return false;
+    }
+  }, marker);
+
+  const result = await page.evaluate(async () => {
+    const local = JSON.parse(localStorage.getItem('fincontrol_v1') || '{}');
+    const mirror = await window.ONYXOfflineStore.readLatest();
+    return {
+      localGoal: (local.settings?.financialGoals || []).find(goal => goal.id === 'e2e-local-recovery-goal')?.name,
+      mirrorGoal: (mirror.payload.settings?.financialGoals || []).find(goal => goal.id === 'e2e-local-recovery-goal')?.name,
+      mirrorVerified: Boolean(mirror.checksum?.value)
+    };
+  });
+  expect(result.localGoal).toBe(marker);
+  expect(result.mirrorGoal).toBe(marker);
+  expect(result.mirrorVerified).toBe(true);
+});
