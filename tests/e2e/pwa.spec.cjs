@@ -25,6 +25,8 @@ test('opens ONYX offline after the first successful online visit', async ({ page
 test('persists real app changes offline and keeps a pending sync record in IndexedDB', async ({ page, context }) => {
   await page.goto('/');
   await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await page.evaluate(() => {
     ops.unshift({
       id: 'offline-op',
