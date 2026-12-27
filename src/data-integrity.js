@@ -135,6 +135,30 @@
    });
    if(amount(d.amount)&&paid>Number(d.amount)+0.005)add('error','debt-overpaid','Сума зафіксованих погашень перевищує початковий борг.','debt',i);
   });
+  const financialGoals=Array.isArray(data.settings&&data.settings.financialGoals)?data.settings.financialGoals:[];
+  const goalIds=new Set(),goalAccounts=new Set();
+  financialGoals.forEach((g,i)=>{
+   if(!g||typeof g!=='object'){add('error','invalid-financial-goal','Фінансова ціль має некоректний формат.','goal',i);return;}
+   const id=String(g.id??'');
+   if(!id)add('error','missing-financial-goal-id','У фінансової цілі відсутній ідентифікатор.','goal',i);
+   else if(goalIds.has(id))add('warning','duplicate-financial-goal-id','Повторюється ідентифікатор фінансової цілі: '+id+'.','goal',i);
+   else goalIds.add(id);
+   if(!String(g.name??'').trim()||String(g.name).length>80)add('error','invalid-financial-goal-name','Назва фінансової цілі має бути від 1 до 80 символів.','goal',i);
+   if(!amount(g.target)||Number(g.target)<=0)add('error','invalid-financial-goal-target','Цільова сума має бути числом більшим за нуль.','goal',i);
+   if(!/^[A-Z]{3}$/.test(String(g.currency||'UAH')))add('warning','invalid-financial-goal-currency','Перевір валюту фінансової цілі.','goal',i);
+   if(g.initial!=null&&(!amount(g.initial)||Number(g.initial)<0))add('error','invalid-financial-goal-initial','Стартове накопичення цілі не може бути від’ємним або некоректним.','goal',i);
+   if(g.date&&!validDate(g.date))add('warning','invalid-financial-goal-date','У фінансової цілі вказана некоректна дата.','goal',i);
+   if(g.accountId){
+    const account=accounts.find(a=>a&&String(a.id)===String(g.accountId));
+    if(!account)add('warning','missing-financial-goal-account','Рахунок, пов’язаний із фінансовою ціллю, не знайдений.','goal',i);
+    else if(String(account.currency||'UAH').toUpperCase()!==String(g.currency||'UAH').toUpperCase())add('error','financial-goal-currency-mismatch','Валюта рахунку не збігається з валютою фінансової цілі.','goal',i);
+    if(g.status!=='completed'){
+     const accountId=String(g.accountId);
+     if(goalAccounts.has(accountId))add('warning','duplicate-active-goal-account','Один рахунок пов’язаний із кількома активними цілями; прогрес може рахувати ті самі кошти двічі.','goal',i);
+     else goalAccounts.add(accountId);
+    }
+   }
+  });
   const cryptoTransactions=Array.isArray(data.cryptoTransactions)?data.cryptoTransactions:[];
   if(cryptoTransactions.length){
    try{
