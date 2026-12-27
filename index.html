@@ -609,7 +609,7 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 <div id="simulator" class="hidden" data-mode-min="advanced">
 <section class="sim-hero"><div class="eyebrow">ONYX WHAT-IF · FINANCIAL SIMULATOR</div><h2>Фінансовий симулятор</h2><p class="hint">Перевіряй різні сценарії доходів, витрат і заощаджень. Усі зміни тут — лише модель: фактичні рахунки, операції та цілі не змінюються.</p><div class="grid"><div class="stat"><small>КАПІТАЛ ЧЕРЕЗ ОБРАНИЙ ПЕРІОД</small><strong id="simNominal">—</strong></div><div class="stat"><small>У СЬОГОДНІШНІХ ЦІНАХ</small><strong id="simReal">—</strong></div><div class="stat"><small>ВІЛЬНИЙ ПОТІК / МІС.</small><strong id="simNet">—</strong></div><div class="stat"><small>ЕФЕКТ ДОХІДНОСТІ</small><strong id="simEffect">—</strong></div></div></section>
 <section><div class="eyebrow">MODEL INPUTS</div><h3>Зміни припущення</h3><p class="hint" id="simSourceNote">Автоматичні значення підтягуються з рахунків та історії за три останні повні місяці. Їх можна змінити лише для цієї моделі.</p>
-<div class="grid"><div><label for="simCurrency">Валюта моделі</label><select id="simCurrency" onchange="renderSimulator();saveSimulatorSettings()"><option>USD</option><option>UAH</option><option>EUR</option><option>GBP</option><option>PLN</option></select></div><div><label for="simYears">Горизонт прогнозу</label><select id="simYears" onchange="renderSimulator();saveSimulatorSettings()"><option value="1">1 рік</option><option value="3">3 роки</option><option value="5">5 років</option><option value="10" selected>10 років</option><option value="15">15 років</option><option value="20">20 років</option><option value="30">30 років</option><option value="40">40 років</option></select></div></div>
+<div class="grid"><div><label for="simCurrency">Валюта моделі</label><select id="simCurrency" onchange="changeSimulatorCurrency()"><option>USD</option><option>UAH</option><option>EUR</option><option>GBP</option><option>PLN</option></select></div><div><label for="simYears">Горизонт прогнозу</label><select id="simYears" onchange="renderSimulator();saveSimulatorSettings()"><option value="1">1 рік</option><option value="3">3 роки</option><option value="5">5 років</option><option value="10" selected>10 років</option><option value="15">15 років</option><option value="20">20 років</option><option value="30">30 років</option><option value="40">40 років</option></select></div></div>
 <label for="simCapital">Початковий капітал</label><input id="simCapital" type="number" min="0" step="any" oninput="renderSimulator()" onchange="saveSimulatorSettings()">
 <div class="grid"><div><label for="simIncome">Середній дохід / місяць</label><input id="simIncome" type="number" min="0" step="any" oninput="renderSimulator()" onchange="saveSimulatorSettings()"></div><div><label for="simExpense">Середні витрати / місяць</label><input id="simExpense" type="number" min="0" step="any" oninput="renderSimulator()" onchange="saveSimulatorSettings()"></div></div>
 <div class="grid"><div><label for="simReturn">Річна дохідність, %</label><input id="simReturn" type="number" min="-99" max="100" step="0.1" value="0" oninput="renderSimulator()" onchange="saveSimulatorSettings()"></div><div><label for="simInflation">Річна інфляція, %</label><input id="simInflation" type="number" min="-5" max="50" step="0.1" value="0" oninput="renderSimulator()" onchange="saveSimulatorSettings()"></div></div>
@@ -1772,7 +1772,18 @@ function renderSimulator(){
  const goals=wGoalItems(),host=$('simGoals');
  host.innerHTML=goals.map(g=>{const target=wConvert(g.target,g.currency||c,c),saved=wConvert(g.saved||0,g.currency||c,c);if(target===null||saved===null)return '<div class="sim-goal"><strong>'+esc(g.name)+'</strong><div class="sim-note">Немає курсу для конвертації цієї цілі.</div></div>';const months=window.ONYXSimulator.monthsToGoal({initial:saved,target,monthlyContribution:r.monthlyNet,annualReturn:r.annualReturn});const when=months===0?'Уже досягнута':months===null?'Не досягається за поточного вільного потоку в межах 40 років':months<12?months+' міс.':(months/12).toFixed(1)+' року';return '<div class="sim-goal"><strong>'+esc(g.name)+'</strong><div class="sim-note">Накопичено '+simulatorMoney(saved,c)+' із '+simulatorMoney(target,c)+'</div><strong class="'+(months===null?'red':'green')+'">'+when+'</strong></div>'}).join('')||'<p class="empty">Додай цілі у розділі WEALTH — і тут з’явиться їхній прогноз.</p>';
  const missing=p.auto.missing.length?' Не вдалося конвертувати: '+p.auto.missing.join(', ')+'.':'';
- $('simSourceNote').textContent='Автоматична база: капітал із рахунків, активів і криптопортфеля; доходи та витрати — середні за три останні повні місяці. Поля можна змінювати для сценарію, не змінюючи реальні дані.'+missing;
+ $('simSourceNote').textContent='Автоматична база: капітал із рахунків, активів і криптопортфеля до врахування боргів; доходи та витрати — середні за три останні повні місяці. Поля можна змінювати для сценарію, не змінюючи реальні дані.'+missing;
+}
+function changeSimulatorCurrency(){
+ const next=$('simCurrency').value,previous=window.__onyxSimulatorCurrency||next;
+ if(next!==previous){
+  const ids=['simCapital','simIncome','simExpense'];
+  const converted=ids.map(id=>wConvert(Number($(id).value||0),previous,next));
+  if(converted.some(value=>value===null)){ $('simCurrency').value=previous;$('simStatus').textContent='Немає курсу для конвертації сценарію. Значення не змінено.';return; }
+  ids.forEach((id,index)=>$(id).value=converted[index].toFixed(2));
+  window.__onyxSimulatorCurrency=next;
+ }
+ renderSimulator();saveSimulatorSettings();
 }
 function saveSimulatorSettings(){
  const ids=['simCurrency','simYears','simCapital','simIncome','simExpense','simReturn','simInflation'],next={};
@@ -1787,7 +1798,7 @@ function resetSimulatorInputs(){
  settings.simulator={simCurrency:c,simYears:'10'};save();renderSimulator();$('simStatus').textContent='Повернуто до автоматичних даних.';
 }
 function initSimulator(){
- const cfg=settings.simulator||{},c=cfg.simCurrency||'USD',a=wAuto(c);
+ const cfg=settings.simulator||{},c=cfg.simCurrency||'USD',a=wAuto(c);window.__onyxSimulatorCurrency=c;
  $('simCurrency').value=c;$('simYears').value=cfg.simYears||'10';
  $('simCapital').value=cfg.simCapital??(a.cash+a.asset+a.crypto).toFixed(2);
  $('simIncome').value=cfg.simIncome??a.inc.toFixed(2);$('simExpense').value=cfg.simExpense??a.exp.toFixed(2);
