@@ -31,6 +31,19 @@
    const key=monthKey(date),bucket=months.get(key)||{month:key,income:0,expense:0};
    bucket[kind]+=converted;months.set(key,bucket);result.operations++;
   }
+  // Keep zero-activity months visible so trends and savings consistency do not hide gaps.
+  const datedMonths=[...months.keys()].sort();
+  const firstMonth=from.startsWith('0000')?(datedMonths[0]||null):from.slice(0,7);
+  const lastMonth=to.slice(0,7);
+  if(firstMonth&&/^\\d{4}-\\d{2}$/.test(firstMonth)&&/^\\d{4}-\\d{2}$/.test(lastMonth)){
+   let year=Number(firstMonth.slice(0,4)),month=Number(firstMonth.slice(5,7));
+   const endYear=Number(lastMonth.slice(0,4)),endMonth=Number(lastMonth.slice(5,7));
+   for(let guard=0;guard<1200&&(year<endYear||(year===endYear&&month<=endMonth));guard++){
+    const key=String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0');
+    if(!months.has(key))months.set(key,{month:key,income:0,expense:0});
+    month++;if(month===13){month=1;year++}
+   }
+  }
   result.net=result.income-result.expense;
   result.savingsRate=result.income>0?result.net/result.income*100:null;
   result.categories=[...categories.values()].sort((a,b)=>b.amount-a.amount);
