@@ -167,6 +167,28 @@ test('creates a savings wish and keeps it after reload', async ({ page }) => {
   await expect(page.locator('#wishlistCards')).toContainText('ONYX E2E Test Goal');
 });
 
+test('shows inflation-adjusted monthly savings and scenario forecasts for wealth goals', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => tab('wealth'));
+  const targetDate = new Date();
+  targetDate.setFullYear(targetDate.getFullYear() + 2);
+  const date = targetDate.toISOString().slice(0, 10);
+  await page.locator('#wgName').fill('ONYX Forecast Goal');
+  await page.locator('#wgTarget').fill('120000');
+  await page.locator('#wgSaved').fill('20000');
+  await page.locator('#wgMonthly').fill('3000');
+  await page.locator('#wgDate').fill(date);
+  await page.locator('#wgList').waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: /Додати ціль/ }).click();
+  const goal = page.locator('#wgList .life-goal-card').filter({ hasText: 'ONYX Forecast Goal' });
+  await expect(goal).toContainText('ПЛАН ДОСЯГНЕННЯ');
+  await expect(goal).toContainText('Потрібно відкладати');
+  await expect(goal).toContainText('ТРИ СЦЕНАРІЇ ДОСЯГНЕННЯ');
+  await expect(goal).toContainText('Обережний');
+  await expect(goal).toContainText('Базовий');
+  await expect(goal).toContainText('Оптимістичний');
+});
+
 test('tracks a linked financial goal automatically after an account expense', async ({ page }) => {
   await page.goto('/');
   await page.locator('#bmoney').click();
