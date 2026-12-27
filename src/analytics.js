@@ -26,14 +26,14 @@
    if(kind==='income')result.income+=converted;else{
     result.expense+=converted;
     const category=String(op.c||op.category||'Без категорії').trim()||'Без категорії';
-    categories.set(category,(categories.get(category)||0)+converted);
+    const bucket=categories.get(category)||{category,amount:0,operations:0};bucket.amount+=converted;bucket.operations++;categories.set(category,bucket);
    }
    const key=monthKey(date),bucket=months.get(key)||{month:key,income:0,expense:0};
    bucket[kind]+=converted;months.set(key,bucket);result.operations++;
   }
   result.net=result.income-result.expense;
   result.savingsRate=result.income>0?result.net/result.income*100:null;
-  result.categories=[...categories].map(([category,amount])=>({category,amount})).sort((a,b)=>b.amount-a.amount);
+  result.categories=[...categories.values()].sort((a,b)=>b.amount-a.amount);
   result.months=[...months.values()].sort((a,b)=>a.month.localeCompare(b.month));
   result.missingRates=[...new Set(result.missingRates)].sort();
   return result;
