@@ -102,3 +102,37 @@ test('budget history includes budget-only months with zero spending', () => {
   assert.equal(row.currencies[0].spent,0);
   assert.equal(row.currencies[0].limit,500);
 });
+
+test('rising categories detects sustained growth across three complete months', () => {
+  const operations = [
+    {kind:'expense',c:'Кафе',n:100,date:'2026-09-05',currency:'UAH'},
+    {kind:'expense',c:'Кафе',n:120,date:'2026-10-05',currency:'UAH'},
+    {kind:'expense',c:'Кафе',n:150,date:'2026-11-05',currency:'UAH'},
+    {kind:'expense',c:'Пальне',n:100,date:'2026-09-05',currency:'UAH'},
+    {kind:'expense',c:'Пальне',n:150,date:'2026-10-05',currency:'UAH'},
+    {kind:'expense',c:'Пальне',n:120,date:'2026-11-05',currency:'UAH'},
+    {kind:'expense',c:'Одяг',n:100,date:'2026-09-05',currency:'USD'},
+    {kind:'expense',c:'Одяг',n:120,date:'2026-10-05',currency:'USD'},
+    {kind:'expense',c:'Одяг',n:150,date:'2026-11-05',currency:'USD'},
+    {kind:'income',c:'Кафе',n:999,date:'2026-11-06',currency:'UAH'},
+    {type:'transfer',kind:'expense',c:'Кафе',n:999,date:'2026-11-07',currency:'UAH'}
+  ];
+  const rows = budgetApi.risingCategories(operations,'2026-11',3);
+  assert.deepEqual(rows.map(x=>[x.category,x.currency,x.amounts,x.growthPct]),[
+    ['Кафе','UAH',[100,120,150],50],
+    ['Одяг','USD',[100,120,150],50]
+  ]);
+});
+
+test('rising categories excludes the incomplete selected month and ignores gaps', () => {
+  const operations = [
+    {kind:'expense',c:'Кафе',n:100,date:'2026-09-05',currency:'UAH'},
+    {kind:'expense',c:'Кафе',n:120,date:'2026-10-05',currency:'UAH'},
+    {kind:'expense',c:'Кафе',n:150,date:'2026-11-05',currency:'UAH'},
+    {kind:'expense',c:'Кафе',n:500,date:'2026-12-05',currency:'UAH'}
+  ];
+  const rows = budgetApi.risingCategories(operations,'2026-12',3,true);
+  assert.equal(rows[0].growthPct,50);
+  assert.deepEqual(rows[0].amounts,[100,120,150]);
+  assert.deepEqual(budgetApi.risingCategories([{kind:'expense',c:'X',n:100,date:'2026-09-01'}],'2026-11',3),[]);
+});
