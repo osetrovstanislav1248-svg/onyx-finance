@@ -83,8 +83,24 @@
    await transactionDone(tx);
    return {snapshot:null,restored:false,persistentStorage,hasIndexedDB:true};
   }
-  const latest=await readLatest();
   const localTime=Number(localSavedAt)||0;
+  let latest=null,latestError=null;
+  try{latest=await readLatest()}catch(error){latestError=error}
+  if(latestError){
+   // A checksum failure must never cause a possibly newer IndexedDB-only copy to be overwritten.
+   // Repair it only when the intact localStorage snapshot is at least as recent as the damaged record.
+   if(!localTime||localTime<Number(existing.savedAt||0))throw latestError;
+   const json=JSON.stringify(initialSnapshot),payload=JSON.parse(json),checksum=await digest(json),savedAt=localTime;
+   const revision='recovered-'+savedAt+'-'+(root.crypto&&root.crypto.randomUUID?root.crypto.randomUUID():Math.random().toString(36).slice(2));
+   const record={id:STATE_ID,clientId:getClientId(),revision,savedAt,schemaVersion:Number(payload&&payload.schemaVersion)||1,checksum,payload};
+   const pending={id:OUTBOX_ID,clientId:getClientId(),revision,savedAt,createdAt:new Date(savedAt).toISOString(),schemaVersion:record.schemaVersion,checksum,checksumAlgorithm:checksum.algorithm,status:'pending',kind:'full-snapshot',payloadRef:STATE_ID};
+   const tx=createTransaction(db,[STATE_STORE,OUTBOX_STORE,META_STORE],'readwrite');
+   tx.objectStore(STATE_STORE).put(record);
+   tx.objectStore(OUTBOX_STORE).put(pending);
+   tx.objectStore(META_STORE).put({key:'lastLocalWriteAt',value:savedAt});
+   await transactionDone(tx);
+   return {snapshot:null,restored:false,persistentStorage,hasIndexedDB:true,savedAt,recoveredCorrupt:true};
+  }
   if(latest&&latest.savedAt>localTime)return {snapshot:latest.payload,restored:true,persistentStorage,hasIndexedDB:true,savedAt:latest.savedAt};
   if(latest&&localTime>latest.savedAt){
    const json=JSON.stringify(initialSnapshot),payload=JSON.parse(json),checksum=await digest(json),revision='baseline-'+localTime;
