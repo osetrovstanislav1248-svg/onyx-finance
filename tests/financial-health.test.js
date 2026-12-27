@@ -1,61 +1,73 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const health = require('../src/financial-health.js');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 
-test('financial health uses transparent weighted components and exposes formulas', () => {
-  const result = health.calculateFinancialHealth({
-    emergencyFund: { liquidReserve: 60000, essentialMonthlyExpenses: 10000 },
-    cashFlow: { monthlyIncome: 30000, monthlyExpenses: 24000 },
-    debtBurden: { monthlyDebtPayments: 3000, monthlyIncome: 30000 },
-    savingsConsistency: { monthsWithSavings: 5, monthsObserved: 6 },
-    diversification: { assetValues: [{class:'cash',value:100},{class:'bonds',value:100},{class:'crypto',value:100},{class:'property',value:100}] },
-    goalProgress: { goals: [{targetAmount:1000,currentAmount:500},{targetAmount:2000,currentAmount:1000}] }
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const calculatorScript = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+  .map(match => match[1])
+  .find(source => source.includes('window.onyxHealthCalculate='));
+
+if (!calculatorScript) throw new Error('Financial Health calculator not found in index.html.');
+const context = { window: {} };
+vm.runInNewContext(calculatorScript, context);
+const calculate = context.window.onyxHealthCalculate;
+
+test('scores only available components and reports weighted coverage', () => {
+  const result = calculate({
+    income: 3000,
+    expense: 2400,
+    months: [
+      { income: 3000, expense: 2500 },
+      { income: 3000, expense: 3000 },
+      { income: 3000, expense: 2400 }
+    ]
   });
-  assert.equal(result.status, 'complete');
-  assert.equal(result.dataCoverage, 100);
-  assert.equal(result.score, 90);
-  assert.equal(result.components.length, 6);
-  assert.ok(result.components.every(x => x.formula && x.explanation && x.status === 'scored'));
+  assert.equal(result.defs[1][3], 100);
+  assert.equal(Math.round(result.defs[3][3]), 67);
+  assert.equal(result.coverage, 35);
+  assert.equal(result.score, 86);
 });
 
-test('missing financial health inputs are not scored as zero', () => {
-  const result = health.calculateFinancialHealth({});
+test('zero-activity month is included but is not a month with savings', () => {
+  const result = calculate({
+    income: 2000,
+    expense: 1500,
+    months: [
+      { income: 2000, expense: 1000 },
+      { income: 0, expense: 0 },
+      { income: 2000, expense: 1500 }
+    ]
+  });
+  assert.equal(Math.round(result.defs[3][3]), 67);
+});
+
+test('equal asset groups score 100 for diversification', () => {
+  assert.equal(calculate({ groups: [25, 25, 25, 25] }).defs[4][3], 100);
+});
+
+test('one asset group scores zero for diversification', () => {
+  assert.equal(calculate({ groups: [100] }).defs[4][3], 0);
+});
+
+test('missing data is not treated as zero', () => {
+  const result = calculate({});
   assert.equal(result.score, null);
-  assert.equal(result.status, 'insufficient-data');
-  assert.equal(result.dataCoverage, 0);
-  assert.ok(result.components.every(x => x.score === null && x.status === 'insufficient-data'));
+  assert.equal(result.coverage, 0);
+  assert.ok(result.defs.every(component => component[3] === null));
 });
 
-test('partial score is reweighted only across available components and reports coverage', () => {
-  const result = health.calculateFinancialHealth({
-    cashFlow: { monthlyIncome: 20000, monthlyExpenses: 18000 },
-    debtBurden: { monthlyDebtPayments: 0, monthlyIncome: 20000 }
-  });
-  assert.equal(result.status, 'partial');
-  assert.equal(result.dataCoverage, 35);
-  assert.equal(result.score, 71.4);
-  assert.equal(result.availableComponents, 2);
+test('goal progress is capped at 100', () => {
+  assert.equal(calculate({ goals: [{ target: 100, saved: 150 }] }).defs[5][3], 100);
 });
 
-test('emergency fund score caps at target coverage and handles no reserve', () => {
-  const full = health.calculateFinancialHealth({emergencyFund:{liquidReserve:90000,essentialMonthlyExpenses:10000}});
-  assert.equal(full.components[0].score, 100);
-  const none = health.calculateFinancialHealth({emergencyFund:{liquidReserve:0,essentialMonthlyExpenses:10000}});
-  assert.equal(none.components[0].score, 0);
+test('cash-flow score reaches 100 at the 20 percent savings target', () => {
+  const result = calculate({ income: 1000, expense: 800 });
+  assert.equal(result.defs[1][3], 100);
 });
 
-test('debt burden score declines between healthy and critical thresholds', () => {
-  const result = health.calculateFinancialHealth({debtBurden:{monthlyDebtPayments:9750,monthlyIncome:30000}});
-  assert.ok(result.components[2].score > 0 && result.components[2].score < 100);
-});
-
-test('invalid inputs are treated as missing rather than fabricated values', () => {
-  const result = health.calculateFinancialHealth({
-    emergencyFund:{liquidReserve:-1,essentialMonthlyExpenses:0},
-    cashFlow:{monthlyIncome:0,monthlyExpenses:100},
-    diversification:{assetValues:[{class:'cash',value:0}]}
-  });
-  assert.equal(result.components[0].status,'insufficient-data');
-  assert.equal(result.components[1].status,'insufficient-data');
-  assert.equal(result.components[4].status,'insufficient-data');
+test('debt score is zero at or above 50 percent of annual income', () => {
+  const result = calculate({ income: 1000, payable: 6000 });
+  assert.equal(result.defs[2][3], 0);
 });
