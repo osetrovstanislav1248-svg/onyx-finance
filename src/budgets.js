@@ -31,6 +31,25 @@
   }
   return [...grouped.values()].sort((a,b)=>b.spent-a.spent);
  }
+ function history(operations,budgets,endMonth,count=6){
+  if(!/^\d{4}-\d{2}$/.test(String(endMonth||''))||monthKey(endMonth+'-01')!==endMonth)return [];
+  const size=Math.max(1,Math.min(24,Math.floor(Number(count)||6))),[year,month]=endMonth.split('-').map(Number),months=[];
+  for(let i=size-1;i>=0;i--){const d=new Date(year,month-1-i,1);months.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
+  const ops=Array.isArray(operations)?operations:[],limits=Array.isArray(budgets)?budgets:[];
+  return months.map(key=>{
+   const grouped=new Map();
+   for(const op of ops){
+    if(!op||op.type==='transfer'||(op.kind||op.k)!=='expense'||monthKey(op.date)!==key)continue;
+    const amount=Number(op.n??op.amount);if(!Number.isFinite(amount)||amount<=0)continue;
+    const category=String(op.c||op.category||'Без категорії').trim()||'Без категорії',currency=String(op.currency||'UAH').toUpperCase(),id=category.toLocaleLowerCase('uk-UA')+'|'+currency;
+    const row=grouped.get(id)||{category,currency,spent:0,operations:0};row.spent+=amount;row.operations++;grouped.set(id,row);
+   }
+   const categories=[...grouped.values()].sort((a,b)=>b.spent-a.spent),byCurrency=new Map();
+   for(const row of categories){const v=byCurrency.get(row.currency)||{currency:row.currency,spent:0,limit:0,categories:0};v.spent+=row.spent;v.categories++;byCurrency.set(row.currency,v)}
+   for(const budget of limits.filter(x=>x&&x.month===key)){const c=String(budget.currency||'UAH').toUpperCase(),v=byCurrency.get(c)||{currency:c,spent:0,limit:0,categories:0};const n=Number(budget.limit);if(Number.isFinite(n)&&n>0)v.limit+=n;byCurrency.set(c,v)}
+   return {month:key,currencies:[...byCurrency.values()].sort((a,b)=>a.currency.localeCompare(b.currency)),categories};
+  });
+ }
  function copyMonth(budgets,sourceMonth,targetMonth){
   if(!/^\d{4}-\d{2}$/.test(sourceMonth)||monthKey(sourceMonth+'-01')!==sourceMonth||!/^\d{4}-\d{2}$/.test(targetMonth)||monthKey(targetMonth+'-01')!==targetMonth||sourceMonth===targetMonth)return [];
   const rows=Array.isArray(budgets)?budgets:[];
@@ -38,6 +57,6 @@
   const existing=new Set(rows.filter(b=>b&&b.month===targetMonth).map(key));
   return rows.filter(b=>b&&b.month===sourceMonth&&Number.isFinite(Number(b.limit))&&Number(b.limit)>0&&!existing.has(key(b))).map(b=>({...b,month:targetMonth}));
  }
- root.ONYXBudgets={monthKey,summarize,unbudgeted,copyMonth};
+ root.ONYXBudgets={monthKey,summarize,unbudgeted,copyMonth,history};
  if(typeof module!=='undefined'&&module.exports)module.exports=root.ONYXBudgets;
 })(typeof window!=='undefined'?window:globalThis);
