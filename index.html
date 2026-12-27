@@ -346,7 +346,7 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 </style>
 </head>
 <body>
-<header><div class="brand-lockup"><div class="brand-mark">O</div><div><h1>ONYX <span>FINANCE</span></h1><div class="brand-sub">PRIVATE WEALTH MANAGEMENT</div></div><div id="storageStatus" class="header-status" role="status" aria-live="polite">● ЛОКАЛЬНІ ДАНІ</div></div></header>
+<header><div class="brand-lockup"><div class="brand-mark">O</div><div><h1>ONYX <span>FINANCE</span></h1><div class="brand-sub">PRIVATE WEALTH MANAGEMENT</div></div><div id="storageStatus" class="header-status" role="status" aria-live="polite">● LOCAL · IDB</div></div></header>
 <nav aria-label="Головна навігація">
 <button id="bhome" onclick="primaryTab('home')"><span>Огляд</span></button>
 <button id="bmoney" onclick="primaryTab('money')"><span>Гроші</span></button>
@@ -646,25 +646,25 @@ function save(){
  try{
   localStorage.setItem(KEY,JSON.stringify(snapshot));
   localStorage.setItem(KEY+'_saved_at',String(savedAt));
-  setStorageStatus('local','● ЛОКАЛЬНО · ЗБЕРЕЖЕНО');
+  setStorageStatus('local','● LOCAL · OK');
   if(window.ONYXOfflineStore){
    window.ONYXOfflineStore.persist(snapshot,{savedAt}).then(async()=>{
     const pending=await window.ONYXOfflineStore.listPending();
     setStorageStatus('ready','● OFFLINE · '+pending.length+' У ЧЕРЗІ');
    }).catch(error=>{
     console.warn('ONYX IndexedDB mirror:',error);
-    setStorageStatus('fallback','● LOCAL · IDB НЕДОСТУПНИЙ');
+    setStorageStatus('fallback','● LOCAL ONLY');
    });
   }
   return true;
  }catch(e){
   if(window.ONYXOfflineStore){
-   window.ONYXOfflineStore.persist(snapshot,{savedAt}).then(()=>setStorageStatus('ready','● IDB · ЗБЕРЕЖЕНО')).catch(error=>{
+   window.ONYXOfflineStore.persist(snapshot,{savedAt}).then(()=>setStorageStatus('ready','● IDB · OK')).catch(error=>{
     console.error('ONYX local persistence failed:',error);
-    setStorageStatus('error','● ПОМИЛКА ЗБЕРЕЖЕННЯ');
+    setStorageStatus('error','● SAVE ERROR');
     alert('Не вдалося зберегти дані ні в локальному сховищі, ні в IndexedDB. Не закривай застосунок; звільни місце та створи резервну копію.');
    });
-   setStorageStatus('pending','● ЗБЕРЕЖЕННЯ В IDB…');
+   setStorageStatus('pending','● IDB · SAVE…');
    return true;
   }
   alert('Не вдалося зберегти дані. Перевір вільне місце браузера.');
@@ -672,24 +672,24 @@ function save(){
  }
 }
 async function initializeOfflineStorage(){
- if(!window.ONYXOfflineStore){setStorageStatus('fallback','● LOCAL · РЕЗЕРВ');return}
- setStorageStatus('pending','● ПЕРЕВІРКА СХОВИЩА…');
+ if(!window.ONYXOfflineStore){setStorageStatus('fallback','● LOCAL ONLY');return}
+ setStorageStatus('pending','● CHECKING…');
  try{
   const localSavedAt=Number(localStorage.getItem(KEY+'_saved_at'))||(localStorage.getItem(KEY)?Date.now():0);
   const result=await window.ONYXOfflineStore.initialize(currentData(),localSavedAt);
   if(result.restored&&result.snapshot){
    localStorage.setItem(KEY,JSON.stringify(result.snapshot));
    localStorage.setItem(KEY+'_saved_at',String(result.savedAt));
-   setStorageStatus('ready','● ВІДНОВЛЕНО З IDB');
+   setStorageStatus('ready','● IDB · RESTORED');
    location.reload();
    return;
   }
   const diagnostics=await window.ONYXOfflineStore.diagnostics();
   setStorageStatus('ready','● OFFLINE · '+diagnostics.pendingCount+' У ЧЕРЗІ');
-  if(result.persistentStorage)setStorageStatus('ready','● OFFLINE · ЗАХИЩЕНЕ СХОВИЩЕ');
+  if(result.persistentStorage)setStorageStatus('ready','● IDB · PERSIST');
  }catch(error){
   console.warn('ONYX offline storage initialization:',error);
-  setStorageStatus('fallback','● LOCAL · IDB НЕДОСТУПНИЙ');
+  setStorageStatus('fallback','● LOCAL ONLY');
  }
 }
 function interfaceModeLevel(){return ({basic:1,advanced:2,pro:3})[settings.interfaceMode]||1}
