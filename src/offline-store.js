@@ -37,10 +37,11 @@
  async function persist(snapshot,options){
   const opts=options||{},savedAt=Number(opts.savedAt)||Date.now(),json=JSON.stringify(snapshot);
   if(typeof json!=='string')throw new TypeError('Не вдалося серіалізувати дані ONYX');
+  const payload=JSON.parse(json);
   writeChain=writeChain.catch(()=>{}).then(async()=>{
    const checksum=await digest(json);
    const revision=savedAt+'-'+(root.crypto&&root.crypto.randomUUID?root.crypto.randomUUID():Math.random().toString(36).slice(2));
-   const record={id:STATE_ID,clientId:getClientId(),revision,savedAt,schemaVersion:Number(snapshot&&snapshot.schemaVersion)||1,checksum,payload:snapshot};
+   const record={id:STATE_ID,clientId:getClientId(),revision,savedAt,schemaVersion:Number(payload&&payload.schemaVersion)||1,checksum,payload};
    const pending={id:OUTBOX_ID,clientId:getClientId(),revision,savedAt,createdAt:new Date(savedAt).toISOString(),schemaVersion:record.schemaVersion,checksum,checksumAlgorithm:checksum.algorithm,status:'pending',kind:'full-snapshot',payloadRef:STATE_ID};
    const db=await open(),tx=createTransaction(db,[STATE_STORE,OUTBOX_STORE,META_STORE],'readwrite'),done=transactionDone(tx);
    tx.objectStore(STATE_STORE).put(record);
@@ -75,9 +76,9 @@
   const db=await open();
   const readTx=db.transaction(STATE_STORE,'readonly'),readDone=transactionDone(readTx),existing=await requestValue(readTx.objectStore(STATE_STORE).get(STATE_ID));await readDone;
   if(!existing){
-   const json=JSON.stringify(initialSnapshot),checksum=await digest(json),savedAt=Number(localSavedAt)||Date.now();
+   const json=JSON.stringify(initialSnapshot),payload=JSON.parse(json),checksum=await digest(json),savedAt=Number(localSavedAt)||Date.now();
    const tx=createTransaction(db,[STATE_STORE,META_STORE],'readwrite');
-   tx.objectStore(STATE_STORE).put({id:STATE_ID,clientId:getClientId(),revision:'baseline-'+savedAt,savedAt,schemaVersion:Number(initialSnapshot&&initialSnapshot.schemaVersion)||1,checksum,payload:initialSnapshot});
+   tx.objectStore(STATE_STORE).put({id:STATE_ID,clientId:getClientId(),revision:'baseline-'+savedAt,savedAt,schemaVersion:Number(payload&&payload.schemaVersion)||1,checksum,payload});
    tx.objectStore(META_STORE).put({key:'lastLocalWriteAt',value:savedAt});
    await transactionDone(tx);
    return {snapshot:null,restored:false,persistentStorage,hasIndexedDB:true};
@@ -86,8 +87,8 @@
   const localTime=Number(localSavedAt)||0;
   if(latest&&latest.savedAt>localTime)return {snapshot:latest.payload,restored:true,persistentStorage,hasIndexedDB:true,savedAt:latest.savedAt};
   if(latest&&localTime>latest.savedAt){
-   const json=JSON.stringify(initialSnapshot),checksum=await digest(json),tx=createTransaction(db,STATE_STORE,'readwrite'),done=transactionDone(tx);
-   tx.objectStore(STATE_STORE).put({id:STATE_ID,clientId:getClientId(),revision:'baseline-'+localTime,savedAt:localTime,schemaVersion:Number(initialSnapshot&&initialSnapshot.schemaVersion)||1,checksum,payload:initialSnapshot});
+   const json=JSON.stringify(initialSnapshot),payload=JSON.parse(json),checksum=await digest(json),tx=createTransaction(db,STATE_STORE,'readwrite'),done=transactionDone(tx);
+   tx.objectStore(STATE_STORE).put({id:STATE_ID,clientId:getClientId(),revision:'baseline-'+localTime,savedAt:localTime,schemaVersion:Number(payload&&payload.schemaVersion)||1,checksum,payload});
    await done;
   }
   return {snapshot:null,restored:false,persistentStorage,hasIndexedDB:true,savedAt:Math.max(localTime,latest&&latest.savedAt||0)};
