@@ -301,7 +301,8 @@ test('imports income and expense CSV rows with duplicate protection', async ({ p
   const csv = [
     'date;amount;type;category;description;currency',
     '27.12.2026;1500;income;Зарплата;Тестова зарплата;UAH',
-    '26.12.2026;-250;expense;Продукти;Тестовий магазин;UAH',\n    '25.12.2026;-85;expense;Кафе;"Кава; ранок\\nіз друзями";UAH'
+    '26.12.2026;-250;expense;Продукти;Тестовий магазин;UAH',
+    '25.12.2026;-85;expense;Кафе;"Кава; ранок\\nіз друзями";UAH'
   ].join('\n');
   await page.locator('#moneonImportFile').setInputFiles({
     name: 'moneon-history.csv',
@@ -316,7 +317,8 @@ test('imports income and expense CSV rows with duplicate protection', async ({ p
     const saved = JSON.parse(localStorage.getItem('fincontrol_v1') || '{}');
     return (saved.ops || []).filter(x => x.importSource === 'CSV').map(x => ({ kind: x.kind, n: x.n, c: x.c }));
   });
-  expect(imported).toHaveLength(3);\n  expect(imported.find(x => x.c === 'Кафе')).toBeTruthy();
+  expect(imported).toHaveLength(3);
+  expect(imported.find(x => x.c === 'Кафе')).toBeTruthy();
   expect(imported.map(x => x.kind).sort()).toEqual(['expense', 'income']);
   await page.locator('#moneonImportFile').setInputFiles({
     name: 'moneon-history-again.csv',
