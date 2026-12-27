@@ -162,7 +162,7 @@
     const payload = raw.app === 'ONYX Finance' && raw.data && typeof raw.data === 'object'
       ? raw.data : raw;
     if (!Array.isArray(payload.accounts) || !Array.isArray(payload.ops) ||
-        !Array.isArray(payload.assets) || (payload.cryptoTransactions != null && !Array.isArray(payload.cryptoTransactions)) || (payload.debts != null && !Array.isArray(payload.debts))) {
+        !Array.isArray(payload.assets) || (payload.cryptoTransactions != null && !Array.isArray(payload.cryptoTransactions))) {
       throw new TypeError('Backup is missing required accounts, ops, or assets arrays');
     }
     if (payload.settings != null && (typeof payload.settings !== 'object' || Array.isArray(payload.settings))) {
