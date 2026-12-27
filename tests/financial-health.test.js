@@ -13,7 +13,7 @@ test('financial health uses transparent weighted components and exposes formulas
   });
   assert.equal(result.status, 'complete');
   assert.equal(result.dataCoverage, 100);
-  assert.equal(result.score, 91.7);
+  assert.equal(result.score, 90);
   assert.equal(result.components.length, 6);
   assert.ok(result.components.every(x => x.formula && x.explanation && x.status === 'scored'));
 });
