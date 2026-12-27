@@ -76,6 +76,28 @@ test('creates and reloads a real transaction while fully offline', async ({ page
   await expect(page.locator('#allHistory')).toContainText('246,80');
 });
 
+test('finds both sides of a currency transfer while offline', async ({ page, context }) => {
+  await page.goto('/');
+  await expect(page.locator('#home')).toBeVisible();
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await page.evaluate(() => {
+    ops.unshift({ id: 'offline-fx-search', type: 'transfer', from: accounts[0].id, to: accounts[1].id, amount: 4200, sourceAmount: 4200, destinationAmount: 100, sourceCurrency: 'UAH', destinationCurrency: 'USD', date: new Date().toISOString(), note: 'Обмін валют' });
+    if (!save()) throw new Error('Could not save transfer');
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await page.locator('#bmoney').click();
+  await page.getByRole('button', { name: 'Історія', exact: true }).click();
+  for (const query of ['4200', '100,00', 'USD', 'UAH']) {
+    await page.locator('#historySearch').fill(query);
+    await expect(page.locator('#historyCount')).toContainText('1');
+    await expect(page.locator('#allHistory')).toContainText('Обмін валют');
+  }
+  await page.locator('#historySearch').fill('9999');
+  await expect(page.locator('#historyCount')).toContainText('0');
+});
+
 test('persists real app changes offline and keeps a pending sync record in IndexedDB', async ({ page, context }) => {
   await page.goto('/');
   await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
