@@ -12,21 +12,21 @@ test('opens ONYX offline after the first successful online visit', async ({ page
   await expect(page.locator('#bhome')).toBeVisible();
 
   const shellAudit = await page.evaluate(async () => {
-    const paths = [
-      './', './index.html', './manifest.webmanifest', './icon.svg',
-      './src/offline-store.js', './src/backup.js', './src/goals.js',
-      './src/finance-core.js', './src/data-integrity.js', './src/operation-guards.js',
-      './src/budgets.js', './src/cashflow.js', './src/analytics.js',
-      './src/debts.js', './src/wishlist.js', './src/investments.js',
-      './src/reconciliation.js'
-    ];
+    // Derive the required shell from the actual HTML instead of maintaining a
+    // second hand-written asset list that can silently drift from index.html.
+    const resources = [...document.querySelectorAll('script[src], link[href]')]
+      .filter(element => element.tagName === 'SCRIPT' ||
+        /^(manifest|icon|stylesheet)$/.test(element.rel || ''))
+      .map(element => new URL(element.getAttribute('src') || element.getAttribute('href'), location.href))
+      .filter(url => url.origin === location.origin)
+      .map(url => url.pathname);
+    const required = [...new Set([location.pathname, ...resources])];
     const cacheNames = (await caches.keys()).filter(name => name.startsWith('onyx-finance-'));
     const missing = [];
-    for (const path of paths) {
-      const url = new URL(path, location.href).href;
-      if (!await caches.match(url, { ignoreSearch: true })) missing.push(path);
+    for (const path of required) {
+      if (!await caches.match(new URL(path, location.origin).href, { ignoreSearch: true })) missing.push(path);
     }
-    return { cacheNames, missing, coreLoaded: Boolean(window.ONYXFinanceCore), storageLoaded: Boolean(window.ONYXOfflineStore) };
+    return { cacheNames, required, missing, coreLoaded: Boolean(window.ONYXFinanceCore), storageLoaded: Boolean(window.ONYXOfflineStore) };
   });
   expect(shellAudit.cacheNames.length).toBeGreaterThan(0);
   expect(shellAudit.missing).toEqual([]);
