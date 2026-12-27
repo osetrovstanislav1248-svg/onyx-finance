@@ -1,0 +1,45 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const integrity=require('../src/data-integrity.js');
+
+test('clean account, operation, transfer and asset data has no issues',()=>{
+ const r=integrity.auditData({
+  accounts:[{id:'cash',opening:100,currency:'UAH'},{id:'usd',opening:0,currency:'USD'}],
+  ops:[{id:'i1',n:50,kind:'income',c:'Salary',accountId:'cash',currency:'UAH',date:'2026-12-01'},
+   {id:'t1',type:'transfer',from:'cash',to:'usd',sourceAmount:40,destinationAmount:1,sourceCurrency:'UAH',destinationCurrency:'USD',date:'2026-12-02'}],
+  assets:[{name:'Bond',value:100,currency:'UAH'}]
+ });
+ assert.deepEqual(r.summary,{errors:0,warnings:0,info:0});
+});
+
+test('detects duplicate ids, missing accounts, invalid amounts and dates',()=>{
+ const r=integrity.auditData({
+  accounts:[{id:'a',opening:0,currency:'UAH'},{id:'a',opening:0,currency:'UAH'}],
+  ops:[{id:'x',n:-5,kind:'expense',c:'Food',accountId:'missing',date:'not-a-date'},
+   {id:'x',n:10,kind:'income',c:'Salary',accountId:'a',date:'2026-12-01'}],
+  assets:[]
+ });
+ const codes=r.issues.map(x=>x.code);
+ for(const code of ['duplicate-account-id','duplicate-operation-id','invalid-operation-amount','invalid-operation-date','missing-operation-account'])assert.ok(codes.includes(code),code);
+ assert.ok(r.summary.errors>=2);
+ assert.ok(r.summary.warnings>=3);
+});
+
+test('does not flag legacy transfer and normal same-currency records incorrectly',()=>{
+ const r=integrity.auditData({
+  accounts:[{id:'a',opening:100},{id:'b',opening:0}],
+  ops:[{id:'t',type:'transfer',from:'a',to:'b',amount:25,currency:'UAH',date:'2026-12-01'}],
+  assets:[]
+ });
+ assert.deepEqual(r.summary,{errors:0,warnings:0,info:0});
+});
+
+test('reports malformed assets and unknown operation kinds without mutating input',()=>{
+ const input={accounts:[{id:'a',opening:0}],ops:[{id:'o',n:10,kind:'refund',c:'Other',accountId:'a',date:'2026-12-01'}],assets:[{name:'',value:-1,currency:'UAH'}]};
+ const before=JSON.stringify(input);
+ const r=integrity.auditData(input);
+ assert.ok(r.issues.some(x=>x.code==='invalid-operation-kind'));
+ assert.ok(r.issues.some(x=>x.code==='invalid-asset-value'));
+ assert.ok(r.issues.some(x=>x.code==='missing-asset-name'));
+ assert.equal(JSON.stringify(input),before);
+});
