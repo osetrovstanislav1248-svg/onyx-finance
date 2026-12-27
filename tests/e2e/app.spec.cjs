@@ -302,7 +302,7 @@ test('imports income and expense CSV rows with duplicate protection', async ({ p
     'date;amount;type;category;description;currency',
     '27.12.2026;1500;income;Зарплата;Тестова зарплата;UAH',
     '26.12.2026;-250;expense;Продукти;Тестовий магазин;UAH',
-    '25.12.2026;-85;expense;Кафе;"Кава; ранок\\nіз друзями";UAH'
+    '25.12.2026;-85;expense;Кафе;"Кава; ранок\nіз друзями";UAH'
   ].join('\n');
   await page.locator('#moneonImportFile').setInputFiles({
     name: 'moneon-history.csv',
