@@ -45,6 +45,7 @@
 - **Transfer:** id, date, sourceAccountId, destinationAccountId, sourceAmount, destinationAmount, sourceCurrency, destinationCurrency, fxRate, fee, note.
 - **Category / Tag:** id, name, kind, icon, color, parentId, archivedAt.
 - **Asset / Holding:** id, class, name, ticker, quantity, currency, costBasis, fees, currentPrice, priceSource, lastPriceAt, accountId.
+- A manually valued asset may optionally reference `linkedAccountId` when the same underlying value is already represented by an account balance (for example, a deposit account). Net Worth excludes that manual record while the linked account exists; if the account is removed, the asset becomes independent again.
 - **ValuationSnapshot:** entityId, timestamp, amount, currency, rateToUSD, source.
 - **Budget:** id, period, categoryId, limit, currency, rollover.
 - **Goal:** id, name, targetAmount, currency, targetDate, contributions.
@@ -105,3 +106,14 @@ The product scope includes every module above. Implementation is delivered in te
 - Detect likely duplicates using trade type, symbol, quantity, price and timestamp before import. Validate the resulting complete ledger with the portfolio calculator so oversells and inconsistent history are rejected.
 - Export the crypto ledger as CSV and generate a printable portfolio report containing current holdings, cost basis, realized/unrealized P&L, fees and trade history; users can save the print view as PDF from the browser.
 - Image screenshots and exchange PDF statements require a separate OCR/document-extraction layer. Do not claim they are parsed until that layer is implemented and tested. Any future OCR must show a field-level review screen, confidence/uncertain fields, and explicit user confirmation before ledger changes. Keep source files local unless the user explicitly opts into a disclosed cloud-processing service.
+
+
+## Net Worth aggregation
+
+- Report consolidated net worth in USD as: account balances + independent manual assets + current crypto market value + outstanding receivables − outstanding payables.
+- Account balances, manually valued assets, crypto holdings and debt balances are separate source categories. Do not infer that two records are duplicates based on their names or amounts.
+- Manual assets can explicitly link to an account through `linkedAccountId` when they represent the same underlying value; linked assets are excluded from the total while the account exists. If that account is deleted, the manual asset is included again.
+- Convert every fiat balance using a positive saved `ratesToUSD` rate. If any required rate is missing or invalid, show the missing source and withhold the consolidated total rather than silently treating it as zero or guessing.
+- If any open crypto holding has no current quote, withhold the consolidated total and identify the missing crypto valuation. Keep zero holdings distinct from unavailable quotes.
+- Debt balances use outstanding principal after recorded repayments. Receivables increase net worth; payables reduce it. Repayment records do not independently change account balances, so only record the corresponding cash movement as an account operation when it actually occurs.
+- Net Worth history snapshots are recorded only when the complete valuation is available. Display component totals and missing-data reasons alongside the headline figure.
