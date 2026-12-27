@@ -1,0 +1,36 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const analytics=require('../src/analytics.js');
+const rates={USD:1,UAH:0.025,EUR:1.08};
+test('analytics aggregates income and expenses in selected currency and ignores transfers',()=>{
+ const result=analytics.summarize([
+  {kind:'income',n:40000,date:'2026-12-02',currency:'UAH'},
+  {kind:'expense',n:10000,date:'2026-12-03',currency:'UAH',c:'Їжа'},
+  {kind:'expense',n:100,date:'2026-12-04',currency:'USD',c:'Транспорт'},
+  {type:'transfer',kind:'expense',n:999,date:'2026-12-05',currency:'UAH',c:'Переказ'}
+ ],{ratesToUSD:rates,currency:'USD',from:'2026-12-01',to:'2026-12-31'});
+ assert.equal(result.income,1000);
+ assert.equal(result.expense,350);
+ assert.equal(result.net,650);
+ assert.equal(result.savingsRate,65);
+ assert.equal(result.operations,3);
+ assert.equal(result.categories.length,2);
+});
+test('analytics reports missing exchange rates rather than mixing currencies',()=>{
+ const result=analytics.summarize([{kind:'expense',n:100,date:'2026-12-01',currency:'PLN'}],{ratesToUSD:rates,currency:'USD'});
+ assert.equal(result.expense,0);
+ assert.deepEqual(result.missingRates,['PLN']);
+ assert.equal(result.excluded,1);
+});
+test('analytics period ranges include complete selected months through today',()=>{
+ assert.deepEqual(analytics.periodRange('3',new Date(2026,11,27)),{from:'2026-10-01',to:'2026-12-27'});
+ assert.equal(analytics.periodRange('all',new Date(2026,11,27)).from,'0000-01-01');
+});
+test('category totals include fallback category and ignore malformed dates',()=>{
+ const result=analytics.summarize([
+  {kind:'expense',n:20,date:'2026-12-01',currency:'UAH'},
+  {kind:'expense',n:30,date:'bad',currency:'UAH'}
+ ],{ratesToUSD:rates,currency:'UAH'});
+ assert.equal(result.categories[0].category,'Без категорії');
+ assert.equal(result.expense,20);
+});
