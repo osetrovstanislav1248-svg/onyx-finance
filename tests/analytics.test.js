@@ -41,3 +41,13 @@ test('previous period has the same inclusive duration and ends before the select
  assert.equal(analytics.previousPeriodRange({from:'0000-01-01',to:'2026-12-27'}),null);
  assert.equal(analytics.previousPeriodRange({from:'2026-12-28',to:'2026-12-01'}),null);
 });
+
+test('category breakdown preserves every category and counts its operations',()=>{
+ const operations=Array.from({length:10},(_,i)=>({kind:'expense',n:(i+1)*10,date:'2026-12-01',currency:'UAH',c:'Категорія '+i}));
+ operations.push({kind:'expense',n:5,date:'2026-12-02',currency:'UAH',c:'Категорія 0'});
+ const result=analytics.summarize(operations,{ratesToUSD:rates,currency:'UAH'});
+ assert.equal(result.categories.length,10);
+ assert.equal(result.categories[0].category,'Категорія 9');
+ assert.equal(result.categories.find(x=>x.category==='Категорія 0').operations,2);
+ assert.equal(result.categories.reduce((sum,x)=>sum+x.amount,0),result.expense);
+});
