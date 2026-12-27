@@ -1,5 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const core=require('../src/finance-core.js');
+globalThis.ONYXFinanceCore=core;
 const integrity=require('../src/data-integrity.js');
 
 test('clean account, operation, transfer and asset data has no issues',()=>{
