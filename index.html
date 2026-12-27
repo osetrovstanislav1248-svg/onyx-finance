@@ -1335,6 +1335,31 @@ function moneonKind(value,amount){
  if(amount<0)return 'expense';if(amount>0)return 'income';return null;
 }
 function moneonDuplicateKey(x){return [x.kind||x.k,Number(x.amountMinor??Math.round(Number(x.n)*100)),x.currency||'UAH',(x.date||'').slice(0,10),String(x.c||'').trim().toLocaleLowerCase('uk-UA'),String(x.sc||'').trim().toLocaleLowerCase('uk-UA'),String(x.accountId||'')].join('|')}
+function parseMoneonCsv(raw){
+ const source=String(raw??'').replace(/^\uFEFF/,'');
+ const first=source.split(/\r?\n/,1)[0]||'';
+ const counts=[',',';','\\t'].map(delimiter=>({delimiter,count:csvCells(first,delimiter).length}));
+ counts.sort((a,b)=>b.count-a.count);
+ const delimiter=counts[0].delimiter;
+ const rows=[];let row=[],value='',quoted=false;
+ for(let i=0;i<source.length;i++){
+  const ch=source[i];
+  if(ch==='"'){
+   if(quoted&&source[i+1]==='"'){value+='"';i++}
+   else quoted=!quoted;
+  }else if(ch===delimiter&&!quoted){row.push(value.trim());value=''}
+  else if((ch==='\\n'||ch==='\\r')&&!quoted){
+   if(ch==='\\r'&&source[i+1]==='\\n')i++;
+   row.push(value.trim());value='';
+   if(row.some(cell=>cell!==''))rows.push(row);
+   row=[];
+  }else value+=ch;
+ }
+ if(quoted)throw new Error('У CSV є незакрите поле в лапках. Перевір файл або повторно збережи його у форматі CSV.');
+ row.push(value.trim());if(row.some(cell=>cell!==''))rows.push(row);
+ if(rows.length<2)throw new Error('У файлі немає рядків з операціями.');
+ return rows;
+}
 function inspectMoneonCsv(event){
  pendingMoneonImport=[];$('moneonImportConfirm').classList.add('hidden');$('moneonImportRows').classList.add('hidden');
  const file=event.target.files&&event.target.files[0];if(!file){$('moneonImportPreview').textContent='Файл не вибрано.';return}
@@ -1361,7 +1386,7 @@ function inspectMoneonCsv(event){
   }
   pendingMoneonImport=parsed;
   const existing=new Set(ops.map(moneonDuplicateKey)),seen=new Set(),fresh=parsed.filter(x=>{const k=moneonDuplicateKey(x);if(existing.has(k)||seen.has(k))return false;seen.add(k);return true});
-  $('moneonImportPreview').textContent='Файл: '+file.name+' · рядків: '+(lines.length-1)+' · розпізнано: '+parsed.length+' · нових: '+fresh.length+' · дублів: '+(parsed.length-fresh.length)+' · пропущено: '+skipped.length+(skipped.length?' (рядки '+skipped.slice(0,10).join(', ')+(skipped.length>10?'…':'')+')':'')+'. Рахунок: '+selected.name+'. Перевір записи нижче.';
+  $('moneonImportPreview').textContent='Файл: '+file.name+' · рядків: '+(rows.length-1)+' · розпізнано: '+parsed.length+' · нових: '+fresh.length+' · дублів: '+(parsed.length-fresh.length)+' · пропущено: '+skipped.length+(skipped.length?' (рядки '+skipped.slice(0,10).join(', ')+(skipped.length>10?'…':'')+')':'')+'. Рахунок: '+selected.name+'. Перевір записи нижче.';
   $('moneonImportRows').innerHTML=fresh.slice(0,40).map(x=>'<div class="line"><div class="detail"><strong>'+esc(x.kind==='income'?'Дохід':'Витрата')+' · '+esc(x.c)+'</strong><small>'+new Date(x.date).toLocaleDateString('uk-UA')+(x.sc?' · '+esc(x.sc):'')+'</small></div><strong class="'+(x.kind==='income'?'green':'red')+'">'+(x.kind==='income'?'+':'−')+money(x.n,x.currency)+'</strong></div>').join('')+(fresh.length>40?'<p class="hint">Показано перші 40 із '+fresh.length+' нових операцій.</p>':'');
   $('moneonImportRows').classList.toggle('hidden',!fresh.length);$('moneonImportConfirm').classList.toggle('hidden',!fresh.length);
  }).catch(error=>{$('moneonImportPreview').textContent='Не вдалося прочитати CSV: '+(error&&error.message?error.message:'невідомий формат')+'. Поточні дані не змінено.'});
