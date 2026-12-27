@@ -489,3 +489,48 @@ test('financial health does not double-count assets linked to accounts', async (
   });
   expect(groups).toEqual([1000, 2000, 1000]);
 });
+
+
+test('recovers a newer verified IndexedDB snapshot when localStorage is stale', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.ONYXOfflineStore && window.ONYXFinanceCore));
+  const marker = 'ONYX IndexedDB Recovery Test';
+  await page.evaluate(async marker => {
+    const snapshot = currentData();
+    snapshot.settings = {
+      ...(snapshot.settings || {}),
+      financialGoals: [{
+        id: 'e2e-idb-recovery-goal',
+        name: marker,
+        target: 12345,
+        currency: 'UAH',
+        initial: 0,
+        status: 'active',
+        createdAt: new Date().toISOString()
+      }]
+    };
+    const future = Date.now() + 120000;
+    await window.ONYXOfflineStore.persist(snapshot, { savedAt: future });
+    localStorage.setItem('fincontrol_v1_saved_at', String(Date.now() - 120000));
+  }, marker);
+
+  await page.reload();
+  await page.waitForFunction(marker => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('fincontrol_v1') || '{}');
+      return (saved.settings?.financialGoals || []).some(goal => goal.name === marker);
+    } catch (error) {
+      return false;
+    }
+  }, marker);
+
+  const recovered = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('fincontrol_v1') || '{}');
+    return {
+      goal: (saved.settings?.financialGoals || []).find(goal => goal.id === 'e2e-idb-recovery-goal')?.name,
+      savedAt: Number(localStorage.getItem('fincontrol_v1_saved_at')) || 0
+    };
+  });
+  expect(recovered.goal).toBe(marker);
+  expect(recovered.savedAt).toBeGreaterThan(Date.now() - 30000);
+});
