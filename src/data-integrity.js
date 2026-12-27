@@ -104,6 +104,16 @@
    if(!amount(r.expected)||!amount(r.actual)||!amount(r.difference))add('error','invalid-reconciliation-amount','Суми звірки мають бути числами.','reconciliation',i);
    if(validDate(r.date)&&amount(r.expected)&&amount(r.actual)&&Math.abs(Number(r.difference)-(Number(r.actual)-Number(r.expected)))>0.005)add('warning','reconciliation-difference-mismatch','Розбіжність не відповідає фактичному й розрахунковому залишку.','reconciliation',i);
   });
+  const investmentTransactions=Array.isArray(data.investmentTransactions)?data.investmentTransactions:[];
+  const investmentIds=new Set(assets.filter(a=>a&&a.id!=null).map(a=>String(a.id)));
+  investmentTransactions.forEach((t,i)=>{
+   if(!t||typeof t!=='object'){add('error','invalid-investment-transaction','Подія інвестиції має некоректний формат.','investment',i);return;}
+   if(!investmentIds.has(String(t.assetId||'')))add('warning','orphan-investment-transaction','Подія посилається на відсутню інвестицію.','investment',i);
+   if(!['contribution','purchase','income','expense','valuation','sale'].includes(t.type))add('error','invalid-investment-transaction-type','Невідомий тип події інвестиції.','investment',i);
+   if(!amount(t.amount)||Number(t.amount)<0||(t.type!=='valuation'&&Number(t.amount)<=0))add('error','invalid-investment-transaction-amount','Некоректна сума події інвестиції.','investment',i);
+   if(!validDate(t.date))add('warning','invalid-investment-transaction-date','У події інвестиції відсутня або некоректна дата.','investment',i);
+   if(t.units!=null&&(!amount(t.units)||Number(t.units)<=0))add('warning','invalid-investment-transaction-units','Некоректна кількість часток в інвестиційній події.','investment',i);
+  });
   const debts=Array.isArray(data.debts)?data.debts:[];
   const debtIds=new Set();
   debts.forEach((d,i)=>{
