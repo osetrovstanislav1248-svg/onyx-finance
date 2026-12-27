@@ -69,7 +69,7 @@
    .sort((a,b)=>b.growthPct-a.growthPct);
  }
  function recommendations(operations,targetMonth){
-  if(!/^\[0-9]{4}-\[0-9]{2}$/.test(String(targetMonth||''))||monthKey(targetMonth+'-01')!==targetMonth)return [];
+  if(!/^[0-9]{4}-[0-9]{2}$/.test(String(targetMonth||''))||monthKey(targetMonth+'-01')!==targetMonth)return [];
   const [year,month]=targetMonth.split('-').map(Number),d=new Date(year,month-2,1),end=monthKey(d);
   const months=history(operations,[],end,3),groups=new Map();
   for(const m of months)for(const row of m.categories){const key=row.category.toLocaleLowerCase('uk-UA')+'|'+row.currency;const item=groups.get(key)||{category:row.category,currency:row.currency,amounts:[]};item.amounts.push(row.spent);groups.set(key,item)}
