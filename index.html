@@ -815,8 +815,8 @@ function exportAnalyticsCsv(){
  report.categories.forEach(x=>rows.push(['category','',x.category,x.amount,currency.value,x.operations,total>0?(x.amount/total*100):'']));
  if(report.missingRates.length)rows.push(['info','','missing_exchange_rates',report.missingRates.join('; '),'','','']);
  const header=['section','period','item','amount','currency','operations','share_percent'];
- const quote=v=>{const value=String(v??'');return '"'+(typeof v==='string'&&/^[\\u0000-\\u0020]*[=+\\-@]/.test(value)?"'"+value:value).replace(/"/g,'""')+'"'};
- const csv='\\uFEFF'+[header,...rows].map(row=>row.map(quote).join(',')).join('\\r\\n');
+ const quote=v=>{const value=String(v??'');return '"'+(typeof v==='string'&&/^[\u0000-\u0020]*[=+\-@]/.test(value)?"'"+value:value).replace(/"/g,'""')+'"'};
+ const csv='\uFEFF'+[header,...rows].map(row=>row.map(quote).join(',')).join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='onyx-analytics-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
