@@ -8,7 +8,6 @@ test('opens ONYX offline after the first successful online visit', async ({ page
     if (!('serviceWorker' in navigator)) throw new Error('Service workers are not supported');
     await navigator.serviceWorker.ready;
   });
-  await page.reload();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await expect(page.locator('#bhome')).toBeVisible();
 
