@@ -350,3 +350,21 @@ test('imports income and expense CSV rows with duplicate protection', async ({ p
   await expect(page.locator('#moneonImportPreview')).toContainText('нових: 0');
   await expect(page.locator('#moneonImportConfirm')).toBeHidden();
 });
+
+test('financial simulator models a what-if scenario without changing actual account balances', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bplan').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Симулятор' }).click();
+  await expect(page.locator('#simulator')).toBeVisible();
+  const before = await page.evaluate(() => totalBalance());
+  await page.locator('#simCurrency').selectOption('UAH');
+  await page.locator('#simCapital').fill('1000');
+  await page.locator('#simIncome').fill('3000');
+  await page.locator('#simExpense').fill('2500');
+  await page.locator('#simReturn').fill('0');
+  await page.locator('#simInflation').fill('0');
+  await page.locator('#simYears').selectOption('1');
+  await expect(page.locator('#simNominal')).toContainText('7 000');
+  const after = await page.evaluate(() => totalBalance());
+  expect(after).toBe(before);
+});
