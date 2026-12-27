@@ -14,7 +14,9 @@
   const status=STATUSES.includes(x.status)?x.status:'considering';
   let url=String(x.url||'').trim();
   if(url){try{const u=new URL(url);if(!['http:','https:'].includes(u.protocol))throw new Error();url=u.href}catch(e){throw new TypeError('Посилання має починатися з https:// або http://')}}
-  const allocations=Array.isArray(x.allocations)?x.allocations.filter(a=>a&&String(a.accountId||'')&&Number.isFinite(Number(a.amount))&&Number(a.amount)>0).map(a=>({accountId:String(a.accountId),amount:Number(a.amount)})):[];\n  return {id:String(x.id||''),allocations,title:String(x.title).trim().slice(0,100),target,saved,currency,status,url,photo:typeof x.photo==='string'&&x.photo.startsWith('data:image/')?x.photo:'',date:x.date||'',notes:String(x.notes||'').slice(0,500),createdAt:x.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+  const allocations=Array.isArray(x.allocations)?x.allocations.filter(a=>a&&String(a.accountId||'')&&Number.isFinite(Number(a.amount))&&Number(a.amount)>0).map(a=>({accountId:String(a.accountId),amount:Number(a.amount)})):[];
+  if(saved+allocations.reduce((sum,a)=>sum+a.amount,0)>target)throw new TypeError('Накопичення не може перевищувати ціну бажання');
+  return {id:String(x.id||''),allocations,title:String(x.title).trim().slice(0,100),target,saved,currency,status,url,photo:typeof x.photo==='string'&&x.photo.startsWith('data:image/')?x.photo:'',date:x.date||'',notes:String(x.notes||'').slice(0,500),createdAt:x.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
  }
  function allocationTotal(item){return (Array.isArray(item&&item.allocations)?item.allocations:[]).reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0)}
  function totalSaved(item){return Math.max(0,Number(item&&item.saved)||0)+allocationTotal(item)}
