@@ -242,6 +242,18 @@ nav button:before{font-size:19px;line-height:20px}
 @media(max-width:600px){nav button{min-height:51px;font-size:9px}.section-nav{margin-bottom:10px}.section-nav-items button{font-size:11px;min-height:36px;padding:8px 12px}}
 </style>
 
+
+<style>
+/* ONYX SCREEN EXPERIENCE — each destination behaves like a focused app screen */
+.screen-header{max-width:960px;margin:0 auto 14px;padding:5px 2px 13px;border-bottom:1px solid rgba(121,164,133,.12)}
+.screen-kicker{font-size:9px;font-weight:700;letter-spacing:2px;color:#00c878;margin-bottom:5px}
+.screen-title{font-size:25px;line-height:1.15;font-weight:760;letter-spacing:-.7px;color:#f0fff5}
+.screen-description{font-size:12px;line-height:1.45;color:#849d8d;margin-top:5px}
+main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
+@keyframes onyxScreenIn{from{opacity:.35;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){.screen-header{margin-bottom:9px;padding-bottom:10px}.screen-title{font-size:23px}.screen-description{font-size:11px}}
+@media(prefers-reduced-motion:reduce){main>div:not(.hidden){animation:none}}
+</style>
 </head>
 <body>
 <header><div class="brand-lockup"><div class="brand-mark">O</div><div><h1>ONYX <span>FINANCE</span></h1><div class="brand-sub">PRIVATE WEALTH MANAGEMENT</div></div><div class="header-status">● PERSONAL FINANCE</div></div></header>
@@ -253,6 +265,7 @@ nav button:before{font-size:19px;line-height:20px}
 <button id="bmore" onclick="primaryTab('more')"><span>Ще</span></button>
 </nav>
 <div id="sectionNav" class="section-nav" aria-label="Розділ"></div>
+<div id="screenHeader" class="screen-header" aria-live="polite"><div class="screen-kicker">ONYX FINANCE</div><div class="screen-title">Огляд</div><div class="screen-description">Уся фінансова картина — в одному місці.</div></div>
 <main>
 <div id="home">
 <section class="wh"><small>ONYX WEALTH · REAL FUTURE</small><h2>Яке майбутнє чекає на мене?</h2><p class="hint">Капітал, інфляція та план до цілі.</p><button type="button" onclick="tab('wealth')">Відкрити WEALTH →</button></section><section class="hero"><small>ЗАГАЛЬНИЙ БАЛАНС · USD</small><div class="big" id="balance">0 ₴</div><div id="totals"></div></section>
@@ -432,7 +445,8 @@ const $=id=>document.getElementById(id),money=(n,c='UAH')=>new Intl.NumberFormat
 function save(){try{localStorage.setItem(KEY,JSON.stringify({schemaVersion,settings,ops,assets,goal,accounts,cryptoTransactions,cryptoQuotes,portfolioSnapshots,plannedEvents}));return true}catch(e){alert('Не вдалося зберегти дані. Перевір вільне місце браузера.');return false}}
 function primaryTab(p){const target={home:'home',money:'accounts',assets:'assets',plan:'flow',more:'chat'}[p]||'home';tab(target)}
 function renderSectionNav(t){const groups={money:[['accounts','Рахунки'],['add','Операція'],['history','Історія']],plan:[['flow','Грошовий план'],['wealth','WEALTH · Цілі та прогнози']],more:[['chat','Помічник']]};const group=t==='add'||t==='history'||t==='accounts'?'money':t==='flow'||t==='wealth'?'plan':t==='chat'?'more':null;const el=$('sectionNav');if(!el)return;if(!group){el.innerHTML='';el.classList.add('hidden');return}el.classList.remove('hidden');el.innerHTML='<div class="section-nav-label">'+(group==='money'?'УПРАВЛІННЯ ГРОШИМА':group==='plan'?'ПЛАНУВАННЯ':'ІНСТРУМЕНТИ')+'</div><div class="section-nav-items">'+groups[group].map(([id,label])=>'<button type="button" class="'+(id===t?'active':'')+'" onclick="tab(\''+id+'\')">'+label+'</button>').join('')+'</div>'}
-function tab(t){for(const x of ['home','add','history','accounts','assets','flow','wealth','chat'])$(x).classList.toggle('hidden',x!==t);const primary=t==='home'?'home':(['add','history','accounts'].includes(t)?'money':t==='assets'?'assets':(['flow','wealth'].includes(t)?'plan':'more'));for(const x of ['home','money','assets','plan','more']){const b=$('b'+x);if(b)b.classList.toggle('active',x===primary)}renderSectionNav(t);if(t==='home'){recordPortfolioSnapshot();renderPortfolioChart()}if(t==='add'||t==='accounts'||t==='history')refreshAccountSelects();if(t==='history')renderHistory();if(t==='assets'){renderCrypto();renderCryptoMarket();refreshCryptoMarket(false);if(cryptoTransactions.length)refreshCryptoQuotes(false)}if(t==='flow'){refreshFlowAccountSelect();renderFlow()}if(t==='wealth'){wRender();lwRender()}}
+function renderScreenHeader(t){const pages={home:['Огляд','Уся фінансова картина — в одному місці.','PRIVATE WEALTH'],accounts:['Рахунки','Усі гроші та рахунки в одному просторі.','ГРОШІ'],add:['Нова операція','Швидко зафіксуй дохід, витрату або переказ.','ГРОШІ'],history:['Історія','Повний журнал руху коштів та операцій.','ГРОШІ'],assets:['Капітал','Банки, інвестиції, крипто та інші активи.','АКТИВИ'],flow:['Грошовий план','Плануй надходження, витрати та залишок.','ПЛАН'],wealth:['WEALTH','Цілі, прогнози та реальна вартість капіталу.','ПЛАНУВАННЯ'],chat:['ONYX AI','Фінансовий помічник і аналітика твоїх даних.','ПОМІЧНИК']};const p=pages[t]||pages.home;const el=$('screenHeader');if(el)el.innerHTML='<div class="screen-kicker">'+p[2]+'</div><div class="screen-title">'+p[0]+'</div><div class="screen-description">'+p[1]+'</div>'}
+function tab(t){const previous=window.__onyxActiveTab;for(const x of ['home','add','history','accounts','assets','flow','wealth','chat'])$(x).classList.toggle('hidden',x!==t);window.__onyxActiveTab=t;const primary=t==='home'?'home':(['add','history','accounts'].includes(t)?'money':t==='assets'?'assets':(['flow','wealth'].includes(t)?'plan':'more'));for(const x of ['home','money','assets','plan','more']){const b=$('b'+x);if(b)b.classList.toggle('active',x===primary)}renderSectionNav(t);renderScreenHeader(t);if(previous&&previous!==t)window.scrollTo(0,0);if(t==='home'){recordPortfolioSnapshot();renderPortfolioChart()}if(t==='add'||t==='accounts'||t==='history')refreshAccountSelects();if(t==='history')renderHistory();if(t==='assets'){renderCrypto();renderCryptoMarket();refreshCryptoMarket(false);if(cryptoTransactions.length)refreshCryptoQuotes(false)}if(t==='flow'){refreshFlowAccountSelect();renderFlow()}if(t==='wealth'){wRender();lwRender()}}
 function accountBalance(id){const a=accounts.find(x=>x.id===id);if(!a)return 0;let n=Number(a.opening)||0;for(const x of ops){if(x.type==='transfer'){const out=Number(x.sourceAmount??x.amount??x.n)||0,incoming=Number(x.destinationAmount??x.amount??x.n)||0;if(x.from===id)n-=out;if(x.to===id)n+=incoming}else if(x.accountId===id)n+=x.kind==='income'?x.n:-x.n}return n}
 function totalBalance(){return accounts.reduce((s,a)=>s+accountBalance(a.id),0)}
 function refreshAccountSelects(){const opts=accounts.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' ('+esc(a.currency||'UAH')+')</option>').join('');for(const id of ['operationAccount','transferFrom','transferTo']){const el=$(id),old=el.value;el.innerHTML=opts;if(accounts.some(a=>a.id===old))el.value=old}if(accounts.length<2){$('transferTo').disabled=true;$('transferFrom').disabled=true}else{$('transferTo').disabled=false;$('transferFrom').disabled=false}refreshCurrencyLabels()}
