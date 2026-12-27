@@ -51,6 +51,11 @@ test('one asset group scores zero for diversification', () => {
   assert.equal(calculate({ groups: [100] }).defs[4][3], 0);
 });
 
+test('diversification uses all asset classes, not only the largest class', () => {
+  assert.equal(Math.round(calculate({ groups: [50, 50] }).defs[4][3]), 67);
+  assert.equal(Math.round(calculate({ groups: [50, 25, 25] }).defs[4][3]), 83);
+});
+
 test('missing data is not treated as zero', () => {
   const result = calculate({});
   assert.equal(result.score, null);
