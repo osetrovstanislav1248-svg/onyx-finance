@@ -70,7 +70,8 @@
   await done;return Boolean(current&&current.revision===revision);
  }
  async function initialize(initialSnapshot,localSavedAt){
-  writeChain=writeChain.then(async()=>{
+  // A failed earlier initialization must not permanently poison the write queue.
+  writeChain=writeChain.catch(()=>{}).then(async()=>{
   let persistentStorage=false;
   try{if(root.navigator&&root.navigator.storage&&root.navigator.storage.persist)persistentStorage=await root.navigator.storage.persist()}catch(e){}
   const db=await open();
@@ -103,11 +104,16 @@
   }
   if(latest&&latest.savedAt>localTime)return {snapshot:latest.payload,restored:true,persistentStorage,hasIndexedDB:true,savedAt:latest.savedAt};
   if(latest&&localTime>latest.savedAt){
-   const json=JSON.stringify(initialSnapshot),payload=JSON.parse(json),checksum=await digest(json),revision='baseline-'+localTime;
-   const pendingRows=await listPending(),tx=createTransaction(db,pendingRows.length?[STATE_STORE,OUTBOX_STORE]:STATE_STORE,'readwrite'),done=transactionDone(tx);
+   // localStorage is newer: mirror that exact snapshot and ensure it is represented
+   // in the outbox even if the browser closed before the previous IDB write began.
+   const json=JSON.stringify(initialSnapshot),payload=JSON.parse(json),checksum=await digest(json);
+   const revision='local-recovery-'+localTime+'-'+(root.crypto&&root.crypto.randomUUID?root.crypto.randomUUID():Math.random().toString(36).slice(2));
+   const tx=createTransaction(db,[STATE_STORE,OUTBOX_STORE,META_STORE],'readwrite'),done=transactionDone(tx);
    const record={id:STATE_ID,clientId:getClientId(),revision,savedAt:localTime,schemaVersion:Number(payload&&payload.schemaVersion)||1,checksum,payload};
+   const pending={id:OUTBOX_ID,clientId:getClientId(),revision,savedAt:localTime,createdAt:new Date(localTime).toISOString(),schemaVersion:record.schemaVersion,checksum,checksumAlgorithm:checksum.algorithm,status:'pending',kind:'full-snapshot',payloadRef:STATE_ID};
    tx.objectStore(STATE_STORE).put(record);
-   if(pendingRows.length){const previous=pendingRows.find(x=>x.id===OUTBOX_ID);if(previous)tx.objectStore(OUTBOX_STORE).put({...previous,revision,savedAt:localTime,schemaVersion:record.schemaVersion,checksum,checksumAlgorithm:checksum.algorithm,status:'pending',payloadRef:STATE_ID})}
+   tx.objectStore(OUTBOX_STORE).put(pending);
+   tx.objectStore(META_STORE).put({key:'lastLocalWriteAt',value:localTime});
    await done;
   }
   return {snapshot:null,restored:false,persistentStorage,hasIndexedDB:true,savedAt:Math.max(localTime,latest&&latest.savedAt||0)};
