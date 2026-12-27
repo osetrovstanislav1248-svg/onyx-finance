@@ -358,6 +358,9 @@ test('financial simulator models a what-if scenario without changing actual acco
   await page.locator('#bplan').click();
   await page.locator('#sectionNav button').filter({ hasText: 'Симулятор' }).click();
   await expect(page.locator('#simulator')).toBeVisible();
+  await expect(page.locator('#simScenarios .sim-scenario')).toHaveCount(3);
+  await expect(page.locator('#simScenarios')).toContainText('Дохід +10%');
+  await expect(page.locator('#simScenarios')).toContainText('Витрати −10%');
   const before = await page.evaluate(() => totalBalance());
   await page.locator('#simCurrency').selectOption('UAH');
   await page.locator('#simCapital').fill('1000');
