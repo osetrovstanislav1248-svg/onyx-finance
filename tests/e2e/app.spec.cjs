@@ -407,9 +407,13 @@ test('financial health does not double-count assets linked to accounts', async (
   await page.goto('/');
   const groups = await page.evaluate(() => {
     settings.financialHealth = {};
-    accounts.push({ id: 'health-linked-account', name: 'Linked account', currency: 'USD', opening: 1000 });
-    assets.push({ id: 'health-linked-asset', name: 'Linked asset', currency: 'USD', value: 1000, linkedAccountId: 'health-linked-account' });
+    accounts.push({ id: 'health-linked-account', name: 'Linked account', type: 'Банківський рахунок', currency: 'USD', opening: 1000 });
+    assets.push(
+      { id: 'health-linked-asset', name: 'Linked asset', assetType: 'deposit', currency: 'USD', value: 1000, linkedAccountId: 'health-linked-account' },
+      { id: 'health-etf', name: 'ETF', assetType: 'etf', currency: 'USD', value: 2000 },
+      { id: 'health-bond', name: 'Bond', assetType: 'bond', currency: 'USD', value: 1000 }
+    );
     return healthData().groups;
   });
-  expect(groups).toEqual([1000]);
+  expect(groups).toEqual([1000, 2000, 1000]);
 });
