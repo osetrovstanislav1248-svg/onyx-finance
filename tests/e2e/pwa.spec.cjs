@@ -118,3 +118,74 @@ test('keeps synchronous local saving available when IndexedDB is unavailable', a
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('fincontrol_v1') || '{}'));
   expect(stored.ops.some(op => op.id === 'local-only-op')).toBe(true);
 });
+
+
+test('recovers app state from IndexedDB when localStorage writes exceed quota', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'fincontrol_v1' || key === 'fincontrol_v1_saved_at') {
+        throw new DOMException('Simulated storage quota exceeded', 'QuotaExceededError');
+      }
+      return original.call(this, key, value);
+    };
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
+  await page.evaluate(() => {
+    ops.unshift({ id: 'idb-only-op', n: 77, kind: 'expense', k: 'expense', c: 'IDB only', accountId: accounts[0].id, currency: 'UAH', date: new Date().toISOString() });
+    if (!save()) throw new Error('save should queue IndexedDB fallback');
+  });
+  await page.waitForFunction(async () => {
+    const snapshot = await window.ONYXOfflineStore.readLatest();
+    return Boolean(snapshot && snapshot.payload.ops.some(op => op.id === 'idb-only-op'));
+  });
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
+  await page.waitForFunction(() => Array.isArray(window.ops) && window.ops.some(op => op.id === 'idb-only-op'));
+  const recovered = await page.evaluate(() => ({
+    operationPresent: ops.some(op => op.id === 'idb-only-op'),
+    localStorageUnavailable: localStorage.getItem('fincontrol_v1') === null
+  }));
+  expect(recovered.operationPresent).toBe(true);
+  expect(recovered.localStorageUnavailable).toBe(true);
+});
+
+test('rejects a corrupted IndexedDB snapshot while preserving the localStorage copy', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
+  await page.evaluate(() => {
+    ops.unshift({ id: 'safe-local-op', n: 9, kind: 'expense', k: 'expense', c: 'Safe local', accountId: accounts[0].id, currency: 'UAH', date: new Date().toISOString() });
+    if (!save()) throw new Error('local save failed');
+  });
+  await page.waitForFunction(async () => {
+    const snapshot = await window.ONYXOfflineStore.readLatest();
+    return Boolean(snapshot && snapshot.payload.ops.some(op => op.id === 'safe-local-op'));
+  });
+  await page.evaluate(async () => {
+    const db = await window.ONYXOfflineStore.open();
+    const tx = db.transaction('state', 'readwrite');
+    const store = tx.objectStore('state');
+    const record = await new Promise((resolve, reject) => {
+      const request = store.get('latest');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    record.payload.ops[0].n = 999999;
+    store.put(record);
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  });
+  await expect.poll(async () => page.evaluate(async () => {
+    try { await window.ONYXOfflineStore.readLatest(); return false; }
+    catch (error) { return /Контрольна сума/.test(error.message); }
+  })).toBe(true);
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
+  await expect.poll(() => page.evaluate(() => ops.some(op => op.id === 'safe-local-op'))).toBe(true);
+  const localCopy = await page.evaluate(() => JSON.parse(localStorage.getItem('fincontrol_v1')).ops.find(op => op.id === 'safe-local-op').n);
+  expect(localCopy).toBe(9);
+});
