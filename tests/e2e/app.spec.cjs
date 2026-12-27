@@ -353,6 +353,8 @@ test('imports income and expense CSV rows with duplicate protection', async ({ p
 
 test('financial simulator models a what-if scenario without changing actual account balances', async ({ page }) => {
   await page.goto('/');
+  await page.locator('#bmore').click();
+  await page.locator('#interfaceMode').selectOption('advanced');
   await page.locator('#bplan').click();
   await page.locator('#sectionNav button').filter({ hasText: 'Симулятор' }).click();
   await expect(page.locator('#simulator')).toBeVisible();
