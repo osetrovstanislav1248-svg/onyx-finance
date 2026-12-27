@@ -568,7 +568,7 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 <form id="wishlistForm" onsubmit="event.preventDefault();saveWishlistItem()">
 <label>Що хочеш придбати?</label><input id="wishlistTitle" maxlength="100" placeholder="Наприклад, квартира або автомобіль" required>
 <div class="grid"><div><label>Бажана ціна</label><input id="wishlistTarget" type="number" min="0.01" step="0.01" placeholder="0.00" required></div><div><label>Валюта</label><select id="wishlistCurrency"><option>UAH</option><option>USD</option><option>EUR</option><option>PLN</option><option>GBP</option></select></div></div>
-<div class="grid"><div><label>Уже накопичено</label><input id="wishlistSaved" type="number" min="0" step="0.01" value="0"></div><div><label>Бажана дата</label><input id="wishlistDate" type="date"></div></div>
+<div class="grid"><div><label>Накопичено поза рахунками</label><input id="wishlistSaved" type="number" min="0" step="0.01" value="0"><small class="hint">Гроші, які ще не прив’язано до рахунків нижче.</small></div><div><label>Бажана дата</label><input id="wishlistDate" type="date"></div></div>
 <label>Посилання на оголошення або товар</label><input id="wishlistUrl" type="url" maxlength="1000" placeholder="https://...">
 <label>Фото або скриншот (необов’язково)</label><input id="wishlistPhoto" type="file" accept="image/*"><p class="hint">Фото зменшується перед збереженням на пристрої. Посилання, ціна й фото не підтягуються автоматично з майданчика — їх можна додати вручну.</p>
 <label>Нотатка</label><input id="wishlistNotes" maxlength="500" placeholder="Комплектація, район, важливі деталі">
@@ -1306,6 +1306,28 @@ function wScenarioRender(start,flow,ret,inf,fx,years,c){const defs=[{id:'P',name
 
 let editingWishlistId=null;
 function wishlistItems(){return Array.isArray(settings.wishlist)?settings.wishlist:[]}
+
+function wishlistReservedOnAccount(accountId,excludeId){
+ return wishlistItems().filter(x=>x.id!==excludeId&&!['purchased','cancelled'].includes(x.status)).reduce((sum,x)=>sum+(x.allocations||[]).filter(a=>a.accountId===accountId).reduce((n,a)=>n+Number(a.amount||0),0),0);
+}
+function addWishlistAllocation(id){
+ const item=wishlistItems().find(x=>x.id===id);if(!item)return;
+ const accountId=$('wishAccount_'+id)?.value,amount=Number($('wishAmount_'+id)?.value),account=accounts.find(a=>a.id===accountId);
+ if(!account||!Number.isFinite(amount)||amount<=0){alert('Обери рахунок і введи коректну суму.');return}
+ if((account.currency||'UAH')!==item.currency){alert('Валюта рахунку має збігатися з валютою бажання.');return}
+ const allocations=(item.allocations||[]).filter(a=>a.accountId!==accountId),already=(item.allocations||[]).find(a=>a.accountId===accountId)?.amount||0;
+ const otherReserved=wishlistReservedOnAccount(accountId,id),available=Math.max(0,accountBalance(accountId)-otherReserved-already);
+ if(amount>available+0.000001){alert('На рахунку недостатньо вільного залишку. Доступно для цього бажання: '+wishlistMoney(available,item.currency));return}
+ const totalWithoutThis=Number(item.saved||0)+allocations.reduce((n,a)=>n+a.amount,0);
+ if(totalWithoutThis+already+amount>Number(item.target)+0.000001){alert('Сума накопичень перевищить ціну бажання.');return}
+ const old=settings.wishlist;settings.wishlist=wishlistItems().map(x=>x.id===id?{...x,allocations:[...allocations,{accountId,amount:already+amount}],updatedAt:new Date().toISOString()}:x);
+ if(!save()){settings.wishlist=old;return}renderWishlist();
+}
+function removeWishlistAllocation(id,accountId){
+ const old=settings.wishlist;settings.wishlist=wishlistItems().map(x=>x.id===id?{...x,allocations:(x.allocations||[]).filter(a=>a.accountId!==accountId),updatedAt:new Date().toISOString()}:x);
+ if(!save()){settings.wishlist=old;return}renderWishlist();
+}
+
 function wishlistStatusLabel(status){return ({considering:'Розглядаю',saving:'Накопичую',ready:'Можу придбати',purchased:'Придбано',cancelled:'Неактуально'})[status]||'Розглядаю'}
 function wishlistMoney(n,c){return money(n,c)}
 function renderWishlist(){
@@ -1314,9 +1336,9 @@ function renderWishlist(){
  $('wishlistRemaining').textContent=active.length?active.map(x=>x.currency).filter((v,i,a)=>a.indexOf(v)===i).map(c=>wishlistMoney(active.filter(x=>x.currency===c).reduce((sum,x)=>sum+ONYXWishlist.remaining(x),0),c)).join(' · '):'—';
  $('wishlistSubtitle').textContent=items.length+' записів';
  $('wishlistCards').innerHTML=items.length?items.slice().sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).map(item=>{
-  const p=ONYXWishlist.progress(item),left=ONYXWishlist.remaining(item),monthly=ONYXWishlist.monthlyNeeded(item),photo=item.photo?'<img src="'+item.photo+'" alt="" style="width:100%;max-height:190px;object-fit:cover;border-radius:13px;margin:8px 0">':'';
+  const p=ONYXWishlist.progress(item),left=ONYXWishlist.remaining(item),monthly=ONYXWishlist.monthlyNeeded(item),allocated=ONYXWishlist.allocationTotal(item),allocRows=(item.allocations||[]).map(a=>{const acc=accounts.find(z=>z.id===a.accountId);return '<div class="hint">'+esc(acc?acc.name:'Рахунок видалено')+': '+wishlistMoney(a.amount,item.currency)+' <button type="button" class="secondary" onclick="removeWishlistAllocation(\''+esc(item.id)+'\',\''+esc(a.accountId)+'\')">Зняти</button></div>'}).join(''),photo=item.photo?'<img src="'+item.photo+'" alt="" style="width:100%;max-height:190px;object-fit:cover;border-radius:13px;margin:8px 0">':'';
   const link=item.url?'<a href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer" class="hint">Відкрити оголошення ↗</a>':'';
-  return '<article class="account-card"><div class="account-top"><div><strong>'+esc(item.title)+'</strong><div class="hint">'+wishlistStatusLabel(item.status)+' · '+esc(item.currency)+'</div></div><span class="pill">'+p.toFixed(0)+'%</span></div>'+photo+'<div class="grid"><div class="stat"><small>ЦІНА</small><strong>'+wishlistMoney(item.target,item.currency)+'</strong></div><div class="stat"><small>ЗАЛИШИЛОСЯ</small><strong>'+wishlistMoney(left,item.currency)+'</strong></div></div><div style="height:7px;background:#203127;border-radius:20px;overflow:hidden;margin:13px 0"><div style="height:100%;width:'+p+'%;background:#00C878;border-radius:20px"></div></div><div class="hint">Накопичено: '+wishlistMoney(item.saved,item.currency)+(monthly!==null?' · Орієнтир: '+wishlistMoney(monthly,item.currency)+'/міс.':'')+(item.date?' · До '+new Date(item.date+'T12:00:00').toLocaleDateString('uk-UA'):'')+'</div>'+(item.notes?'<p class="hint">'+esc(item.notes)+'</p>':'')+link+'<div class="grid" style="margin-top:12px"><button type="button" class="secondary" onclick="editWishlistItem(\''+esc(item.id)+'\')">Редагувати</button><button type="button" class="danger" onclick="deleteWishlistItem(\''+esc(item.id)+'\')">Видалити</button></div><label>Статус</label><select onchange="setWishlistStatus(\''+esc(item.id)+'\',this.value)">'+ONYXWishlist.statuses.map(st=>'<option value="'+st+'" '+(item.status===st?'selected':'')+'>'+wishlistStatusLabel(st)+'</option>').join('')+'</select></article>'
+  return '<article class="account-card"><div class="account-top"><div><strong>'+esc(item.title)+'</strong><div class="hint">'+wishlistStatusLabel(item.status)+' · '+esc(item.currency)+'</div></div><span class="pill">'+p.toFixed(0)+'%</span></div>'+photo+'<div class="grid"><div class="stat"><small>ЦІНА</small><strong>'+wishlistMoney(item.target,item.currency)+'</strong></div><div class="stat"><small>ЗАЛИШИЛОСЯ</small><strong>'+wishlistMoney(left,item.currency)+'</strong></div></div><div style="height:7px;background:#203127;border-radius:20px;overflow:hidden;margin:13px 0"><div style="height:100%;width:'+p+'%;background:#00C878;border-radius:20px"></div></div><div class="hint">Накопичено: '+wishlistMoney(ONYXWishlist.totalSaved(item),item.currency)+' (поза рахунками: '+wishlistMoney(item.saved,item.currency)+', на рахунках: '+wishlistMoney(allocated,item.currency)+')'+(monthly!==null?' · Орієнтир: '+wishlistMoney(monthly,item.currency)+'/міс.':'')+(item.date?' · До '+new Date(item.date+'T12:00:00').toLocaleDateString('uk-UA'):'')+'</div>'+(allocated?'<div class="hint"><strong>Прив’язано до рахунків</strong>'+allocRows+'</div>':'')+'<div class="allocation-editor"><label>Додати накопичення з рахунку</label><div class="grid"><select id="wishAccount_'+esc(item.id)+'">'+accounts.filter(a=>(a.currency||'UAH')===item.currency).map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' · '+wishlistMoney(Math.max(0,accountBalance(a.id)-wishlistReservedOnAccount(a.id)),item.currency)+' доступно</option>').join('')+'</select><input id="wishAmount_'+esc(item.id)+'" type="number" min="0.01" step="0.01" placeholder="Сума"></div><button type="button" class="secondary" onclick="addWishlistAllocation(\''+esc(item.id)+'\')">＋ Прив’язати суму</button><p class="hint">Це лише позначка зарезервованих коштів: баланс рахунку не змінюється.</p></div>'+(item.notes?'<p class="hint">'+esc(item.notes)+'</p>':'')+link+'<div class="grid" style="margin-top:12px"><button type="button" class="secondary" onclick="editWishlistItem(\''+esc(item.id)+'\')">Редагувати</button><button type="button" class="danger" onclick="deleteWishlistItem(\''+esc(item.id)+'\')">Видалити</button></div><label>Статус</label><select onchange="setWishlistStatus(\''+esc(item.id)+'\',this.value)">'+ONYXWishlist.statuses.map(st=>'<option value="'+st+'" '+(item.status===st?'selected':'')+'>'+wishlistStatusLabel(st)+'</option>').join('')+'</select></article>'
  }).join(''):'<div class="empty">Поки немає бажань. Додай першу покупку, заради якої хочеш накопичувати.</div>';
 }
 async function readWishlistPhoto(file){
@@ -1332,7 +1354,7 @@ async function saveWishlistItem(){
  const status=$('wishlistStatus');status.textContent='Зберігаємо…';
  try{
   const existing=wishlistItems().find(x=>x.id===editingWishlistId),file=$('wishlistPhoto').files[0],photo=file?await readWishlistPhoto(file):(existing?.photo||'');
-  const item=ONYXWishlist.normalize({id:editingWishlistId||('wish-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),title:$('wishlistTitle').value,target:$('wishlistTarget').value,saved:$('wishlistSaved').value,currency:$('wishlistCurrency').value,date:$('wishlistDate').value,url:$('wishlistUrl').value,notes:$('wishlistNotes').value,photo,status:existing?.status||'considering',createdAt:existing?.createdAt});
+  const item=ONYXWishlist.normalize({id:editingWishlistId||('wish-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),title:$('wishlistTitle').value,target:$('wishlistTarget').value,saved:$('wishlistSaved').value,currency:$('wishlistCurrency').value,date:$('wishlistDate').value,url:$('wishlistUrl').value,notes:$('wishlistNotes').value,photo,allocations:existing?.allocations||[],status:existing?.status||'considering',createdAt:existing?.createdAt});
   const old=settings.wishlist;settings.wishlist=editingWishlistId?wishlistItems().map(x=>x.id===editingWishlistId?item:x):[item,...wishlistItems()];
   if(!save()){settings.wishlist=old;return}
   resetWishlistForm();renderWishlist();status.textContent='Збережено на цьому пристрої.';
