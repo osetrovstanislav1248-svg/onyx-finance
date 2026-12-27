@@ -22,30 +22,36 @@ test('opens ONYX offline after the first successful online visit', async ({ page
 });
 
 
-test('persists an offline snapshot and keeps a pending sync record in IndexedDB', async ({ page, context }) => {
+test('persists real app changes offline and keeps a pending sync record in IndexedDB', async ({ page, context }) => {
   await page.goto('/');
   await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
-  await page.evaluate(async () => {
-    await window.ONYXOfflineStore.open();
-    await window.ONYXOfflineStore.persist({
-      schemaVersion: 4,
-      accounts: [{ id: 'offline-test', name: 'Offline test', opening: 123 }],
-      ops: [{ id: 'offline-op', n: 12, kind: 'expense' }],
-      assets: []
+  await page.evaluate(() => {
+    ops.unshift({
+      id: 'offline-op',
+      n: 12,
+      kind: 'expense',
+      k: 'expense',
+      c: 'Тест офлайн',
+      accountId: accounts[0].id,
+      currency: 'UAH',
+      date: new Date().toISOString()
     });
+    if (!save()) throw new Error('Synchronous local save failed');
+  });
+  await page.waitForFunction(async () => {
+    const snapshot = await window.ONYXOfflineStore.readLatest();
+    return Boolean(snapshot && snapshot.payload.ops.some(op => op.id === 'offline-op'));
   });
   const result = await page.evaluate(async () => {
     const snapshot = await window.ONYXOfflineStore.readLatest();
     const pending = await window.ONYXOfflineStore.listPending();
     return {
-      accountId: snapshot.payload.accounts[0].id,
-      operationId: snapshot.payload.ops[0].id,
+      operationId: snapshot.payload.ops.find(op => op.id === 'offline-op').id,
       checksum: snapshot.checksum.value,
       pendingCount: pending.length,
       status: pending[0] && pending[0].status
     };
   });
-  expect(result.accountId).toBe('offline-test');
   expect(result.operationId).toBe('offline-op');
   expect(result.checksum).toBeTruthy();
   expect(result.pendingCount).toBe(1);
@@ -57,8 +63,11 @@ test('persists an offline snapshot and keeps a pending sync record in IndexedDB'
   const offlineRead = await page.evaluate(async () => {
     const latest = await window.ONYXOfflineStore.readLatest();
     const pending = await window.ONYXOfflineStore.listPending();
-    return { accountId: latest.payload.accounts[0].id, pendingCount: pending.length };
+    return {
+      hasOperation: latest.payload.ops.some(op => op.id === 'offline-op'),
+      pendingCount: pending.length
+    };
   });
-  expect(offlineRead.accountId).toBe('offline-test');
+  expect(offlineRead.hasOperation).toBe(true);
   expect(offlineRead.pendingCount).toBe(1);
 });
