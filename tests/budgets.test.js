@@ -35,3 +35,17 @@ test('monthKey accepts valid dates and rejects invalid values', () => {
   assert.equal(budgets.monthKey('2026-12-27T10:00:00Z'),'2026-12');
   assert.equal(budgets.monthKey('not-a-date'),null);
 });
+
+test('copyMonth clones only missing categories into the target month', () => {
+  const rows = [
+    {id:'old-1',month:'2026-11',category:'Продукти',limit:8000,currency:'UAH'},
+    {id:'old-2',month:'2026-11',category:'Транспорт',limit:2000,currency:'UAH'},
+    {id:'new-1',month:'2026-12',category:'продукти',limit:9000,currency:'UAH'}
+  ];
+  const copied = budgets.copyMonth(rows,'2026-11','2026-12');
+  assert.equal(copied.length,1);
+  assert.equal(copied[0].category,'Транспорт');
+  assert.equal(copied[0].month,'2026-12');
+  assert.equal(budgets.copyMonth(rows,'2026-11','2026-11').length,0);
+  assert.equal(budgets.copyMonth(rows,'bad','2026-12').length,0);
+});
