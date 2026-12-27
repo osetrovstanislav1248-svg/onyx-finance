@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.clear());
+  await page.addInitScript(() => { if (!sessionStorage.getItem('__onyx_test_initialized')) { localStorage.clear(); sessionStorage.setItem('__onyx_test_initialized', '1'); } });
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
 });
 
