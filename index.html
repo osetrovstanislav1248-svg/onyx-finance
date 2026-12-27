@@ -484,9 +484,11 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 <label>Що плануємо?</label><select id="flowType"><option value="outflow">Майбутня витрата</option><option value="inflow">Майбутній дохід</option><option value="reminder">Нагадування без суми</option></select>
 <label>Назва події</label><input id="flowTitle" maxlength="100" placeholder="Комунальні, зарплата, день народження..." required>
 <div class="grid"><div><label>Сума</label><input id="flowAmount" type="number" min="0.01" step="0.01" placeholder="0.00"></div><div><label>Валюта</label><select id="flowCurrency"><option>UAH</option><option>USD</option><option>EUR</option><option>PLN</option><option>GBP</option></select></div></div>
-<label>Дата</label><input id="flowDate" type="date" required>
+<label>Дата першої події</label><input id="flowDate" type="date" required>
+<label>Повторювати до (необов’язково)</label><input id="flowUntil" type="date"><p class="hint">Порожнє поле означає безстрокове повторення. Планові події не списують гроші автоматично.</p>
 <label>Рахунок для прогнозу та підтвердження</label><select id="flowAccount"></select>
-<div class="grid"><div><label>Повторення</label><select id="flowRecurrence"><option value="none">Не повторюється</option><option value="weekly">Щотижня</option><option value="monthly">Щомісяця</option><option value="yearly">Щороку</option></select></div><div><label>Надійність плану</label><select id="flowCertainty"><option value="confirmed">Підтверджено</option><option value="expected" selected>Очікується</option><option value="estimate">Оцінка</option></select></div></div>
+<div class="grid"><div><label>Повторення</label><select id="flowRecurrence"><option value="none">Не повторюється</option><option value="weekly">Щотижня</option><option value="monthly">Щомісяця</option><option value="yearly">Щороку</option></select></div><div><label>Кожні (інтервал)</label><input id="flowInterval" type="number" min="1" max="12" step="1" value="1"></div></div>
+<label>Надійність плану</label><select id="flowCertainty"><option value="confirmed">Підтверджено</option><option value="expected" selected>Очікується</option><option value="estimate">Оцінка</option></select>
 <label>Нотатка (необов'язково)</label><input id="flowNote" maxlength="180" placeholder="Деталі або умови">
 <button type="submit">Додати до календаря</button></form>
 <p class="hint">Планові суми — це прогнози, а не фактичні операції. Змінні витрати й доходи позначай як оцінку.</p></section>
@@ -529,6 +531,7 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 <script src="./src/finance-core.js"></script>
 <script src="./src/data-integrity.js"></script>
 <script src="./src/budgets.js"></script>
+<script src="./src/cashflow.js"></script>
 <script>
 const KEY='fincontrol_v1';
 let rawData={ops:[],assets:[],goal:{},accounts:[],cryptoTransactions:[],cryptoQuotes:{}};
@@ -873,10 +876,8 @@ function printCryptoReport(){
 }
 
 
-function flowDateKey(date){const d=new Date(date);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function flowParseDate(key){const [y,m,d]=String(key).split('-').map(Number);return new Date(y,m-1,d,12,0,0,0)}
-function flowAddMonths(date,months){const y=date.getFullYear(),m=date.getMonth()+months,day=date.getDate(),target=new Date(y,m,1,12);target.setDate(Math.min(day,new Date(y,m+1,0).getDate()));return target}
-function flowOccurrences(event,from,to){const start=flowParseDate(event.date),fromDate=flowParseDate(from),end=flowParseDate(to),dates=[];let step=0,current=start;while(current<=end&&step<120){const key=flowDateKey(current);if(current>=fromDate&&!(event.completedDates||[]).includes(key))dates.push(key);step++;if(event.recurrence==='weekly')current=new Date(start.getFullYear(),start.getMonth(),start.getDate()+step*7,12);else if(event.recurrence==='monthly')current=flowAddMonths(start,step);else if(event.recurrence==='yearly')current=flowAddMonths(start,step*12);else break;}return dates}
+function flowDateKey(date){return window.ONYXCashflow.dateKey(new Date(date))}
+function flowOccurrences(event,from,to){return window.ONYXCashflow.expandOccurrences(event,from,to)}
 function flowCurrencySum(events,direction){const sums={};events.filter(x=>x.event.direction===direction&&x.event.direction!=='reminder').forEach(x=>{const c=x.event.currency||'UAH';sums[c]=(sums[c]||0)+Number(x.event.amount||0)});return Object.entries(sums).map(([c,n])=>money(n,c)).join(' · ')||'0'}
 function refreshFlowAccountSelect(){const el=$('flowAccount');if(!el)return;const old=el.value;el.innerHTML='<option value="">Не прив’язувати</option>'+accounts.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' · '+esc(a.currency||'UAH')+'</option>').join('');if(accounts.some(a=>a.id===old))el.value=old}
 function updateFlowForm(){const type=$('flowType').value,isReminder=type==='reminder';$('flowAmount').disabled=isReminder;$('flowAmount').required=!isReminder;if(isReminder)$('flowAmount').value='';$('flowCurrency').disabled=isReminder;$('flowAccount').required=!isReminder}
