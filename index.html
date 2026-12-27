@@ -223,6 +223,25 @@ nav button{font-size:10px;gap:5px;padding:8px 3px 8px}
 .life-wheel #lwCategories{margin-top:9px;padding:4px 13px;border:1px solid rgba(121,164,133,.13);border-radius:15px;background:rgba(5,12,8,.32)}.life-wheel #lwCategories .line{gap:12px}.life-wheel #lwCategories select{max-width:230px}
 @media(max-width:520px){.lw-stats{gap:6px}.lw-stat{padding:11px 9px;border-radius:13px}.lw-stat small{font-size:8px;letter-spacing:.45px}.lw-stat strong{font-size:15px}.lw-stat em{font-size:9px}.lw-chart-wrap{padding:5px;border-radius:18px}.lw-area-card{padding:13px}.lw-area-head>strong{flex-basis:100%}.lw-area-actions{margin-left:auto}.lw-section-heading{align-items:start;flex-direction:column}.lw-section-heading .wn{text-align:left}.life-wheel #lwCategories select{max-width:none}}
 @media(max-width:360px){.lw-stats{grid-template-columns:1fr 1fr}.lw-stats .lw-stat:last-child{grid-column:1/-1}}</style>
+
+<style>
+/* ONYX APP NAVIGATION — focused screens instead of a long document */
+nav{grid-template-columns:repeat(5,minmax(0,1fr));}
+nav button{min-height:54px;gap:5px;font-size:10px;letter-spacing:.15px;}
+nav button:before{font-size:19px;line-height:20px}
+#bhome:before{content:"◈"}#bmoney:before{content:"▤"}#bassets:before{content:"◇"}#bplan:before{content:"◷"}#bmore:before{content:"•••"}
+.section-nav{max-width:960px;margin:0 auto 16px;padding:0 2px;animation:onyxNavIn .2s ease-out}
+.section-nav.hidden{display:none!important}
+.section-nav-label{font-size:9px;letter-spacing:1.7px;color:#6f9c80;margin:0 0 8px 3px}
+.section-nav-items{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 7px;scrollbar-width:none}
+.section-nav-items::-webkit-scrollbar{display:none}
+.section-nav-items button{flex:0 0 auto;min-height:38px;padding:9px 14px;border:1px solid rgba(121,164,133,.17);border-radius:12px;background:rgba(16,25,19,.88);color:#9bb2a2;font-size:12px;box-shadow:none;white-space:nowrap}
+.section-nav-items button.active{background:linear-gradient(135deg,rgba(0,112,64,.36),rgba(0,77,45,.2));border-color:rgba(0,200,120,.42);color:#e2ffed;box-shadow:inset 0 1px rgba(255,255,255,.05)}
+@keyframes onyxNavIn{from{opacity:.45;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:901px){nav{grid-template-columns:repeat(5,minmax(0,1fr));}}
+@media(max-width:600px){nav button{min-height:51px;font-size:9px}.section-nav{margin-bottom:10px}.section-nav-items button{font-size:11px;min-height:36px;padding:8px 12px}}
+</style>
+
 </head>
 <body>
 <header><div class="brand-lockup"><div class="brand-mark">O</div><div><h1>ONYX <span>FINANCE</span></h1><div class="brand-sub">PRIVATE WEALTH MANAGEMENT</div></div><div class="header-status">● PERSONAL FINANCE</div></div></header>
@@ -726,20 +745,3 @@ $('flowDate').value=new Date().toISOString().slice(0,10);refreshFlowAccountSelec
 </script>
 </body>
 </html>
-<style>
-/* ONYX APP NAVIGATION — focused screens instead of a long document */
-nav{grid-template-columns:repeat(5,minmax(0,1fr));}
-nav button{min-height:54px;gap:5px;font-size:10px;letter-spacing:.15px;}
-nav button:before{font-size:19px;line-height:20px}
-#bhome:before{content:"◈"}#bmoney:before{content:"▤"}#bassets:before{content:"◇"}#bplan:before{content:"◷"}#bmore:before{content:"•••"}
-.section-nav{max-width:960px;margin:0 auto 16px;padding:0 2px;animation:onyxNavIn .2s ease-out}
-.section-nav.hidden{display:none!important}
-.section-nav-label{font-size:9px;letter-spacing:1.7px;color:#6f9c80;margin:0 0 8px 3px}
-.section-nav-items{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 7px;scrollbar-width:none}
-.section-nav-items::-webkit-scrollbar{display:none}
-.section-nav-items button{flex:0 0 auto;min-height:38px;padding:9px 14px;border:1px solid rgba(121,164,133,.17);border-radius:12px;background:rgba(16,25,19,.88);color:#9bb2a2;font-size:12px;box-shadow:none;white-space:nowrap}
-.section-nav-items button.active{background:linear-gradient(135deg,rgba(0,112,64,.36),rgba(0,77,45,.2));border-color:rgba(0,200,120,.42);color:#e2ffed;box-shadow:inset 0 1px rgba(255,255,255,.05)}
-@keyframes onyxNavIn{from{opacity:.45;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
-@media(min-width:901px){nav{grid-template-columns:repeat(5,minmax(0,1fr));}}
-@media(max-width:600px){nav button{min-height:51px;font-size:9px}.section-nav{margin-bottom:10px}.section-nav-items button{font-size:11px;min-height:36px;padding:8px 12px}}
-</style>
