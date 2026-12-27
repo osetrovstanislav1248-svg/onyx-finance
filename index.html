@@ -633,7 +633,7 @@ let debts=Array.isArray(data.debts)?data.debts:[];
 let editingDebtId=null;
 let flowFilter='all';
 let editingFlowEventId=null;
-let schemaVersion=data.schemaVersion||1,settings={baseCurrency:'USD',displayCurrencies:['USD','UAH'],ratesToUSD:{USD:1},interfaceMode:'basic',...(data.settings||{})};settings.interfaceMode=['basic','advanced','pro'].includes(settings.interfaceMode)?settings.interfaceMode:'basic';settings.ratesToUSD={USD:1,...(settings.ratesToUSD||{})};
+let schemaVersion=data.schemaVersion||1,settings={baseCurrency:'USD',displayCurrencies:['USD','UAH'],ratesToUSD:{USD:1},interfaceMode:(data.settings&&data.settings.interfaceMode)||(localStorage.getItem(KEY)?'advanced':'basic'),...(data.settings||{})};settings.interfaceMode=['basic','advanced','pro'].includes(settings.interfaceMode)?settings.interfaceMode:'basic';settings.ratesToUSD={USD:1,...(settings.ratesToUSD||{})};
 let ops=Array.isArray(data.ops)?data.ops:[],assets=Array.isArray(data.assets)?data.assets:[],goal=data.goal||{},accounts=Array.isArray(data.accounts)?data.accounts:[],cryptoTransactions=Array.isArray(data.cryptoTransactions)?data.cryptoTransactions:[],cryptoQuotes=data.cryptoQuotes&&typeof data.cryptoQuotes==='object'?data.cryptoQuotes:{};
 if(!accounts.length){accounts=[{id:'cash-default',name:'Готівка',type:'Готівка',opening:0},{id:'card-default',name:'Банківська картка',type:'Банківська картка',opening:0}];}
 if(!accounts.some(a=>a.id==='cash-default')&&!accounts.length)accounts.push({id:'cash-default',name:'Готівка',type:'Готівка',opening:0});
