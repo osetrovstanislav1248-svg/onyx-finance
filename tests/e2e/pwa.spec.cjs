@@ -60,6 +60,11 @@ test('creates and reloads a real transaction while fully offline', async ({ page
   await page.locator('#amount').fill('246.80');
   await page.locator('#categoryPreset').selectOption('Продукти та супермаркет');
   await page.locator('#operationForm button[type="submit"]').click();
+  // Confirm the real form committed before reload, independently of history search.
+  await page.waitForFunction(() => {
+    const saved = JSON.parse(localStorage.getItem('fincontrol_v1') || '{}');
+    return saved.ops?.some(op => Number(op.n) === 246.8 && op.c === 'Продукти та супермаркет');
+  });
 
   await page.reload();
   await expect(page.locator('#home')).toBeVisible();
