@@ -1740,8 +1740,9 @@ window.addEventListener('popstate',()=>{if(window.__onyxNavStack&&window.__onyxN
 
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('ONYX offline setup:',err)));}
 (async()=>{
- const restored=await initSimulator();initializeOfflineStorage();
+ const restored=await initializeOfflineStorage();
  if(restored)return;
+ initSimulator();
  refreshAssetLinkSelect();updateOperationCategory();$('kind').addEventListener('change',updateOperationCategory);$('flowDate').value=new Date().toISOString().slice(0,10);refreshFlowAccountSelect();$('flowType').addEventListener('change',updateFlowForm);updateFlowForm();['UAH','EUR','PLN','GBP'].forEach(c=>{if(settings.ratesToUSD[c])$('rate'+c).value=settings.ratesToUSD[c]});renderDisplayCurrencyOptions();$('cryptoDate').value=new Date().toISOString().slice(0,10);if(settings.rateUpdatedAt)$('rateStatus').textContent='Останнє оновлення: '+new Date(settings.rateUpdatedAt).toLocaleString('uk-UA');renderFxMeta();renderCurrencyMarket();renderCryptoMarketQuotes();applyInterfaceMode();bubble('Вітаю в ONYX Finance.\nМожеш написати +25000 зарплата або -450 продукти. Команда «Баланс» покаже залишки рахунків.');render();refreshAccountSelects();tab('home');if(!settings.rateUpdatedAt||Date.now()-new Date(settings.rateUpdatedAt).getTime()>6*60*60*1000)refreshExchangeRates(false);window.addEventListener('online',()=>refreshExchangeRates(false));
 })();
 
