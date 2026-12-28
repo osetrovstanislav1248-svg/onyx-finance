@@ -409,7 +409,7 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 <label>Рахунок</label><select id="operationAccount" required onchange="refreshCurrencyLabels()"></select>
 <label id="operationAmountLabel">Сума, ₴</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required>
 <label for="categoryPreset">Категорія</label><div class="grid"><select id="categoryPreset" onchange="updateOperationCategory()"></select><button type="button" class="secondary" onclick="createOperationCategory()">＋ Категорія</button></div><div id="categoryCustomWrap" class="hidden"><label for="category">Власна категорія</label><input id="category" maxlength="60" placeholder="Введи назву категорії"></div><label for="operationSubcategory">Підкатегорія</label><select id="operationSubcategory" onchange="const c=this.value==='__custom__';$('operationSubcategoryCustomWrap').classList.toggle('hidden',!c);$('operationSubcategoryCustom').required=c"></select><div id="operationSubcategoryCustomWrap" class="hidden"><label for="operationSubcategoryCustom">Нова підкатегорія</label><div class="grid"><input id="operationSubcategoryCustom" maxlength="60" placeholder="Наприклад, конкретний магазин"><button type="button" class="secondary" onclick="addOperationSubcategory()">＋ Додати</button></div><p class="hint">Після додавання вона збережеться для цієї категорії.</p></div><p class="hint" id="categoryHelp">Обери категорію — список підкатегорій оновиться автоматично.</p>
-<button type="submit">Зберегти операцію</button></form></section>
+<p id="operationDraftStatus" class="hint" role="status" aria-live="polite"></p><div id="operationDraftActions" class="grid" hidden><button id="operationDraftRestore" type="button" class="secondary">Відновити чернетку</button><button id="operationDraftDiscard" type="button" class="secondary">Видалити чернетку</button></div><button type="submit">Зберегти операцію</button></form></section>
 <section><h3>Переказ між рахунками</h3><form id="transferForm" onsubmit="event.preventDefault();submitTransfer()">
 <label>Звідки</label><select id="transferFrom" required onchange="refreshCurrencyLabels()"></select><label>Куди</label><select id="transferTo" required onchange="refreshCurrencyLabels()"></select><label id="transferAmountLabel">Сума списання, ₴</label><input id="transferAmount" type="number" min="0.01" step="0.01" oninput="refreshCurrencyLabels()" required><div id="fxDestinationWrap" class="hidden"><label id="transferDestinationLabel">Фактично зараховано</label><input id="transferDestinationAmount" type="number" min="0.01" step="0.01" oninput="refreshCurrencyLabels()"></div><p id="fxRatePreview" class="hint"></p><label>Коментар (необов'язково)</label><input id="transferNote" placeholder="Наприклад, поповнення картки"><button type="submit">Зробити переказ</button></form><p class="hint">Переказ змінює залишки рахунків, але не вважається доходом або витратою.</p></section>
 </div>
@@ -987,7 +987,7 @@ function submitOperation(){
   if(!confirmPossibleDuplicate(candidate))return;
   ops.unshift(candidate);
   if(!save()){ops.shift();return}
-  $('operationForm').reset();updateOperationCategory();render();refreshAccountSelects();tab('home');
+  window.onyxOperationDraft?.clear();$('operationForm').reset();updateOperationCategory();render();refreshAccountSelects();tab('home');
  }finally{operationSubmissionLocked=false}
 }
 function submitTransfer(){
@@ -1990,5 +1990,29 @@ function initSimulator(){
 .onyx-edit-dialog .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 @media(max-width:380px){.onyx-edit-dialog{padding:16px}.onyx-edit-dialog .grid{grid-template-columns:1fr}}
 </style>
+<script>
+/* ONYX operation draft: session-local, never a financial transaction. */
+(function(){
+ const form=document.getElementById('operationForm'),status=document.getElementById('operationDraftStatus'),actions=document.getElementById('operationDraftActions');
+ if(!form||!status||!actions)return;
+ const key='onyx.operationDraft.v1',ttl=7*86400000;
+ const ids=['kind','operationAccount','amount','categoryPreset','category','operationSubcategory','operationSubcategoryCustom'];
+ const el=id=>document.getElementById(id);
+ const notify=msg=>{status.textContent=msg};
+ const read=()=>{try{const d=JSON.parse(sessionStorage.getItem(key)||'null');return d&&d.v===1&&Number.isFinite(d.at)&&Date.now()-d.at>=0&&Date.now()-d.at<ttl&&d.fields&&typeof d.fields==='object'?d:null}catch(e){return null}};
+ const clear=()=>{try{sessionStorage.removeItem(key)}catch(e){}actions.hidden=true;notify('')};
+ const capture=()=>Object.fromEntries(ids.map(id=>[id,el(id).value]));
+ const write=()=>{const fields=capture();if(!fields.amount&&!fields.category&&!fields.operationSubcategoryCustom){clear();return}try{sessionStorage.setItem(key,JSON.stringify({v:1,at:Date.now(),fields}));actions.hidden=false;notify('Чернетка збережена в цій вкладці. Вона ще не є операцією.')}catch(e){notify('Автозбереження чернетки недоступне. Не закривай вкладку.')}};
+ const restore=()=>{const d=read();if(!d){clear();return}const v=d.fields, set=(id,value)=>{const node=el(id);if(typeof value!=='string'||!Array.from(node.options||[]).some(o=>o.value===value))return false;node.value=value;return true};
+ set('kind',v.kind);updateOperationCategory();set('operationAccount',v.operationAccount);set('categoryPreset',v.categoryPreset);updateOperationCategory();if(typeof v.category==='string')el('category').value=v.category;set('operationSubcategory',v.operationSubcategory);el('operationSubcategory').dispatchEvent(new Event('change'));if(typeof v.operationSubcategoryCustom==='string')el('operationSubcategoryCustom').value=v.operationSubcategoryCustom;if(typeof v.amount==='string')el('amount').value=v.amount;refreshCurrencyLabels();notify('Чернетку відновлено. Перевір дані перед збереженням.');};
+ form.addEventListener('input',write);form.addEventListener('change',write);
+ document.getElementById('operationDraftRestore').addEventListener('click',restore);
+ document.getElementById('operationDraftDiscard').addEventListener('click',()=>{form.reset();updateOperationCategory();refreshCurrencyLabels();clear()});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&read())write()});
+ window.addEventListener('pagehide',()=>{if(read())write()});
+ if(read()){actions.hidden=false;notify('Є незбережена чернетка. Можеш відновити або видалити її.')}
+ window.onyxOperationDraft={clear};
+})();
+</script>
 </body>
 </html>
