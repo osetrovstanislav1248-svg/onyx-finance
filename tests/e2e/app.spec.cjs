@@ -704,3 +704,36 @@ test('exports the currently filtered transaction history to CSV', async ({ page 
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^onyx-transactions-\d{4}-\d{2}-\d{2}\.csv$/);
 });
+
+test('bond investment entry remains visually stable while moving through every field on mobile', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Mobile viewport project only');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('#bassets').click();
+  const manual = page.locator('#assetPanelManual');
+  await manual.locator('summary').click();
+  await expect(page.locator('#assetForm')).toBeVisible();
+  const fields = [
+    ['#aname', 'ОВДП тест'],
+    ['#avalue', '10500'],
+    ['#ainvested', '10000'],
+    ['#aincome', '500'],
+    ['#acosts', '0'],
+    ['#aticker', 'UA4000000000'],
+    ['#aunits', '10'],
+    ['#abroker', 'Тестовий брокер'],
+    ['#aurl', 'https://example.com'],
+    ['#anotes', 'Тест стабільності форми']
+  ];
+  await page.locator('#assetType').selectOption('bond');
+  await page.locator('#acurrency').selectOption('UAH');
+  for (const [selector, value] of fields) {
+    await page.locator(selector).fill(value);
+    await expect(page.locator(selector)).toHaveValue(value);
+    await expect(page.locator('html')).toHaveClass(/onyx-editing/);
+  }
+  const motion = await page.locator('main > div:not(.hidden)').first().evaluate(el => getComputedStyle(el).animationName);
+  expect(motion).toBe('none');
+  await page.locator('#assetForm button[type="submit"]').click();
+  await expect(page.locator('#assetlist')).toContainText('ОВДП тест');
+});
