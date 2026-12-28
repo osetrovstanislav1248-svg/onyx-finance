@@ -236,7 +236,10 @@ test('rejects a corrupted IndexedDB snapshot while preserving the localStorage c
   await page.evaluate(async () => {
     ops.unshift({ id: 'safe-local-op', n: 9, kind: 'expense', k: 'expense', c: 'Safe local', accountId: accounts[0].id, currency: 'UAH', date: new Date().toISOString() });
     if (!save()) throw new Error('local save failed');
-    await window.ONYXOfflineStore.persist(currentData());
+    // Keep the IndexedDB snapshot timestamp aligned with the intact local copy.
+    // Otherwise a later default Date.now() can make the test data appear newer in IDB.
+    const savedAt = Number(localStorage.getItem('fincontrol_v1_saved_at')) || Date.now();
+    await window.ONYXOfflineStore.persist(currentData(), { savedAt });
   });
   await page.waitForFunction(async () => {
     const snapshot = await window.ONYXOfflineStore.readLatest();
@@ -271,8 +274,10 @@ test('rejects a corrupted IndexedDB snapshot while preserving the localStorage c
   // the ready state only after initialize() has validated/repaired IndexedDB.
   await page.waitForFunction(() => {
     const status = document.getElementById('storageStatus');
-    return status && status.dataset.state === 'ready';
+    return status && status.dataset.state !== 'pending';
   });
+  const startupStorageState = await page.locator('#storageStatus').getAttribute('data-state');
+  expect(startupStorageState, 'offline startup should finish with a healthy local mirror').toBe('ready');
   await expect.poll(() => page.evaluate(() => ops.some(op => op.id === 'safe-local-op'))).toBe(true);
   const localCopy = await page.evaluate(() => JSON.parse(localStorage.getItem('fincontrol_v1')).ops.find(op => op.id === 'safe-local-op').n);
   expect(localCopy).toBe(9);
