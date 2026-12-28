@@ -74,11 +74,11 @@
       const currency = normalizeCurrency(operation.currency || DEFAULT_CURRENCY);
       const amountMinor = operation.amountMinor != null
         ? Number(operation.amountMinor)
-        : toMinorUnits(operation.n || 0);
+        : toMinorUnits(operation.n ?? operation.amount ?? 0);
       const accountId = operation.accountId || fallbackAccountId;
       return {
         ...operation,
-        kind: operation.kind || operation.k || 'expense',
+        kind: operation.kind || operation.k || (operation.type === 'income' || operation.type === 'expense' ? operation.type : 'expense'),
         accountId: accountIds.has(accountId) ? accountId : accountId,
         currency,
         amountMinor: Number.isSafeInteger(amountMinor) ? amountMinor : 0,
