@@ -260,7 +260,7 @@ input,select,textarea{scroll-margin-top:24px;scroll-margin-bottom:180px}
 @media(prefers-reduced-motion:reduce){input,select,textarea{transition:none!important}}
 /* iOS keyboard-open mode: remove expensive fixed/sticky blur layers during touch scrolling. */
 body.onyx-input-active{scroll-behavior:auto!important}
-body.onyx-input-active nav{opacity:0!important;pointer-events:none!important;transform:translate(-50%,140%)!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.onyx-input-active nav[aria-label="Головна навігація"]{opacity:0!important;pointer-events:none!important;transform:translate(-50%,140%)!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.onyx-input-active .wealth-quicknav{position:relative;top:auto;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none}
 body.onyx-input-active .onyx-screen-forward,body.onyx-input-active .onyx-screen-backward{animation:none!important;will-change:auto!important}
 body.onyx-input-active input,body.onyx-input-active select,body.onyx-input-active textarea{transition:none!important}
