@@ -2004,7 +2004,7 @@ function initSimulator(){
  const key='onyx.operationDraft.v2',ttl=7*86400000,dbName='onyx-draft-recovery-v1';
  const ids=['kind','operationAccount','amount','categoryPreset','category','operationSubcategory','operationSubcategoryCustom'];
  const el=id=>document.getElementById(id),notify=msg=>{status.textContent=msg};
- function valid(d,now){return !!(d&&d.v===2&&Number.isFinite(d.at)&&d.at<=now&&now-d.at<ttl&&d.fields&&typeof d.fields==='object'&&!Array.isArray(d.fields));}
+ function valid(d,now){return !!(d&&d.v===2&&Number.isFinite(d.at)&&d.at<=now+1000&&now-d.at<ttl&&d.fields&&typeof d.fields==='object'&&!Array.isArray(d.fields));}
  function choose(records,now){return records.filter(d=>valid(d,now)).sort((a,b)=>b.at-a.at)[0]||null;}
  let dbPromise=null,queue=Promise.resolve(),revision=0,current=null;
  function db(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open(dbName,1);req.onupgradeneeded=()=>req.result.createObjectStore('drafts');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new Error('blocked'));}).catch(e=>{dbPromise=null;throw e});return dbPromise;}
