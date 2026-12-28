@@ -24,6 +24,8 @@ test('operation editor exposes date, category, account and transfer amount field
 });
 
 test('operation editor persists changes before closing and rerendering', () => {
-  assert.match(editor, /if\(!save\(\)\)/);
+  assert.match(editor, /async function saveOperationEdit\(\)/);
+  assert.match(editor, /await persistVerifiedSnapshot\('ops',x\.id\)/);
+  assert.match(editor, /Object\.assign\(x,before\)/);
   assert.match(editor, /closeOperationEdit\(\);render\(\);renderHistory\(\)/);
 });
