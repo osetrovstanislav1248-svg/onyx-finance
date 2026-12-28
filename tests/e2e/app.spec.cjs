@@ -117,7 +117,11 @@ test('loan entry form stays responsive while entering and saving a payable debt'
 
   await page.locator('#debtDirection').selectOption('payable');
   await page.locator('#debtParty').fill('ONYX Test Bank');
+  await page.locator('#debtType').selectOption('credit');
   await page.locator('#debtTitle').fill('Споживча позика');
+  await page.locator('#debtInterestRate').fill('18.5');
+  await page.locator('#debtInterestBasis').selectOption('fixed');
+  await page.locator('#debtTerms').fill('Щомісячний платіж до 10 числа');
   await page.locator('#debtAmount').fill('12500');
   await page.locator('#debtCurrency').selectOption('UAH');
   await page.locator('#debtDate').fill('2026-12-28');
@@ -136,7 +140,13 @@ test('loan entry form stays responsive while entering and saving a payable debt'
   const restoredPanel = page.locator('#assetPanelDebts');
   await restoredPanel.locator('summary').click();
   await expect(page.locator('#debtList')).toContainText('ONYX Test Bank');
-  await expect(page.locator('#debtList')).toContainText('Споживча позика');
+  await expect(page.locator('#debtList')).toContainText('Кредит');
+  await expect(page.locator('#debtList')).toContainText('18,5% річних');
+  await expect(page.locator('#debtList')).toContainText('Щомісячний платіж до 10 числа');
+  await page.locator('#debtList').getByRole('button', { name: 'Редагувати' }).click();
+  await expect(page.locator('#debtType')).toHaveValue('credit');
+  await expect(page.locator('#debtInterestRate')).toHaveValue('18.5');
+  await expect(page.locator('#debtTerms')).toHaveValue('Щомісячний платіж до 10 числа');
 });
 
 test('creates an additional account and keeps it after reload', async ({ page }) => {
