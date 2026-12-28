@@ -167,6 +167,36 @@ test('creates an additional account and keeps it after reload', async ({ page })
   await expect(page.locator('#accounts')).toContainText('ONYX E2E Test Account');
 });
 
+test('keeps account form values when durable storage cannot confirm a save', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
+  await page.evaluate(() => {
+    window.alert = () => {};
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'fincontrol_v1' || key === 'fincontrol_v1_saved_at') {
+        throw new DOMException('Simulated storage quota exceeded', 'QuotaExceededError');
+      }
+      return originalSetItem.call(this, key, value);
+    };
+    if (window.ONYXOfflineStore) {
+      window.ONYXOfflineStore.persist = async () => { throw new Error('Simulated IndexedDB write failure'); };
+    }
+  });
+  await page.locator('#newAccountName').fill('ONYX Unsaved Account');
+  await page.locator('#newAccountBalance').fill('987.65');
+  await page.locator('#accountForm button[type="submit"]').click();
+  await expect(page.locator('#accountFormStatus')).toContainText('Не вдалося підтвердити збереження');
+  await expect(page.locator('#newAccountName')).toHaveValue('ONYX Unsaved Account');
+  await expect(page.locator('#newAccountBalance')).toHaveValue('987.65');
+  await expect(page.locator('#accountList')).not.toContainText('ONYX Unsaved Account');
+  await page.reload();
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
+  await expect(page.locator('#accountList')).not.toContainText('ONYX Unsaved Account');
+});
+
 test('creates a monthly category budget and displays its limit', async ({ page }) => {
   await page.goto('/');
   await page.locator('#bmoney').click();
