@@ -216,6 +216,35 @@ test('keeps an expense draft when neither local storage nor IndexedDB can verify
   await expect(page.locator('#allHistory')).not.toContainText('987.65');
 });
 
+test('keeps a transfer form when durable storage cannot confirm the transfer', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window.localStorage, 'setItem', {
+      configurable: true,
+      value() { throw new DOMException('Simulated storage quota exceeded', 'QuotaExceededError'); }
+    });
+    Object.defineProperty(window, 'indexedDB', { configurable: true, value: null });
+    window.alert = () => {};
+  });
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
+  const from = page.locator('#transferFrom');
+  const to = page.locator('#transferTo');
+  await expect(from.locator('option')).toHaveCount(2, { timeout: 5000 });
+  await from.selectOption({ index: 0 });
+  await to.selectOption({ index: 1 });
+  await page.locator('#transferAmount').fill('987.65');
+  await page.locator('#transferNote').fill('Transfer durability test');
+  await page.locator('#transferForm button[type="submit"]').click();
+  await expect(page.locator('#transferAmount')).toHaveValue('987.65');
+  await expect(page.locator('#transferNote')).toHaveValue('Transfer durability test');
+  await page.reload();
+  await page.locator('#bmoney').click();
+  await page.getByRole('button', { name: 'Історія', exact: true }).click();
+  await page.locator('#historyType').selectOption('transfer');
+  await expect(page.locator('#allHistory')).not.toContainText('987.65');
+});
+
 test('creates a monthly category budget and displays its limit', async ({ page }) => {
   await page.goto('/');
   await page.locator('#bmoney').click();
