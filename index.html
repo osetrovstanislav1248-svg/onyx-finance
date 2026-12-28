@@ -1427,6 +1427,7 @@ function removeCryptoTrade(id){
 }
 async function refreshCryptoQuotes(manual=false){
  if(!cryptoTransactions.length){renderCrypto();return false}
+ if(!navigator.onLine){renderCrypto();const status=$('cryptoQuoteStatus');if(status)status.textContent='Офлайн: показуємо останні збережені котирування без мережевого запиту.';return false}
  const needed=[...new Set(cryptoTransactions.map(t=>t.symbol))],newest=Object.values(cryptoQuotes).map(q=>new Date(q.updatedAt||0).getTime()).filter(Number.isFinite).sort((a,b)=>b-a)[0]||0;
  const needsProviderMigration=needed.some(symbol=>!cryptoQuotes[symbol]||cryptoQuotes[symbol].source!=='Binance');
  if(!manual&&!needsProviderMigration&&Date.now()-newest<15*60*1000){renderCrypto();return true}
@@ -1494,6 +1495,7 @@ async function refreshCryptoMarketQuotes(manual=false){
 }
 function renderCryptoMarket(){const d=cryptoMarketCache.data||{};$('cryptoMarketCap').textContent=marketMoney(d.marketCap);$('cryptoMarketVolume').textContent=marketMoney(d.volume24h);$('cryptoBtcDominance').textContent=Number.isFinite(Number(d.btcDominance))?Number(d.btcDominance).toFixed(1)+'%':'—';$('cryptoFearGreed').textContent=d.fearGreed==null?'—':d.fearGreed+' · '+(d.fearLabel||'');const updated=cryptoMarketCache.updatedAt;$('cryptoMarketStatus').textContent=updated?'CoinMarketCap · '+formatQuoteAge(updated)+' · останнє успішне оновлення '+new Date(updated).toLocaleString('uk-UA')+(navigator.onLine?'':' · офлайн, кеш')+(quoteAgeWarning(updated)!=='збережений курс'?' · '+quoteAgeWarning(updated):'')+(cryptoMarketCache.error?' · останній запит не вдався':''):'CoinMarketCap: дані ще не завантажувалися.'}
 async function refreshCryptoMarket(manual=false){
+ if(!navigator.onLine){renderCryptoMarket();const status=$('cryptoMarketStatus');if(status)status.textContent='Офлайн: показуємо останні збережені дані ринку без мережевого запиту.';return false}
  const last=Date.parse(cryptoMarketCache.updatedAt||'');if(!manual&&Number.isFinite(last)&&Date.now()-last<6*60*60*1000){renderCryptoMarket();return true}
  const btn=$('refreshCryptoMarketButton');if(btn){btn.disabled=true;btn.textContent='Оновлюємо…'}
  $('cryptoMarketStatus').textContent='Отримуємо загальну статистику CoinMarketCap…';
