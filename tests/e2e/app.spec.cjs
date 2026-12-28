@@ -898,3 +898,15 @@ test('bond investment entry remains visually stable while moving through every f
   await page.locator('#assetForm button[type="submit"]').click();
   await expect(page.locator('#assetlist')).toContainText('ОВДП тест');
 });
+
+
+test('keyboard-open editing mode reduces UI effects and restores after blur', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.getByRole('button', { name: 'Історія', exact: true }).click();
+  const search = page.locator('#historySearch');
+  await search.focus();
+  await expect(page.locator('body')).toHaveClass(/onyx-input-active/);
+  await search.blur();
+  await expect(page.locator('body')).not.toHaveClass(/onyx-input-active/);
+});
