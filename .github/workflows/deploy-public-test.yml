@@ -18,7 +18,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir -p _site && cp index.html sw.js manifest.webmanifest icon.svg apple-touch-icon-v2.png _site/ && cp -R src _site/
+      - name: Generate iPhone touch icon from current brand SVG
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          rsvg-convert -w 180 -h 180 icon.svg -o apple-touch-icon-v2.png
+      - name: Prepare offline site
+        run: mkdir -p _site && cp index.html sw.js manifest.webmanifest icon.svg apple-touch-icon-v2.png _site/ && cp -R src _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
