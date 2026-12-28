@@ -1082,7 +1082,7 @@ function editOp(id){
  $('operationEditReceivedWrap').classList.toggle('hidden',!transfer||!(x.sourceCurrency&&x.destinationCurrency&&x.sourceCurrency!==x.destinationCurrency));
  const d=$('operationEditDialog');if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','');
 }
-function saveOperationEdit(){
+async function saveOperationEdit(){
  const x=ops.find(z=>String(z.id)===String(editingOperationId));if(!x)return;
  const amount=Number($('operationEditAmount').value),date=$('operationEditDate').value;
  if(!Number.isFinite(amount)||amount<=0||!date){$('operationEditStatus').textContent='Перевір суму та дату.';return}
@@ -1101,8 +1101,11 @@ function saveOperationEdit(){
  }
  if(!confirmPossibleDuplicate(candidate))return;
  Object.assign(x,candidate);
- if(!save()){Object.assign(x,before);$('operationEditStatus').textContent='Не вдалося зберегти зміни. Початковий запис відновлено; перевір вільне місце на пристрої.';return}
- closeOperationEdit();render();renderHistory();
+ const form=$('operationEditDialog').querySelector('form'),button=form.querySelector('button[type="submit"]'),label=button.textContent;button.disabled=true;button.textContent='Зберігаємо…';
+ try{
+  if(!await persistVerifiedSnapshot('ops',x.id)){Object.assign(x,before);$('operationEditStatus').textContent='Не вдалося підтвердити збереження. Початковий запис відновлено; введені значення залишилися у формі.';return}
+  closeOperationEdit();render();renderHistory();
+ }finally{button.disabled=false;button.textContent=label}
 }
 let accountSubmissionLocked=false;
 async function createAccount(){
