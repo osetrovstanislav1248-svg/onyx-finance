@@ -149,6 +149,34 @@ test('loan entry form stays responsive while entering and saving a payable debt'
   await expect(page.locator('#debtTerms')).toHaveValue('Щомісячний платіж до 10 числа');
 });
 
+test('adds income to an account opening balance and keeps the 8100 UAH total after reload', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
+
+  await page.locator('#newAccountName').fill('ONYX 8100 Balance Test');
+  await page.locator('#newAccountType').selectOption({ label: 'Готівка' });
+  await page.locator('#newAccountCurrency').selectOption('UAH');
+  await page.locator('#newAccountBalance').fill('100');
+  await page.locator('#accountForm button[type="submit"]').click();
+  await expect(page.locator('#accountList')).toContainText('100 UAH');
+
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Операція' }).click();
+  await page.locator('#kind').selectOption('income');
+  const accountId = await page.locator('#operationAccount option').filter({ hasText: 'ONYX 8100 Balance Test' }).getAttribute('value');
+  await page.locator('#operationAccount').selectOption(accountId);
+  await page.locator('#amount').fill('8000');
+  await page.locator('#categoryPreset').selectOption('Зарплата');
+  await page.locator('#operationForm button[type="submit"]').click();
+
+  await expect(page.locator('#homeAccounts')).toContainText('8 100');
+  await expect.poll(async () => (await page.locator('#balance').textContent()).replace(/\s/g, '')).toContain('8100');
+  await page.reload();
+  await expect(page.locator('#homeAccounts')).toContainText('8 100');
+  await expect.poll(async () => (await page.locator('#balance').textContent()).replace(/\s/g, '')).toContain('8100');
+});
+
 test('creates an additional account and keeps it after reload', async ({ page }) => {
   await page.goto('/');
   await page.locator('#bmoney').click();

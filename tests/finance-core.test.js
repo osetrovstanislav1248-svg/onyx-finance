@@ -159,6 +159,16 @@ test('preserves all supported backup collections during validation and migration
   assert.equal(core.toMinorUnits(0), 0);
 });
 
+test('migration preserves legacy income type and amount when computing account balance', () => {
+  const migrated = core.migrate({
+    accounts: [{ id: 'cash', name: 'Готівка', opening: 100 }],
+    ops: [{ id: 'legacy-income', type: 'income', accountId: 'cash', amount: 8000 }]
+  });
+  assert.equal(migrated.ops[0].kind, 'income');
+  assert.equal(migrated.ops[0].amountMinor, 800000);
+  assert.equal(core.fromMinorUnits(core.calculateAccountBalanceMinor(migrated.accounts[0], migrated.ops)), 8100);
+});
+
 test('account ledger adds income to the opening cash balance and uses integer cents', () => {
   const account = { id: 'cash', opening: 100, openingBalanceMinor: 10000, currency: 'UAH' };
   const operations = [{ id: 'income-8k', accountId: 'cash', kind: 'income', n: 8000, amountMinor: 800000 }];
