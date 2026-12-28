@@ -724,9 +724,9 @@ function save(){
 async function persistVerifiedSnapshot(collectionPath,recordId){
  const snapshot=currentData(),savedAt=Date.now(),readCollection=payload=>collectionPath.split('.').reduce((value,key)=>value&&value[key],payload);
  let localVerified=false;
- try{localStorage.setItem(KEY,JSON.stringify(snapshot));localStorage.setItem(KEY+'_saved_at',String(savedAt));const items=readCollection(JSON.parse(localStorage.getItem(KEY)||'null'));localVerified=Array.isArray(items)&&items.some(x=>String(x.id)===String(recordId))}catch(error){localVerified=false}
+ try{localStorage.setItem(KEY,JSON.stringify(snapshot));localStorage.setItem(KEY+'_saved_at',String(savedAt));const items=readCollection(JSON.parse(localStorage.getItem(KEY)||'null'));localVerified=Array.isArray(items)&&(recordId==='__none__'?items.length===0:items.some(x=>String(x.id)===String(recordId)))}catch(error){localVerified=false}
  if(localVerified){setStorageStatus('local','● LOCAL · OK');if(window.ONYXOfflineStore){window.ONYXOfflineStore.persist(snapshot,{savedAt}).then(async()=>{const pending=await window.ONYXOfflineStore.listPending();setStorageStatus('ready','● OFFLINE · '+pending.length+' У ЧЕРЗІ')}).catch(error=>{console.warn('ONYX IndexedDB mirror:',error);setStorageStatus('fallback','● LOCAL ONLY')})}return true}
- if(window.ONYXOfflineStore){try{const written=await window.ONYXOfflineStore.persist(snapshot,{savedAt}),latest=await window.ONYXOfflineStore.readLatest(),items=latest&&readCollection(latest.payload);if(!!written&&!!latest&&Array.isArray(items)&&items.some(x=>String(x.id)===String(recordId))){setStorageStatus('ready','● IDB · VERIFIED');return true}}catch(error){console.error('ONYX verified persistence failed:',error)}}
+ if(window.ONYXOfflineStore){try{const written=await window.ONYXOfflineStore.persist(snapshot,{savedAt}),latest=await window.ONYXOfflineStore.readLatest(),items=latest&&readCollection(latest.payload);if(!!written&&!!latest&&Array.isArray(items)&&(recordId==='__none__'?items.length===0:items.some(x=>String(x.id)===String(recordId)))){setStorageStatus('ready','● IDB · VERIFIED');return true}}catch(error){console.error('ONYX verified persistence failed:',error)}}
  setStorageStatus('error','● SAVE ERROR');return false
 }
 function hydrateRuntimeFromSnapshot(snapshot){
