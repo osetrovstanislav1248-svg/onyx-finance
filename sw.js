@@ -1,5 +1,5 @@
 /* ONYX Finance — installable, local-first offline application shell. */
-const CACHE_NAME = 'onyx-finance-v149';
+const CACHE_NAME = 'onyx-finance-v150';
 const BASE_PATH = new URL('./', self.location).pathname;
 const APP_SHELL = [
   BASE_PATH,
@@ -49,21 +49,32 @@ self.addEventListener('activate', event => {
   })());
 });
 
+async function cachedFallback(request, fallback) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+  if (fallback) {
+    const shell = await caches.match(fallback);
+    if (shell) return shell;
+  }
+  return null;
+}
+
 async function networkFirst(request, fallback) {
   try {
     const response = await fetch(request);
     if (response && response.ok) {
       const cache = await caches.open(CACHE_NAME);
       await cache.put(request, response.clone());
+      return response;
     }
-    return response;
+
+    // A captive portal, proxy error, or temporary server failure is not useful
+    // to an installed user when a previously working copy is already available.
+    const cached = await cachedFallback(request, fallback);
+    return cached || response;
   } catch (error) {
-    const cached = await caches.match(request);
+    const cached = await cachedFallback(request, fallback);
     if (cached) return cached;
-    if (fallback) {
-      const shell = await caches.match(fallback);
-      if (shell) return shell;
-    }
     throw error;
   }
 }
