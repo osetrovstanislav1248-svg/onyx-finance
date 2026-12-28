@@ -186,3 +186,13 @@ test('account ledger applies cross-currency transfer amounts to the correct acco
   assert.equal(core.fromMinorUnits(core.calculateAccountBalanceMinor(cash, transfers)), -3900);
   assert.equal(core.fromMinorUnits(core.calculateAccountBalanceMinor(usd, transfers)), 110);
 });
+
+
+test('migration trusts explicit legacy income type over a conflicting stale kind alias', () => {
+  const migrated = core.migrate({
+    accounts: [{ id: 'cash', name: 'Готівка', opening: 100 }],
+    ops: [{ id: 'legacy-income-conflict', type: 'income', kind: 'expense', k: 'expense', accountId: 'cash', amount: 8000 }]
+  });
+  assert.equal(migrated.ops[0].kind, 'income');
+  assert.equal(core.fromMinorUnits(core.calculateAccountBalanceMinor(migrated.accounts[0], migrated.ops)), 8100);
+});
