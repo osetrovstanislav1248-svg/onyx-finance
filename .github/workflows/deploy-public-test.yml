@@ -26,7 +26,7 @@ jobs:
           rsvg-convert -w 192 -h 192 icon.svg -o icon-192.png
           rsvg-convert -w 512 -h 512 icon.svg -o icon-512.png
       - name: Prepare offline site
-        run: mkdir -p _site && cp index.html sw.js manifest.webmanifest icon.svg apple-touch-icon-v3.png _site/ && cp -R src _site/
+        run: mkdir -p _site && cp index.html sw.js manifest.webmanifest icon.svg apple-touch-icon-v4.png icon-192.png icon-512.png _site/ && cp -R src _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
