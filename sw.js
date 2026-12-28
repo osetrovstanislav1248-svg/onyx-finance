@@ -1,5 +1,5 @@
 /* ONYX Finance — installable, local-first offline application shell. */
-const CACHE_NAME = 'onyx-finance-v164';
+const CACHE_NAME = 'onyx-finance-v165';
 const BASE_PATH = new URL('./', self.location).pathname;
 const APP_SHELL = [
   BASE_PATH,
@@ -29,7 +29,6 @@ const SHELL_PATHS = new Set(APP_SHELL.map(path => new URL(path, self.location.or
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // Install is atomic from the user's perspective: do not activate a partial shell.
     await cache.addAll(APP_SHELL);
     const missing = [];
     for (const path of APP_SHELL) {
@@ -68,9 +67,6 @@ async function networkFirst(request, fallback) {
       await cache.put(request, response.clone());
       return response;
     }
-
-    // A captive portal, proxy error, or temporary server failure is not useful
-    // to an installed user when a previously working copy is already available.
     const cached = await cachedFallback(request, fallback);
     return cached || response;
   } catch (error) {
@@ -85,15 +81,11 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-
   if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request, BASE_PATH)
       .catch(async () => (await caches.match(BASE_PATH + 'index.html')) || Response.error()));
     return;
   }
-
-  // Application code and shell files are cache-first. They are all precached at install,
-  // so a cold offline launch never depends on a successful network request for JS.
   if (SHELL_PATHS.has(url.pathname)) {
     event.respondWith((async () => {
       const cached = await caches.match(request, { ignoreSearch: true });
@@ -102,8 +94,5 @@ self.addEventListener('fetch', event => {
     })());
     return;
   }
-
-  // Dynamic same-origin GETs (if added later) prefer fresh data, but can fall back
-  // to the last successful response while offline.
   event.respondWith(networkFirst(request));
 });
