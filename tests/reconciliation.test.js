@@ -37,3 +37,9 @@ test('returns the latest reconciliation for one account without changing other r
  assert.equal(api.latestByAccount(records,'a').date,'2026-02-01');
  assert.equal(records[0].date,'2026-01-01');
 });
+
+test('counts only operations that affect the selected account',()=>{
+ const rows=[{accountId:'a',kind:'income',n:1},{accountId:'b',kind:'expense',n:2},{type:'transfer',from:'a',to:'b',amount:3},{type:'transfer',from:'c',to:'d',amount:4}];
+ assert.equal(api.countAccountOperations('a',rows),2);
+ assert.equal(api.countAccountOperations('b',rows),2);
+});

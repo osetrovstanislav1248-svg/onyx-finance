@@ -18,6 +18,7 @@
   }
   return Math.round((balance+Number.EPSILON)*100)/100;
  }
+ function countAccountOperations(accountId,operations){return (Array.isArray(operations)?operations:[]).filter(op=>op&& (op.type==='transfer'?(String(op.from)===String(accountId)||String(op.to)===String(accountId)):String(op.accountId)===String(accountId))).length}
  function compare(expected,actual){
   const e=Number(expected),a=Number(actual);
   if(!Number.isFinite(e)||!Number.isFinite(a))throw new Error('Потрібні коректні суми для порівняння.');
@@ -37,7 +38,7 @@
  function latestByAccount(records,accountId){
   return (Array.isArray(records)?records:[]).filter(x=>x&&String(x.accountId)===String(accountId)).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0]||null;
  }
- const api=Object.freeze({calculatedBalance,compare,createRecord,latestByAccount,TOLERANCE});
+ const api=Object.freeze({calculatedBalance,countAccountOperations,compare,createRecord,latestByAccount,TOLERANCE});
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  root.ONYXReconciliation=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
