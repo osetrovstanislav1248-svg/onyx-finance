@@ -1,69 +1,93 @@
-/* ONYX 139: low-jank keyboard handling for mobile forms. */
+/* ONYX 142: stable, keyboard-aware editing shared by every form and category. */
 (function () {
   'use strict';
   const doc = document, root = doc.documentElement, vv = window.visualViewport;
   const editable = el => el instanceof HTMLElement && el.matches(
-    'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]),textarea'
+    'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select'
   );
-  let frame = 0, resizeTimer = 0, active = null;
+  let settleTimer = 0, frame = 0, active = null, focusVersion = 0;
 
-  function viewportBottom() {
-    return vv ? vv.offsetTop + vv.height : window.innerHeight;
+  function cancelPending() {
+    window.clearTimeout(settleTimer);
+    if (frame && window.cancelAnimationFrame) window.cancelAnimationFrame(frame);
+    settleTimer = 0;
+    frame = 0;
   }
 
-  function reveal() {
+  function revealFocusedField(version) {
     frame = 0;
     const field = active;
-    if (!field || doc.activeElement !== field || !field.isConnected) return;
+    if (version !== focusVersion || !field || doc.activeElement !== field || !field.isConnected) return;
+    const viewportTop = vv ? vv.offsetTop : 0;
+    const viewportBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
     const rect = field.getBoundingClientRect();
-    const top = (vv ? vv.offsetTop : 0) + 12;
-    const bottom = viewportBottom() - 12;
+    const safeTop = viewportTop + 14;
+    const safeBottom = viewportBottom - 18;
     let delta = 0;
-    if (rect.bottom > bottom) delta = rect.bottom - bottom;
-    else if (rect.top < top) delta = rect.top - top;
-    // Ignore sub-pixel viewport jitter; it otherwise causes repeated scroll/layout work.
-    if (Math.abs(delta) >= 8) window.scrollBy({ top: delta, behavior: 'instant' });
+    if (rect.bottom > safeBottom) delta = rect.bottom - safeBottom;
+    else if (rect.top < safeTop) delta = rect.top - safeTop;
+    // One correction after the keyboard settles; never chase every animation frame.
+    if (Math.abs(delta) >= 12) window.scrollBy(0, delta);
   }
 
-  function schedule() {
-    if (!active || frame) return;
-    frame = window.requestAnimationFrame(reveal);
-  }
-
-  function onViewportResize() {
-    // iOS emits a burst of visualViewport resize events while its keyboard animates.
-    // Coalesce that burst and never react to visualViewport scroll: our own scroll
-    // must not feed back into another layout measurement/scroll cycle.
-    window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(schedule, 90);
+  function scheduleAfterKeyboardSettles(delay) {
+    if (!active) return;
+    window.clearTimeout(settleTimer);
+    const version = focusVersion;
+    settleTimer = window.setTimeout(() => {
+      settleTimer = 0;
+      if (version !== focusVersion || !active) return;
+      if (frame) window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => revealFocusedField(version));
+    }, delay);
   }
 
   doc.addEventListener('focusin', event => {
     if (!editable(event.target)) return;
     active = event.target;
+    focusVersion++;
     root.classList.add('onyx-editing');
-    schedule();
-  });
+    // Let iOS finish presenting the keyboard before measuring or scrolling.
+    scheduleAfterKeyboardSettles(320);
+  }, true);
 
   doc.addEventListener('focusout', () => {
     window.setTimeout(() => {
-      active = editable(doc.activeElement) ? doc.activeElement : null;
-      if (active) schedule();
-      else root.classList.remove('onyx-editing');
+      const next = editable(doc.activeElement) ? doc.activeElement : null;
+      if (next) {
+        active = next;
+        focusVersion++;
+        scheduleAfterKeyboardSettles(180);
+      } else {
+        active = null;
+        focusVersion++;
+        cancelPending();
+        root.classList.remove('onyx-editing');
+      }
     }, 0);
-  });
+  }, true);
 
-  if (vv) vv.addEventListener('resize', onViewportResize, { passive: true });
+  if (vv) {
+    vv.addEventListener('resize', () => {
+      // Keyboard resize events arrive in bursts. Wait for the final frame instead
+      // of repeatedly scrolling while the viewport is animating.
+      scheduleAfterKeyboardSettles(220);
+    }, { passive: true });
+    // Deliberately do not listen to visualViewport.scroll: scrolling the field
+    // must never trigger another measurement/scroll feedback loop.
+  }
 
   window.addEventListener('pageshow', () => {
     active = editable(doc.activeElement) ? doc.activeElement : null;
     root.classList.toggle('onyx-editing', !!active);
-    if (active) schedule();
+    if (active) {
+      focusVersion++;
+      scheduleAfterKeyboardSettles(260);
+    }
   });
 
   window.addEventListener('pagehide', () => {
-    window.clearTimeout(resizeTimer);
-    if (frame && window.cancelAnimationFrame) window.cancelAnimationFrame(frame);
-    frame = 0;
+    focusVersion++;
+    cancelPending();
   });
 })();
