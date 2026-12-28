@@ -1477,7 +1477,7 @@ function renderCryptoMarketQuotes(){
 async function refreshCryptoMarketQuotes(manual=false){
  const last=Date.parse(cryptoWatchlistCache.updatedAt||'');
  if(!manual&&Number.isFinite(last)&&Date.now()-last<5*60*1000){renderCryptoMarketQuotes();return true}
- if(!navigator.onLine){renderCryptoMarketQuotes();const s=$('cryptoMarketQuotesStatus');if(s)s.textContent='Немає інтернету. '+(cryptoWatchlistCache.updatedAt?'Показуємо останні збережені котирування.':'Котирування з’являться після підключення до інтернету.');return false}
+ if(!navigator.onLine){renderCryptoMarketQuotes();const s=$('cryptoMarketQuotesStatus');if(s)s.textContent='Офлайн: '+(cryptoWatchlistCache.updatedAt?'показуємо останні збережені котирування.':'котирування з’являться після підключення до інтернету.');return false}
  const btn=$('refreshCryptoQuotesMarketButton');if(btn){btn.disabled=true;btn.textContent='Оновлюємо…'}
  const status=$('cryptoMarketQuotesStatus');if(status)status.textContent='Отримуємо ціни основних криптовалют з Binance…';
  try{
