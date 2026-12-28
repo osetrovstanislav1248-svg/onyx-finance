@@ -168,19 +168,17 @@ test('creates an additional account and keeps it after reload', async ({ page })
 });
 
 test('keeps account form values when durable storage cannot confirm a save', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('#bmoney').click();
-  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
-  await page.evaluate(() => {
-    window.alert = () => {};
+  await page.addInitScript(() => {
     Object.defineProperty(window.localStorage, 'setItem', {
       configurable: true,
       value() { throw new DOMException('Simulated storage quota exceeded', 'QuotaExceededError'); }
     });
-    if (window.ONYXOfflineStore) {
-      window.ONYXOfflineStore.persist = async () => { throw new Error('Simulated IndexedDB write failure'); };
-    }
+    Object.defineProperty(window, 'indexedDB', { configurable: true, value: null });
+    window.alert = () => {};
   });
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
   await page.locator('#newAccountName').fill('ONYX Unsaved Account');
   await page.locator('#newAccountBalance').fill('987.65');
   await page.locator('#accountForm button[type="submit"]').click();
@@ -195,22 +193,17 @@ test('keeps account form values when durable storage cannot confirm a save', asy
 });
 
 test('keeps an expense draft when neither local storage nor IndexedDB can verify it', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('#bmoney').click();
-  await page.locator('#sectionNav button').filter({ hasText: 'Операція' }).click();
-  await page.evaluate(() => {
-    window.alert = () => {};
+  await page.addInitScript(() => {
     Object.defineProperty(window.localStorage, 'setItem', {
       configurable: true,
       value() { throw new DOMException('Simulated storage quota exceeded', 'QuotaExceededError'); }
     });
-    if (window.ONYXOfflineStore) {
-      Object.defineProperty(window.ONYXOfflineStore, 'persist', {
-        configurable: true,
-        value: async () => { throw new Error('Simulated IndexedDB write failure'); }
-      });
-    }
+    Object.defineProperty(window, 'indexedDB', { configurable: true, value: null });
+    window.alert = () => {};
   });
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Операція' }).click();
   await page.locator('#kind').selectOption('expense');
   await page.locator('#operationAccount').selectOption({ index: 0 });
   await page.locator('#amount').fill('987.65');
@@ -745,6 +738,7 @@ test('exports analytics summary and breakdown to CSV', async ({ page }) => {
   await page.locator('#analyticsPeriod').selectOption('all');
   await page.locator('#analyticsCurrency').selectOption('UAH');
   await expect(page.locator('#analytics')).toBeVisible();
+  await expect(page.locator('#analyticsRange')).toContainText('1 врахованих операцій');
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Експортувати аналітичний звіт CSV' }).click();
   const download = await downloadPromise;
