@@ -409,7 +409,7 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 <label>Рахунок</label><select id="operationAccount" required onchange="refreshCurrencyLabels()"></select>
 <label id="operationAmountLabel">Сума, ₴</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required>
 <label for="categoryPreset">Категорія</label><div class="grid"><select id="categoryPreset" onchange="updateOperationCategory()"></select><button type="button" class="secondary" onclick="createOperationCategory()">＋ Категорія</button></div><div id="categoryCustomWrap" class="hidden"><label for="category">Власна категорія</label><input id="category" maxlength="60" placeholder="Введи назву категорії"></div><label for="operationSubcategory">Підкатегорія</label><select id="operationSubcategory" onchange="const c=this.value==='__custom__';$('operationSubcategoryCustomWrap').classList.toggle('hidden',!c);$('operationSubcategoryCustom').required=c"></select><div id="operationSubcategoryCustomWrap" class="hidden"><label for="operationSubcategoryCustom">Нова підкатегорія</label><div class="grid"><input id="operationSubcategoryCustom" maxlength="60" placeholder="Наприклад, конкретний магазин"><button type="button" class="secondary" onclick="addOperationSubcategory()">＋ Додати</button></div><p class="hint">Після додавання вона збережеться для цієї категорії.</p></div><p class="hint" id="categoryHelp">Обери категорію — список підкатегорій оновиться автоматично.</p>
-<p id="operationDraftStatus" class="hint" role="status" aria-live="polite"></p><div id="operationDraftActions" class="grid" hidden><button id="operationDraftRestore" type="button" class="secondary">Відновити чернетку</button><button id="operationDraftDiscard" type="button" class="secondary">Видалити чернетку</button></div><button type="submit">Зберегти операцію</button></form></section>
+<p id="operationDraftStatus" class="hint" role="status" aria-live="polite"></p><div id="operationDraftActions" class="grid hidden" hidden><button id="operationDraftRestore" type="button" class="secondary">Відновити чернетку</button><button id="operationDraftDiscard" type="button" class="secondary">Видалити чернетку</button></div><button type="submit">Зберегти операцію</button></form></section>
 <section><h3>Переказ між рахунками</h3><form id="transferForm" onsubmit="event.preventDefault();submitTransfer()">
 <label>Звідки</label><select id="transferFrom" required onchange="refreshCurrencyLabels()"></select><label>Куди</label><select id="transferTo" required onchange="refreshCurrencyLabels()"></select><label id="transferAmountLabel">Сума списання, ₴</label><input id="transferAmount" type="number" min="0.01" step="0.01" oninput="refreshCurrencyLabels()" required><div id="fxDestinationWrap" class="hidden"><label id="transferDestinationLabel">Фактично зараховано</label><input id="transferDestinationAmount" type="number" min="0.01" step="0.01" oninput="refreshCurrencyLabels()"></div><p id="fxRatePreview" class="hint"></p><label>Коментар (необов'язково)</label><input id="transferNote" placeholder="Наприклад, поповнення картки"><button type="submit">Зробити переказ</button></form><p class="hint">Переказ змінює залишки рахунків, але не вважається доходом або витратою.</p></section>
 </div>
@@ -975,7 +975,7 @@ function confirmPossibleDuplicate(candidate){
  const when=duplicate.date?new Date(duplicate.date).toLocaleString('uk-UA'):'невідомий час';
  return confirm('Можлива повторна операція: схожий запис уже є в історії ('+when+').\n\nЯкщо це окрема реальна операція — натисни «ОК», щоб усе одно зберегти. Якщо це випадковий дубль — натисни «Скасувати».');
 }
-function submitOperation(){
+async function submitOperation(){
  if(operationSubmissionLocked)return;
  operationSubmissionLocked=true;
  try{
@@ -986,7 +986,13 @@ function submitOperation(){
   const candidate={id:makeId(),n,kind,k:kind,c:category,sc:subcategory||'',accountId,currency:account.currency||'UAH',amountMinor:window.ONYXFinanceCore?window.ONYXFinanceCore.toMinorUnits(n):Math.round(n*100),date:new Date().toISOString()};
   if(!confirmPossibleDuplicate(candidate))return;
   ops.unshift(candidate);
-  if(!save()){ops.shift();return}
+  let durable=false;
+  try{
+   const localOK=save();
+   if(localOK){try{const stored=JSON.parse(localStorage.getItem(KEY)||'null');durable=Array.isArray(stored?.ops)&&stored.ops.some(x=>String(x.id)===String(candidate.id));}catch(e){}}
+   if(!durable&&localOK&&window.ONYXOfflineStore){await window.ONYXOfflineStore.persist(currentData(),{savedAt:Date.now()});durable=true;}
+  }catch(e){durable=false;}
+  if(!durable){const index=ops.indexOf(candidate);if(index>=0)ops.splice(index,1);alert('Операцію не підтверджено у сховищі. Чернетка залишилася. Спробуй ще раз або створи резервну копію.');return}
   window.onyxOperationDraft?.clear();$('operationForm').reset();updateOperationCategory();render();refreshAccountSelects();tab('home');
  }finally{operationSubmissionLocked=false}
 }
@@ -1991,26 +1997,37 @@ function initSimulator(){
 @media(max-width:380px){.onyx-edit-dialog{padding:16px}.onyx-edit-dialog .grid{grid-template-columns:1fr}}
 </style>
 <script>
-/* ONYX operation draft: session-local, never a financial transaction. */
+/* ONYX operation draft: isolated from financial records. */
 (function(){
  const form=document.getElementById('operationForm'),status=document.getElementById('operationDraftStatus'),actions=document.getElementById('operationDraftActions');
  if(!form||!status||!actions)return;
- const key='onyx.operationDraft.v1',ttl=7*86400000;
+ const key='onyx.operationDraft.v2',ttl=7*86400000,dbName='onyx-draft-recovery-v1';
  const ids=['kind','operationAccount','amount','categoryPreset','category','operationSubcategory','operationSubcategoryCustom'];
- const el=id=>document.getElementById(id);
- const notify=msg=>{status.textContent=msg};
- const read=()=>{try{const d=JSON.parse(sessionStorage.getItem(key)||'null');return d&&d.v===1&&Number.isFinite(d.at)&&Date.now()-d.at>=0&&Date.now()-d.at<ttl&&d.fields&&typeof d.fields==='object'?d:null}catch(e){return null}};
- const clear=()=>{try{sessionStorage.removeItem(key)}catch(e){}actions.hidden=true;notify('')};
- const capture=()=>Object.fromEntries(ids.map(id=>[id,el(id).value]));
- const write=()=>{const fields=capture();if(!fields.amount&&!fields.category&&!fields.operationSubcategoryCustom){clear();return}try{sessionStorage.setItem(key,JSON.stringify({v:1,at:Date.now(),fields}));actions.hidden=false;notify('Чернетка збережена в цій вкладці. Вона ще не є операцією.')}catch(e){notify('Автозбереження чернетки недоступне. Не закривай вкладку.')}};
- const restore=()=>{const d=read();if(!d){clear();return}const v=d.fields, set=(id,value)=>{const node=el(id);if(typeof value!=='string'||!Array.from(node.options||[]).some(o=>o.value===value))return false;node.value=value;return true};
- set('kind',v.kind);updateOperationCategory();set('operationAccount',v.operationAccount);set('categoryPreset',v.categoryPreset);updateOperationCategory();if(typeof v.category==='string')el('category').value=v.category;set('operationSubcategory',v.operationSubcategory);el('operationSubcategory').dispatchEvent(new Event('change'));if(typeof v.operationSubcategoryCustom==='string')el('operationSubcategoryCustom').value=v.operationSubcategoryCustom;if(typeof v.amount==='string')el('amount').value=v.amount;refreshCurrencyLabels();notify('Чернетку відновлено. Перевір дані перед збереженням.');};
+ const el=id=>document.getElementById(id),notify=msg=>{status.textContent=msg};
+ function valid(d,now){return !!(d&&d.v===2&&Number.isFinite(d.at)&&d.at<=now&&now-d.at<ttl&&d.fields&&typeof d.fields==='object'&&!Array.isArray(d.fields));}
+ function choose(records,now){return records.filter(d=>valid(d,now)).sort((a,b)=>b.at-a.at)[0]||null;}
+ let dbPromise=null,queue=Promise.resolve(),revision=0,current=null;
+ function db(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open(dbName,1);req.onupgradeneeded=()=>req.result.createObjectStore('drafts');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new Error('blocked'));}).catch(e=>{dbPromise=null;throw e});return dbPromise;}
+ async function idbRead(){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('drafts','readonly'),q=tx.objectStore('drafts').get(key);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});}
+ async function idbWrite(record){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('drafts','readwrite');tx.objectStore('drafts').put(record,key);tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>reject(tx.error);});}
+ function localRead(){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}}
+ function sessionRead(){try{return JSON.parse(sessionStorage.getItem(key)||'null')}catch(e){return null}}
+ function mirror(record){let ok=false;try{localStorage.setItem(key,JSON.stringify(record));ok=true}catch(e){}try{sessionStorage.setItem(key,JSON.stringify(record));ok=true}catch(e){}return ok}
+ function nextAt(){return Math.max(Date.now(),(current?.at||0)+1)}
+ function persist(record){const localOK=mirror(record);const task=queue.catch(()=>{}).then(()=>idbWrite(record));queue=task.catch(()=>{});return task.then(()=>true,()=>localOK);}
+ function capture(){return Object.fromEntries(ids.map(id=>[id,el(id).value]));}
+ function show(record,msg){actions.hidden=!record;actions.classList.toggle('hidden',!record);notify(msg||'');}
+ function clear(){revision++;current={v:2,at:nextAt(),fields:null};show(null);return persist(current);}
+ function write(){revision++;const fields=capture();if(!fields.amount&&!fields.category&&!fields.operationSubcategoryCustom)return clear();current={v:2,at:nextAt(),fields};show(current,'Зберігаємо чернетку…');const version=revision;persist(current).then(ok=>{if(version===revision)notify(ok?'Чернетка збережена на цьому пристрої. Це ще не операція.':'Автозбереження недоступне. Не закривай вкладку.');});}
+ async function load(){const version=revision;let records=[localRead(),sessionRead()];try{records.push(await idbRead())}catch(e){}if(version!==revision)return null;const all=records.filter(Boolean).sort((a,b)=>(b.at||0)-(a.at||0));const latest=all[0];if(latest&&latest.fields===null){current=latest;return null;}const d=choose(records,Date.now());current=d;return d;}
+ async function restore(){const d=await load();if(!d){show(null,'Чернетки немає або її термін минув.');return}const v=d.fields,set=(id,value)=>{const node=el(id);if(typeof value!=='string'||!Array.from(node.options||[]).some(o=>o.value===value))return false;node.value=value;return true};
+ set('kind',v.kind);updateOperationCategory();set('operationAccount',v.operationAccount);set('categoryPreset',v.categoryPreset);updateOperationCategory();if(typeof v.category==='string')el('category').value=v.category;set('operationSubcategory',v.operationSubcategory);el('operationSubcategory').dispatchEvent(new Event('change'));if(typeof v.operationSubcategoryCustom==='string')el('operationSubcategoryCustom').value=v.operationSubcategoryCustom;if(typeof v.amount==='string')el('amount').value=v.amount;refreshCurrencyLabels();show(d,'Чернетку відновлено. Перевір дані перед збереженням.');}
  form.addEventListener('input',write);form.addEventListener('change',write);
- document.getElementById('operationDraftRestore').addEventListener('click',restore);
- document.getElementById('operationDraftDiscard').addEventListener('click',()=>{form.reset();updateOperationCategory();refreshCurrencyLabels();clear()});
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&read())write()});
- window.addEventListener('pagehide',()=>{if(read())write()});
- if(read()){actions.hidden=false;notify('Є незбережена чернетка. Можеш відновити або видалити її.')}
+ el('operationDraftRestore').addEventListener('click',()=>restore().catch(()=>notify('Не вдалося відновити чернетку.')));
+ el('operationDraftDiscard').addEventListener('click',()=>{form.reset();updateOperationCategory();refreshCurrencyLabels();clear();});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&current?.fields)persist(current)});
+ window.addEventListener('pagehide',()=>{if(current?.fields)persist(current)});
+ load().then(d=>{if(d)show(d,'Є незбережена чернетка на цьому пристрої. Можеш відновити або видалити її.');});
  window.onyxOperationDraft={clear};
 })();
 </script>
