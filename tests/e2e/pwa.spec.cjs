@@ -446,3 +446,34 @@ test('keeps the last FX and crypto market quotes after going offline and reloadi
   await expect(page.locator('#currencyMarketStatus')).toContainText('офлайн');
   await expect(page.locator('#currencyMarketRows')).toContainText('41,25');
 });
+
+test('saves itemized wealth goals with an automatically calculated total', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => typeof window.addWealthGoalItem === 'function' && typeof window.addWealthGoal === 'function');
+  await page.locator('#wgCategory').selectOption('child');
+  await page.locator('#wgName').fill('Підготовка до народження дитини');
+  await page.locator('#wgSaved').fill('1000');
+  await page.locator('#wgMonthly').fill('500');
+  await page.locator('#wgItemName').fill('Пологовий будинок');
+  await page.locator('#wgItemAmount').fill('6000');
+  await page.getByRole('button', { name: '＋ Додати витрату до цілі' }).click();
+  await page.locator('#wgItemName').fill('Дитяче ліжечко');
+  await page.locator('#wgItemAmount').fill('4000');
+  await page.getByRole('button', { name: '＋ Додати витрату до цілі' }).click();
+  await expect(page.locator('#wgTarget')).toHaveValue('10000');
+  await page.getByRole('button', { name: '＋ Додати ціль' }).click();
+  await expect(page.locator('#wgStatus')).toContainText('збережено');
+  const saved = await page.evaluate(() => settings.wealth.goals.find(goal => goal.name === 'Підготовка до народження дитини'));
+  expect(saved.target).toBe(10000);
+  expect(saved.items.map(item => [item.name, item.amount])).toEqual([
+    ['Пологовий будинок', 6000],
+    ['Дитяче ліжечко', 4000]
+  ]);
+  await page.reload();
+  await page.waitForFunction(() => typeof wRender === 'function');
+  const restored = await page.evaluate(() => settings.wealth.goals.find(goal => goal.name === 'Підготовка до народження дитини'));
+  expect(restored.target).toBe(10000);
+  expect(restored.items).toHaveLength(2);
+  await expect(page.locator('#wgList')).toContainText('Пологовий будинок');
+  await expect(page.locator('#wgList')).toContainText('Дитяче ліжечко');
+});
