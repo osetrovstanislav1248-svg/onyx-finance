@@ -18,3 +18,9 @@ test('detects identical recent transfers but keeps reverse transfers distinct',(
  assert.equal(guards.findRecentDuplicate([transfer],{...transfer,id:'t2',date:'2026-12-27T10:01:00.000Z'}),transfer);
  assert.equal(guards.findRecentDuplicate([transfer],{...transfer,id:'t3',from:'b',to:'a',date:'2026-12-27T10:01:00.000Z'}),null);
 });
+
+test('invalid amounts never match zero-value operations',()=>{
+ const zero={...base,n:0};
+ for(const n of [null,undefined,'', '  ',NaN,Infinity,Number.MAX_VALUE]) assert.equal(guards.findRecentDuplicate([zero],{...zero,id:'new',n}),null);
+});
+test('signed half cents compare consistently',()=>{const row={...base,n:-1.005};assert.equal(guards.findRecentDuplicate([row],{...row,id:'new',n:-1.01}),row);});
