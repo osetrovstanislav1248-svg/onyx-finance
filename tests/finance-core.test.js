@@ -158,3 +158,21 @@ test('preserves all supported backup collections during validation and migration
   assert.equal(core.toMinorUnits(1.005), 101);
   assert.equal(core.toMinorUnits(0), 0);
 });
+
+test('account ledger adds income to the opening cash balance and uses integer cents', () => {
+  const account = { id: 'cash', opening: 100, openingBalanceMinor: 10000, currency: 'UAH' };
+  const operations = [{ id: 'income-8k', accountId: 'cash', kind: 'income', n: 8000, amountMinor: 800000 }];
+  assert.equal(core.calculateAccountBalanceMinor(account, operations), 810000);
+  assert.equal(core.fromMinorUnits(core.calculateAccountBalanceMinor(account, operations)), 8100);
+});
+test('account ledger supports legacy opening fields and income/expense type aliases', () => {
+  const account = { id: 'cash', openingBalance: 100, currency: 'UAH' };
+  const operations = [{ accountId: 'cash', type: 'income', amount: 8000 }, { accountId: 'cash', type: 'expense', amount: 25.5 }];
+  assert.equal(core.fromMinorUnits(core.calculateAccountBalanceMinor(account, operations)), 8074.5);
+});
+test('account ledger applies cross-currency transfer amounts to the correct accounts', () => {
+  const cash = { id: 'cash', opening: 100 }, usd = { id: 'usd', opening: 10 };
+  const transfers = [{ type: 'transfer', from: 'cash', to: 'usd', sourceAmount: 4000, destinationAmount: 100, sourceAmountMinor: 400000, destinationAmountMinor: 10000 }];
+  assert.equal(core.fromMinorUnits(core.calculateAccountBalanceMinor(cash, transfers)), -3900);
+  assert.equal(core.fromMinorUnits(core.calculateAccountBalanceMinor(usd, transfers)), 110);
+});

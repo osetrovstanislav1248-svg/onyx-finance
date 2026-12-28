@@ -43,3 +43,9 @@ test('counts only operations that affect the selected account',()=>{
  assert.equal(api.countAccountOperations('a',rows),2);
  assert.equal(api.countAccountOperations('b',rows),2);
 });
+
+test('reconciliation uses the same cent-accurate ledger and recognizes legacy income types',()=>{
+ const account={id:'cash',openingBalance:100};
+ const ops=[{accountId:'cash',type:'income',amount:8000},{accountId:'cash',type:'expense',amount:25}];
+ assert.equal(api.calculatedBalance(account,ops),8075);
+});

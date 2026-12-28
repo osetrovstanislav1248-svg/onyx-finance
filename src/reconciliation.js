@@ -2,21 +2,10 @@
 (function(root){
  'use strict';
  const TOLERANCE=0.005;
+ const financeCore=root.ONYXFinanceCore||(typeof module!=='undefined'&&module.exports?require('./finance-core.js'):null);
  function calculatedBalance(account,operations){
-  if(!account||typeof account!=='object'||account.id==null)throw new Error('Рахунок не знайдений.');
-  let balance=Number(account.opening)||0;
-  for(const op of Array.isArray(operations)?operations:[]){
-   if(!op||typeof op!=='object')continue;
-   if(op.type==='transfer'){
-    if(String(op.from)===String(account.id))balance-=Number(op.sourceAmount??op.amount??op.n)||0;
-    if(String(op.to)===String(account.id))balance+=Number(op.destinationAmount??op.amount??op.n)||0;
-   }else if(String(op.accountId)===String(account.id)){
-    const kind=op.kind||op.k;
-    if(kind==='income')balance+=Number(op.n)||0;
-    else if(kind==='expense')balance-=Number(op.n)||0;
-   }
-  }
-  return Math.round((balance+Number.EPSILON)*100)/100;
+  if(!financeCore||typeof financeCore.calculateAccountBalanceMinor!=='function')throw new Error('Розрахунок балансу недоступний.');
+  return financeCore.fromMinorUnits(financeCore.calculateAccountBalanceMinor(account,operations));
  }
  function countAccountOperations(accountId,operations){return (Array.isArray(operations)?operations:[]).filter(op=>op&& (op.type==='transfer'?(String(op.from)===String(accountId)||String(op.to)===String(accountId)):String(op.accountId)===String(accountId))).length}
  function compare(expected,actual){
