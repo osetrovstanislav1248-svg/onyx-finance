@@ -29,3 +29,16 @@ test('fully repaid debts no longer affect balances',()=>{
  assert.equal(debts.outstanding(closed),0);
  assert.deepEqual(debts.summarize([closed]),{});
 });
+
+test('preserves debt instrument type, annual interest rate and contractual terms',()=>{
+ const record=debts.validateDebt({...base,instrumentType:'credit',interestRate:'18.5',interestBasis:'fixed',terms:'Щомісячний платіж до 10 числа'});
+ assert.equal(record.instrumentType,'credit');
+ assert.equal(record.interestRate,18.5);
+ assert.equal(record.interestBasis,'fixed');
+ assert.equal(record.terms,'Щомісячний платіж до 10 числа');
+});
+test('rejects invalid instrument types and interest rates',()=>{
+ assert.throws(()=>debts.validateDebt({...base,instrumentType:'unknown'}),/вид зобов’язання/);
+ assert.throws(()=>debts.validateDebt({...base,interestRate:-1}),/Ставка/);
+ assert.throws(()=>debts.validateDebt({...base,interestRate:12,interestBasis:'none'}),/тип/);
+});
