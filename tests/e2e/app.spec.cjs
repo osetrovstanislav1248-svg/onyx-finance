@@ -194,6 +194,35 @@ test('keeps account form values when durable storage cannot confirm a save', asy
   await expect(page.locator('#accountList')).not.toContainText('ONYX Unsaved Account');
 });
 
+test('keeps an expense draft when neither local storage nor IndexedDB can verify it', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Операція' }).click();
+  await page.evaluate(() => {
+    window.alert = () => {};
+    Object.defineProperty(window.localStorage, 'setItem', {
+      configurable: true,
+      value() { throw new DOMException('Simulated storage quota exceeded', 'QuotaExceededError'); }
+    });
+    if (window.ONYXOfflineStore) {
+      Object.defineProperty(window.ONYXOfflineStore, 'persist', {
+        configurable: true,
+        value: async () => { throw new Error('Simulated IndexedDB write failure'); }
+      });
+    }
+  });
+  await page.locator('#kind').selectOption('expense');
+  await page.locator('#operationAccount').selectOption({ index: 0 });
+  await page.locator('#amount').fill('987.65');
+  await page.locator('#categoryPreset').selectOption({ index: 0 });
+  await page.locator('#operationForm button[type="submit"]').click();
+  await expect(page.locator('#amount')).toHaveValue('987.65');
+  await page.reload();
+  await page.locator('#bmoney').click();
+  await page.getByRole('button', { name: 'Історія', exact: true }).click();
+  await expect(page.locator('#allHistory')).not.toContainText('987.65');
+});
+
 test('creates a monthly category budget and displays its limit', async ({ page }) => {
   await page.goto('/');
   await page.locator('#bmoney').click();
