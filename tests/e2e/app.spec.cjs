@@ -130,7 +130,7 @@ test('loan entry form stays responsive while entering and saving a payable debt'
 
   await expect(page.locator('#debtParty')).toHaveValue('ONYX Test Bank');
   await expect(page.locator('#debtAmount')).toHaveValue('12500');
-  await page.locator('#debtNote')).toHaveValue('Тестове введення без затримок');
+  await expect(page.locator('#debtNote')).toHaveValue('Тестове введення без затримок');
   await page.locator('#debtForm button[type="submit"]').click();
   await expect(page.locator('#debtList')).toContainText('ONYX Test Bank');
   await expect(page.locator('#debtList')).toContainText('12 500');
