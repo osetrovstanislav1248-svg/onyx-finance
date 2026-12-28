@@ -363,3 +363,86 @@ test('keeps offline transactions after closing and reopening the app page', asyn
   await expect(reopened.locator('#historyCount')).toContainText('1');
   await expect(reopened.locator('#allHistory')).toContainText('Зарплата');
 });
+
+
+test('keeps the last FX and crypto market quotes after going offline and reloading', async ({ page, context }) => {
+  const nbuRows = [
+    { cc: 'USD', rate: 41.25, exchangedate: '28.12.2026' },
+    { cc: 'EUR', rate: 43.10, exchangedate: '28.12.2026' },
+    { cc: 'PLN', rate: 10.20, exchangedate: '28.12.2026' },
+    { cc: 'GBP', rate: 52.40, exchangedate: '28.12.2026' }
+  ];
+  await page.route('https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json', route =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(nbuRows) }));
+  await page.route('https://data-api.binance.vision/api/v3/ticker/price?symbols=*', route => {
+    const pairs = JSON.parse(new URL(route.request().url()).searchParams.get('symbols') || '[]');
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(pairs.map(symbol => ({ symbol, price: symbol === 'BTCUSDT' ? '70000' : '2500' }))) });
+  });
+  await page.route('https://data-api.binance.vision/api/v3/ticker/24hr?symbols=*', route => {
+    const pairs = JSON.parse(new URL(route.request().url()).searchParams.get('symbols') || '[]');
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(pairs.map(symbol => ({ symbol, lastPrice: symbol === 'BTCUSDT' ? '70000' : '2500', priceChangePercent: '2.5' }))) });
+  });
+  await page.route('https://pro-api.coinmarketcap.com/public-api/v1/global-metrics/quotes/latest?convert=USD', route =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { quote: { USD: { total_market_cap: 2500000000000, total_volume_24h: 85000000000 } }, btc_dominance: 56.7 } }) }));
+  await page.route('https://pro-api.coinmarketcap.com/public-api/v3/fear-and-greed/latest', route =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ value: 62, value_classification: 'Greed' }] }) }));
+
+  await page.goto('/');
+  await expect(page.locator('#home')).toBeVisible();
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+
+  await page.evaluate(() => {
+    cryptoTransactions.push({
+      id: 'offline-market-cache-btc', type: 'buy', symbol: 'BTC', name: 'Bitcoin',
+      quantity: 0.1, priceUSD: 50000, feeUSD: 0, date: new Date().toISOString(), quoteCurrency: 'USD'
+    });
+    if (!save()) throw new Error('Could not seed the crypto portfolio for the offline quote test');
+  });
+  const refreshed = await page.evaluate(async () => ({
+    fx: await refreshExchangeRates(true),
+    portfolio: await refreshCryptoQuotes(true),
+    watchlist: await refreshCryptoMarketQuotes(true),
+    market: await refreshCryptoMarket(true)
+  }));
+  expect(refreshed).toEqual({ fx: true, portfolio: true, watchlist: true, market: true });
+
+  const readCaches = () => page.evaluate(() => ({
+    rates: JSON.parse(localStorage.getItem('fincontrol_v1') || '{}').settings,
+    portfolio: JSON.parse(localStorage.getItem('fincontrol_v1') || '{}').cryptoQuotes,
+    watchlist: JSON.parse(localStorage.getItem('fincontrol_crypto_watchlist_v1') || '{}'),
+    market: JSON.parse(localStorage.getItem('fincontrol_crypto_market_v1') || '{}')
+  }));
+  const online = await readCaches();
+  expect(online.rates.rateSource).toBe('nbu');
+  expect(online.rates.ratesToUAH.USD).toBe(41.25);
+  expect(online.portfolio.BTC.priceUSD).toBe(70000);
+  expect(online.watchlist.data.BTC.price).toBe(70000);
+  expect(online.market.data.marketCap).toBe(2500000000000);
+  expect(online.market.data.fearGreed).toBe(62);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#home')).toBeVisible();
+  expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+  const offline = await readCaches();
+  expect(offline.rates.ratesToUAH.USD).toBe(41.25);
+  expect(offline.portfolio.BTC.priceUSD).toBe(70000);
+  expect(offline.watchlist.data.BTC.price).toBe(70000);
+  expect(offline.market.data.marketCap).toBe(2500000000000);
+  expect(offline.market.data.fearGreed).toBe(62);
+
+  await page.locator('#bassets').click();
+  await page.locator('#assetPanelCrypto summary').click();
+  await expect(page.locator('#cryptoQuoteStatus')).toContainText('офлайн');
+  await expect(page.locator('#cryptoHoldings')).toContainText('$7,000.00');
+  await expect(page.locator('#cryptoMarketQuotesStatus')).toContainText('офлайн');
+  await expect(page.locator('#cryptoMarketQuotes')).toContainText('BTC');
+  await expect(page.locator('#cryptoMarketStatus')).toContainText('офлайн');
+  await expect(page.locator('#cryptoMarketCap')).toContainText('2.5T');
+
+  await page.locator('#bmore').click();
+  await page.getByRole('button', { name: /Налаштування та дані/ }).click();
+  await expect(page.locator('#currencyMarketStatus')).toContainText('офлайн');
+  await expect(page.locator('#currencyMarketRows')).toContainText('41,25');
+});
