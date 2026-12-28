@@ -2355,5 +2355,49 @@ button.danger:active{background:rgba(143,63,74,.28)}
 }
 </style>
 
+
+<style id="onyx-dashboard-hierarchy">
+/* Dashboard: put the live financial picture before secondary tools. */
+#home{display:flex;flex-direction:column;gap:0}
+#home>.hero{order:1;width:100%;margin:0 0 13px}
+#home>.portfolio-chart-card{order:2;width:100%;margin:0 0 13px}
+#home>.home-monthly{order:3;width:100%;margin:0 0 13px}
+#home>.home-crypto{order:4;width:100%;margin:0 0 13px}
+#home>.wh{order:5;width:100%;margin:0 0 13px}
+#home>section:has(#healthSummary){order:6;width:100%;margin:0 0 13px}
+#home>.share-report-card{order:7;width:100%;margin:0 0 13px}
+#home>#homeAccounts,#home>#monthCategories,#home>#homeRecentHistory{order:8}
+#home>.hero{min-height:unset}
+#home>.hero .big{margin:10px 0 4px;font-variant-numeric:tabular-nums}
+#home>.portfolio-chart-card{padding:clamp(16px,2.5vw,22px)}
+#home>.home-monthly .stat{min-height:82px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+#home>.home-monthly .stat strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#home>.home-crypto{min-height:82px}
+#home>.wh h2{font-size:clamp(19px,3vw,23px);line-height:1.25;letter-spacing:-.55px}
+#home>.wh .hint{margin:7px 0 13px}
+#home>.wh button,#home>.share-report-card>button{min-height:44px}
+#home>.share-report-card{background:linear-gradient(145deg,rgba(15,23,18,.84),rgba(10,16,12,.92));box-shadow:none}
+@media(min-width:760px){
+ #home>.hero,#home>.portfolio-chart-card,#home>.home-monthly,#home>.home-crypto,
+ #home>.wh,#home>section:has(#healthSummary),#home>.share-report-card{width:100%!important;margin-right:0!important}
+ #home>.home-monthly .stat{min-height:94px;padding:17px 19px}
+ #home>.home-crypto{padding:17px 20px}
+}
+@media(max-width:600px){
+ #home{gap:0}
+ #home>.hero{margin-bottom:10px;padding:21px 19px}
+ #home>.portfolio-chart-card{margin-bottom:10px}
+ #home>.home-monthly{margin-bottom:10px}
+ #home>.home-monthly .stat{min-height:76px}
+ #home>.home-crypto{margin-bottom:10px}
+ #home>.wh,#home>section:has(#healthSummary),#home>.share-report-card{margin-bottom:10px}
+}
+@media(max-width:360px){
+ #home>.home-monthly .stat{padding:10px 9px}
+ #home>.home-monthly .stat small{font-size:7px;letter-spacing:.35px}
+ #home>.home-monthly .stat strong{font-size:14px}
+}
+</style>
+
 </body>
 </html>
