@@ -555,6 +555,8 @@ test('financial simulator models a what-if scenario without changing actual acco
 
 test('simulator uses each wealth goal planned monthly contribution, not the full household surplus', async ({ page }) => {
   await page.goto('/');
+  await page.locator('#bmore').click();
+  await page.locator('#interfaceMode').selectOption('advanced');
   await page.evaluate(() => tab('wealth'));
   await page.locator('#wgName').fill('ONYX Simulator Goal A');
   await page.locator('#wgTarget').fill('10000');
@@ -731,6 +733,7 @@ test('exports analytics summary and breakdown to CSV', async ({ page }) => {
     const saved = JSON.parse(localStorage.getItem('fincontrol_v1') || '{}');
     return saved.ops?.some(op => Number(op.n) === 321.45 && (op.kind || op.k) === 'expense');
   });
+  await page.evaluate(() => { settings.ratesToUSD = { ...settings.ratesToUSD, UAH: 1 / 41.25 }; save(); });
   await page.locator('#bmore').click();
   await page.locator('#interfaceMode').selectOption('advanced');
   await page.locator('#bmoney').click();
