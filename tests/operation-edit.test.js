@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const start = html.indexOf('function editOp(id){');
-const end = html.indexOf('function createAccount(){', start);
+const end = html.indexOf('async function createAccount(){', start);
 if (start < 0 || end < 0) throw new Error('Operation editor not found.');
 const editor = html.slice(start, end);
 
