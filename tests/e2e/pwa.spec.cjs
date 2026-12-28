@@ -433,7 +433,7 @@ test('keeps the last FX and crypto market quotes after going offline and reloadi
   expect(offline.market.data.fearGreed).toBe(62);
 
   await page.locator('#bassets').click();
-  await page.locator('#assetPanelCrypto summary').click();
+  await page.locator('#assetPanelCrypto > summary').click();
   await expect(page.locator('#cryptoQuoteStatus')).toContainText('Офлайн');
   await expect(page.locator('#cryptoHoldings')).toContainText('$7,000.00');
   await expect(page.locator('#cryptoMarketQuotesStatus')).toContainText('Офлайн');
