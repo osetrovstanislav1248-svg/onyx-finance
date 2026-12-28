@@ -23,7 +23,7 @@ test('backup restore awaits durable mirror verification before reporting success
   assert.ok(restore.includes('RESTORE · VERIFIED'));
 });
 
-test('Financial Health can return derived fields to automatic ONYX data without clearing manual reserve inputs', () => {
+test('Financial Health can return derived fields to automatic OSETR data without clearing manual reserve inputs', () => {
   const html = fs.readFileSync('index.html', 'utf8');
   const match = html.match(/function resetHealthInputsToAuto\(\)\{[^\n]*/);
   assert.ok(match, 'expected automatic Financial Health reset action');
@@ -38,7 +38,7 @@ test('Financial Health can return derived fields to automatic ONYX data without 
   assert.equal(settings.financialHealth.essential, 1000);
   assert.equal(saved, 1);
   assert.equal(rendered, 1);
-  assert.match(status.textContent, /Автоматичні дані ONYX активовано/);
+  assert.match(status.textContent, /Автоматичні дані OSETR активовано/);
 });
 
 test('debt save rolls back in-memory changes when neither local storage nor IndexedDB confirms persistence', async () => {
