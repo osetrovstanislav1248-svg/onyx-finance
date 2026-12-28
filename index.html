@@ -721,35 +721,13 @@ function save(){
   return false;
  }
 }
-async function persistVerifiedSnapshot(collection,recordId){
- const snapshot=currentData(),savedAt=Date.now();
+async function persistVerifiedSnapshot(collectionPath,recordId){
+ const snapshot=currentData(),savedAt=Date.now(),readCollection=payload=>collectionPath.split('.').reduce((value,key)=>value&&value[key],payload);
  let localVerified=false;
- try{
-  localStorage.setItem(KEY,JSON.stringify(snapshot));
-  localStorage.setItem(KEY+'_saved_at',String(savedAt));
-  const stored=JSON.parse(localStorage.getItem(KEY)||'null');
-  localVerified=Array.isArray(stored?.[collection])&&stored[collection].some(x=>String(x.id)===String(recordId));
- }catch(error){localVerified=false}
- if(localVerified){
-  setStorageStatus('local','● LOCAL · OK');
-  if(window.ONYXOfflineStore){
-   window.ONYXOfflineStore.persist(snapshot,{savedAt}).then(async()=>{
-    const pending=await window.ONYXOfflineStore.listPending();
-    setStorageStatus('ready','● OFFLINE · '+pending.length+' У ЧЕРЗІ');
-   }).catch(error=>{console.warn('ONYX IndexedDB mirror:',error);setStorageStatus('fallback','● LOCAL ONLY')});
-  }
-  return true;
- }
- if(window.ONYXOfflineStore){
-  try{
-   const written=await window.ONYXOfflineStore.persist(snapshot,{savedAt});
-   const latest=await window.ONYXOfflineStore.readLatest();
-   const verified=!!written&&!!latest&&Array.isArray(latest.payload?.[collection])&&latest.payload[collection].some(x=>String(x.id)===String(recordId));
-   if(verified){setStorageStatus('ready','● IDB · VERIFIED');return true}
-  }catch(error){console.error('ONYX verified persistence failed:',error)}
- }
- setStorageStatus('error','● SAVE ERROR');
- return false;
+ try{localStorage.setItem(KEY,JSON.stringify(snapshot));localStorage.setItem(KEY+'_saved_at',String(savedAt));const items=readCollection(JSON.parse(localStorage.getItem(KEY)||'null'));localVerified=Array.isArray(items)&&items.some(x=>String(x.id)===String(recordId))}catch(error){localVerified=false}
+ if(localVerified){setStorageStatus('local','● LOCAL · OK');if(window.ONYXOfflineStore){window.ONYXOfflineStore.persist(snapshot,{savedAt}).then(async()=>{const pending=await window.ONYXOfflineStore.listPending();setStorageStatus('ready','● OFFLINE · '+pending.length+' У ЧЕРЗІ')}).catch(error=>{console.warn('ONYX IndexedDB mirror:',error);setStorageStatus('fallback','● LOCAL ONLY')})}return true}
+ if(window.ONYXOfflineStore){try{const written=await window.ONYXOfflineStore.persist(snapshot,{savedAt}),latest=await window.ONYXOfflineStore.readLatest(),items=latest&&readCollection(latest.payload);if(!!written&&!!latest&&Array.isArray(items)&&items.some(x=>String(x.id)===String(recordId))){setStorageStatus('ready','● IDB · VERIFIED');return true}}catch(error){console.error('ONYX verified persistence failed:',error)}}
+ setStorageStatus('error','● SAVE ERROR');return false
 }
 function hydrateRuntimeFromSnapshot(snapshot){
  const restored=window.ONYXFinanceCore?window.ONYXFinanceCore.migrate(snapshot):snapshot;
@@ -1182,9 +1160,17 @@ function saveGoal(){goal={name:$('goalname').value.trim(),amount:Number($('goala
 let editingFinancialGoalId=null;
 function resetFinancialGoalForm(){editingFinancialGoalId=null;$('financialGoalForm').reset();$('financialGoalCurrency').value='UAH';$('financialGoalInitial').value='0';$('financialGoalSubmit').textContent='＋ Додати ціль'}
 function updateFinancialGoalAccounts(selectedId=''){const el=$('financialGoalAccount');if(!el)return;const used=(settings.financialGoals||[]).filter(g=>g.id!==editingFinancialGoalId&&g.status!=='completed'&&g.accountId).map(g=>String(g.accountId));const currency=$('financialGoalCurrency').value;el.innerHTML='<option value="">Без прив’язки — ручне стартове накопичення</option>'+accounts.filter(a=>(a.currency||'UAH')===currency&&(!used.includes(String(a.id))||String(a.id)===String(selectedId))).map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' · '+money(accountBalance(a.id),currency)+'</option>').join('');el.value=selectedId||''}
-function saveFinancialGoal(){const old=(settings.financialGoals||[]).find(g=>g.id===editingFinancialGoalId);try{const record=window.ONYXGoals.validate({id:old?old.id:makeId(),name:$('financialGoalName').value,target:$('financialGoalTarget').value,currency:$('financialGoalCurrency').value,accountId:$('financialGoalAccount').value,initial:$('financialGoalInitial').value,date:$('financialGoalDate').value,note:$('financialGoalNote').value,status:old?old.status:'active',createdAt:old?old.createdAt:new Date().toISOString()},accounts);const goals=window.ONYXGoals.normalize(settings.financialGoals||[]);if(goals.some(g=>g.id!==record.id&&g.status!=='completed'&&record.accountId&&g.accountId===record.accountId))throw new Error('Цей рахунок уже закріплений за іншою активною ціллю.');const previous=settings.financialGoals;settings.financialGoals=old?goals.map(g=>g.id===record.id?record:g):[record,...goals];if(!save()){settings.financialGoals=previous;return}$('financialGoalStatus').textContent=old?'Ціль оновлено.':'Ціль збережено.';resetFinancialGoalForm();renderFinancialGoals()}catch(error){$('financialGoalStatus').textContent=error.message||'Перевір введені дані.'}}
+async function saveFinancialGoal(){
+ const old=(settings.financialGoals||[]).find(g=>g.id===editingFinancialGoalId);
+ try{
+  const record=window.ONYXGoals.validate({id:old?old.id:makeId(),name:$('financialGoalName').value,target:$('financialGoalTarget').value,currency:$('financialGoalCurrency').value,accountId:$('financialGoalAccount').value,initial:$('financialGoalInitial').value,date:$('financialGoalDate').value,note:$('financialGoalNote').value,status:old?old.status:'active',createdAt:old?old.createdAt:new Date().toISOString()},accounts),goals=window.ONYXGoals.normalize(settings.financialGoals||[]);
+  if(goals.some(g=>g.id!==record.id&&g.status!=='completed'&&record.accountId&&g.accountId===record.accountId))throw new Error('Цей рахунок уже закріплений за іншою активною ціллю.');
+  const previous=settings.financialGoals;settings.financialGoals=old?goals.map(g=>g.id===record.id?record:g):[record,...goals];const button=$('financialGoalSubmit'),label=button.textContent;button.disabled=true;button.textContent='Зберігаємо…';
+  try{if(!await persistVerifiedSnapshot('settings.financialGoals',record.id)){settings.financialGoals=previous;$('financialGoalStatus').textContent='Не вдалося підтвердити збереження. Дані форми залишилися — спробуй ще раз або створи резервну копію.';return}$('financialGoalStatus').textContent=old?'Ціль надійно оновлено.':'Ціль надійно збережено.';resetFinancialGoalForm();renderFinancialGoals()}finally{button.disabled=false;button.textContent=label}
+ }catch(error){$('financialGoalStatus').textContent=error.message||'Перевір введені дані.'}
+}
 function editFinancialGoal(id){const g=(settings.financialGoals||[]).find(x=>x.id===id);if(!g)return;editingFinancialGoalId=id;$('financialGoalName').value=g.name;$('financialGoalTarget').value=g.target;$('financialGoalCurrency').value=g.currency;updateFinancialGoalAccounts(g.accountId);$('financialGoalInitial').value=g.initial||0;$('financialGoalDate').value=g.date||'';$('financialGoalNote').value=g.note||'';$('financialGoalSubmit').textContent='Зберегти зміни';$('financialGoalForm').scrollIntoView({behavior:'smooth',block:'start'})}
-function deleteFinancialGoal(id){const g=(settings.financialGoals||[]).find(x=>x.id===id);if(!g||!confirm('Видалити ціль «'+g.name+'»? Рахунки та операції не зміняться.'))return;const previous=settings.financialGoals;settings.financialGoals=previous.filter(x=>x.id!==id);if(!save()){settings.financialGoals=previous;return}renderFinancialGoals()}
+async function deleteFinancialGoal(id){const g=(settings.financialGoals||[]).find(x=>x.id===id);if(!g||!confirm('Видалити ціль «'+g.name+'»? Рахунки та операції не зміняться.'))return;const previous=settings.financialGoals;settings.financialGoals=previous.filter(x=>x.id!==id);if(!await persistVerifiedSnapshot('settings.financialGoals',settings.financialGoals[0]?.id||'__none__')){settings.financialGoals=previous;alert('Не вдалося підтвердити видалення цілі. Дані відновлено.');return}renderFinancialGoals()}
 function renderFinancialGoals(){const list=$('financialGoalsList');if(!list)return;if(!$('financialGoalAccount').dataset.ready){$('financialGoalCurrency').addEventListener('change',()=>updateFinancialGoalAccounts());$('financialGoalAccount').dataset.ready='1'}updateFinancialGoalAccounts($('financialGoalAccount').value);const goals=window.ONYXGoals.normalize(settings.financialGoals||[]);list.innerHTML=goals.map(g=>{const actual=window.ONYXGoals.current(g,accounts,accountBalance),progress=window.ONYXGoals.progress(actual,g.target),remaining=Math.max(0,g.target-actual),days=g.date?Math.ceil((new Date(g.date+'T23:59:59').getTime()-Date.now())/86400000):null,monthly=days>0?remaining/(days/30.4375):null,account=g.accountId?accounts.find(a=>String(a.id)===String(g.accountId)):null,status=actual>=g.target?'Ціль досягнута':days!==null&&days<0?'Термін минув':monthly!==null?'Потрібно '+money(monthly,g.currency)+'/міс.':'Без кінцевої дати';return '<article class="life-goal-card"><div class="life-goal-top"><div><div class="life-goal-title">'+esc(g.name)+'</div><div class="life-goal-meta">'+(account?'Рахунок: '+esc(account.name):'Ручне накопичення')+(g.date?' · до '+esc(g.date):'')+'</div></div><strong class="green">'+progress.toFixed(1)+'%</strong></div><div class="life-goal-numbers"><span>Накопичено<b>'+money(actual,g.currency)+'</b></span><span>Залишилось<b>'+money(remaining,g.currency)+'</b></span></div><div class="life-goal-track"><i style="width:'+progress+'%"></i></div><div class="life-goal-scenarios">'+esc(status)+(g.note?'<br>'+esc(g.note):'')+'</div><div class="flow-event-actions" style="margin-top:10px"><button type="button" class="secondary" onclick="editFinancialGoal(\''+esc(g.id)+'\')">Редагувати</button><button type="button" class="danger life-goal-delete" onclick="deleteFinancialGoal(\''+esc(g.id)+'\')">Видалити</button></div></article>'}).join('')||'<div class="empty">Поки немає цілей. Додай першу — ONYX почне відстежувати її прогрес.</div>'}
 
 function makeId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
@@ -1778,19 +1764,18 @@ function copyPreviousMonthBudgets(){
  $('budgetViewMonth').value=target;renderBudgets();$('budgetCopyStatus').textContent='Перенесено лімітів: '+additions.length+'. Перевір суми та за потреби відредагуй їх для нового місяця.';
 }
 function resetBudgetForm(){editingBudgetId=null;$('budgetForm').reset();$('budgetMonth').value=budgetMonthNow();$('budgetCurrency').value='UAH';$('budgetSubmit').textContent='＋ Додати бюджет';$('budgetCancelEdit').classList.add('hidden')}
-function saveBudget(){
+async function saveBudget(){
  const month=$('budgetMonth').value,category=$('budgetCategory').value.trim(),limit=Number($('budgetLimit').value),currency=$('budgetCurrency').value;
- if(!/^\d{4}-\d{2}$/.test(month)||!category||!Number.isFinite(limit)||limit<=0){$('budgetFormStatus').textContent='Перевір місяць, категорію та додатний ліміт.';return}
+ if(!/^\\d{4}-\\d{2}$/.test(month)||!category||!Number.isFinite(limit)||limit<=0){$('budgetFormStatus').textContent='Перевір місяць, категорію та додатний ліміт.';return}
  const old=settings.budgets,items=[...budgetItems()],duplicate=items.find(x=>x.id!==editingBudgetId&&x.month===month&&String(x.category).toLocaleLowerCase('uk-UA')===category.toLocaleLowerCase('uk-UA')&&String(x.currency||'UAH')===currency);
  if(duplicate){$('budgetFormStatus').textContent='Для цієї категорії, місяця та валюти бюджет уже існує. Зміни наявний ліміт.';return}
- if(editingBudgetId){const index=items.findIndex(x=>x.id===editingBudgetId);if(index<0){$('budgetFormStatus').textContent='Бюджет не знайдено. Онови список.';return}items[index]={...items[index],month,category,limit,currency}}
- else items.push({id:'budget-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),month,category,limit,currency,createdAt:new Date().toISOString()});
- settings.budgets=items;if(!save()){settings.budgets=old;return}
- $('budgetFormStatus').textContent='Бюджет збережено на цьому пристрої.';const view=$('budgetViewMonth');if(view)view.value=month;resetBudgetForm();$('budgetMonth').value=month;renderBudgets();
+ let record;if(editingBudgetId){const index=items.findIndex(x=>x.id===editingBudgetId);if(index<0){$('budgetFormStatus').textContent='Бюджет не знайдено. Онови список.';return}items[index]={...items[index],month,category,limit,currency};record=items[index]}else{record={id:'budget-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),month,category,limit,currency,createdAt:new Date().toISOString()};items.push(record)}
+ settings.budgets=items;const button=$('budgetSubmit'),label=button.textContent;button.disabled=true;button.textContent='Зберігаємо…';
+ try{if(!await persistVerifiedSnapshot('settings.budgets',record.id)){settings.budgets=old;$('budgetFormStatus').textContent='Не вдалося підтвердити збереження. Дані форми залишилися — спробуй ще раз або створи резервну копію.';return}$('budgetFormStatus').textContent='Бюджет надійно збережено.';const view=$('budgetViewMonth');if(view)view.value=month;resetBudgetForm();$('budgetMonth').value=month;renderBudgets()}finally{button.disabled=false;button.textContent=label}
 }
 function editBudget(id){const b=budgetItems().find(x=>x.id===id);if(!b)return;editingBudgetId=id;$('budgetMonth').value=b.month;$('budgetCategory').value=b.category;$('budgetLimit').value=b.limit;$('budgetCurrency').value=b.currency||'UAH';$('budgetSubmit').textContent='Зберегти зміни';$('budgetCancelEdit').classList.remove('hidden');$('budgetFormStatus').textContent='Редагуємо бюджет «'+b.category+'».';window.scrollTo({top:0,behavior:'auto'})}
 function cancelBudgetEdit(){resetBudgetForm();$('budgetFormStatus').textContent='Редагування скасовано.'}
-function deleteBudget(id){const b=budgetItems().find(x=>x.id===id);if(!b||!confirm('Видалити бюджет «'+b.category+'» за '+budgetMonthName(b.month)+'? Операції не зміняться.'))return;const old=settings.budgets;settings.budgets=budgetItems().filter(x=>x.id!==id);if(!save()){settings.budgets=old;return}renderBudgets()}
+async function deleteBudget(id){const b=budgetItems().find(x=>x.id===id);if(!b||!confirm('Видалити бюджет «'+b.category+'» за '+budgetMonthName(b.month)+'? Операції не зміняться.'))return;const old=settings.budgets;settings.budgets=budgetItems().filter(x=>x.id!==id);if(!await persistVerifiedSnapshot('settings.budgets',settings.budgets[0]?.id||'__none__')){settings.budgets=old;alert('Не вдалося підтвердити видалення бюджету. Дані відновлено.');return}renderBudgets()}
 function currentData(){return {schemaVersion,settings,ops,assets,goal,accounts,cryptoTransactions,cryptoQuotes,portfolioSnapshots,plannedEvents,debts,reconciliations,investmentTransactions}}
 function downloadJson(payload,filename){const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 function runDataIntegrityCheck(trigger='ручна перевірка'){
