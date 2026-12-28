@@ -151,3 +151,10 @@ test('preserves all supported backup collections during validation and migration
   assert.deepEqual(restored.cryptoQuotes, data.cryptoQuotes);
   assert.deepEqual(restored.settings.wishlist, data.settings.wishlist);
 });
+
+ test('money conversion rejects overflow and rounds signed half cents symmetrically', () => {
+  assert.throws(() => core.toMinorUnits(Number.MAX_SAFE_INTEGER), RangeError);
+  assert.equal(core.toMinorUnits(-1.005), -101);
+  assert.equal(core.toMinorUnits(1.005), 101);
+  assert.equal(core.toMinorUnits(0), 0);
+});
