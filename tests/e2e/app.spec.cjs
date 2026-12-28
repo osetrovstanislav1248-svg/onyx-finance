@@ -705,10 +705,26 @@ test('exports the currently filtered transaction history to CSV', async ({ page 
   expect(download.suggestedFilename()).toMatch(/^onyx-transactions-\d{4}-\d{2}-\d{2}\.csv$/);
 });
 
+test('basic mode saves a bond without asking for a custom name', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bassets').click();
+  await page.locator('#assetPanelManual summary').click();
+  await expect(page.locator('#assetForm')).toBeVisible();
+  await expect(page.locator('#aname')).toHaveClass(/mode-hidden/);
+  await page.locator('#assetType').selectOption('bond');
+  await page.locator('#acurrency').selectOption('UAH');
+  await page.locator('#avalue').fill('10500');
+  await page.locator('#ainvested').fill('10000');
+  await page.locator('#assetForm button[type="submit"]').click();
+  await expect(page.locator('#assetlist')).toContainText('Облігації');
+});
+
 test('bond investment entry remains visually stable while moving through every field on mobile', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Mobile viewport project only');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
+  await page.locator('#bmore').click();
+  await page.locator('#interfaceMode').selectOption('pro');
   await page.locator('#bassets').click();
   const manual = page.locator('#assetPanelManual');
   await manual.locator('summary').click();
