@@ -1,5 +1,5 @@
-/* ONYX Finance — installable, local-first offline application shell. */
-const CACHE_NAME = 'onyx-finance-v170';
+/* OSETR Finance — installable, local-first offline application shell. */
+const CACHE_NAME = 'osetr-app-v171';
 const BASE_PATH = new URL('./', self.location).pathname;
 const APP_SHELL = [
   BASE_PATH,
@@ -35,7 +35,7 @@ self.addEventListener('install', event => {
     for (const path of APP_SHELL) {
       if (!await cache.match(path)) missing.push(path);
     }
-    if (missing.length) throw new Error('ONYX app shell incomplete: ' + missing.join(', '));
+    if (missing.length) throw new Error('OSETR app shell incomplete: ' + missing.join(', '));
     await self.skipWaiting();
   })());
 });
@@ -44,7 +44,7 @@ self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys
-      .filter(key => key.startsWith('onyx-finance-') && key !== CACHE_NAME)
+      .filter(key => (key.startsWith('onyx-finance-') || key.startsWith('osetr-app-')) && key !== CACHE_NAME)
       .map(key => caches.delete(key)));
     await self.clients.claim();
   })());
