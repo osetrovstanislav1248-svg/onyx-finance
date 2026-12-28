@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  const WINDOW_MS=2*60*1000;
- const round=v=>Math.round(Number(v)*100);
+ const round=v=>{if(v==null||String(v).trim()==='')return NaN;const n=Number(v)*100;const rounded=Math.sign(n)*Math.round(Math.abs(n)+Number.EPSILON*Math.max(1,Math.abs(n)));return Number.isSafeInteger(rounded)?rounded:NaN};
  const same=(a,b)=>String(a??'')===String(b??'');
  function findRecentDuplicate(rows,candidate,now=Date.now()){
   if(!Array.isArray(rows)||!candidate)return null;
