@@ -171,10 +171,10 @@ test('adds income to an account opening balance and keeps the 8100 UAH total aft
   await page.locator('#operationForm button[type="submit"]').click();
 
   await expect(page.locator('#homeAccounts')).toContainText('8 100');
-  await expect.poll(async () => (await page.locator('#balance').textContent()).replace(/\\s/g, '')).toContain('8100');
+  await expect.poll(async () => (await page.locator('#balance').textContent()).replace(/\s/g, '')).toContain('8100');
   await page.reload();
   await expect(page.locator('#homeAccounts')).toContainText('8 100');
-  await expect.poll(async () => (await page.locator('#balance').textContent()).replace(/\\s/g, '')).toContain('8100');
+  await expect.poll(async () => (await page.locator('#balance').textContent()).replace(/\s/g, '')).toContain('8100');
 });
 
 test('creates an additional account and keeps it after reload', async ({ page }) => {
