@@ -353,6 +353,14 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 .interface-mode-card select{margin-top:8px}
 .interface-mode-card .mode-description{font-size:12px;line-height:1.55;color:#91a99a;margin:8px 0 0}
 </style>
+<style>
+/* ONYX 142 — freeze screen/nav motion while any form field is being edited. */
+html.onyx-editing{scroll-behavior:auto!important;overscroll-behavior-y:contain}
+html.onyx-editing main>div:not(.hidden),html.onyx-editing .section-nav,html.onyx-editing .onyx-screen-forward,html.onyx-editing .onyx-screen-backward{animation:none!important;transform:none!important;transition:none!important;will-change:auto!important}
+html.onyx-editing nav{transition:none!important;animation:none!important}
+@media(max-width:900px){html.onyx-editing body nav{opacity:0!important;pointer-events:none!important;transform:translate(-50%,140%)!important;transition:none!important}}
+html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scroll-behavior:auto!important;scroll-margin-block:18px;transition:none!important; -webkit-tap-highlight-color:transparent}
+</style>
 </head>
 <body>
 <header><div class="brand-lockup"><div class="brand-mark">O</div><div><h1>ONYX <span>FINANCE</span></h1><div class="brand-sub">PRIVATE WEALTH MANAGEMENT</div></div><div id="storageStatus" class="header-status" role="status" aria-live="polite">● LOCAL · IDB</div></div></header>
