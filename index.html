@@ -1033,9 +1033,11 @@ async function submitOperation(){
   window.onyxOperationDraft?.clear();$('operationForm').reset();updateOperationCategory();render();refreshAccountSelects();tab('home');
  }finally{operationSubmissionLocked=false}
 }
-function submitTransfer(){
+async function submitTransfer(){
  if(transferSubmissionLocked)return;
  transferSubmissionLocked=true;
+ const button=$('transferForm').querySelector('button[type="submit"]'),previousText=button.textContent;
+ button.disabled=true;button.textContent='Зберігаємо…';
  try{
   const from=$('transferFrom').value,to=$('transferTo').value,sourceAmount=Number($('transferAmount').value),source=accounts.find(a=>a.id===from),destination=accounts.find(a=>a.id===to);
   if(!from||!to||from===to||!Number.isFinite(sourceAmount)||sourceAmount<=0||!source||!destination){alert('Обери два різні рахунки та вкажи коректну суму.');return}
@@ -1044,9 +1046,10 @@ function submitTransfer(){
   const transfer=window.ONYXFinanceCore.createTransfer({id:makeId(),from,to,sourceAmount,destinationAmount,sourceCurrency,destinationCurrency,note:$('transferNote').value.trim(),date:new Date().toISOString()});
   if(!confirmPossibleDuplicate(transfer))return;
   ops.unshift(transfer);
-  if(!save()){ops.shift();return}
+  const durable=await persistVerifiedSnapshot('ops',transfer.id);
+  if(!durable){const index=ops.indexOf(transfer);if(index>=0)ops.splice(index,1);alert('Не вдалося підтвердити збереження переказу. Дані форми залишилися — спробуй ще раз або створи резервну копію.');return}
   $('transferForm').reset();render();refreshAccountSelects();tab('accounts');
- }finally{transferSubmissionLocked=false}
+ }finally{button.disabled=false;button.textContent=previousText;transferSubmissionLocked=false}
 }
 function renderHistory(){
  const historyMoney=(n,c='UAH')=>new Intl.NumberFormat('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n)||0)+' '+c;
