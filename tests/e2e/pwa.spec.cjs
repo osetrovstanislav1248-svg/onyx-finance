@@ -267,6 +267,12 @@ test('rejects a corrupted IndexedDB snapshot while preserving the localStorage c
   })).toBe(true);
   await page.reload();
   await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
+  // Wait for startup recovery to finish before reading the mirror; the app exposes
+  // the ready state only after initialize() has validated/repaired IndexedDB.
+  await page.waitForFunction(() => {
+    const status = document.getElementById('storageStatus');
+    return status && status.dataset.state === 'ready';
+  });
   await expect.poll(() => page.evaluate(() => ops.some(op => op.id === 'safe-local-op'))).toBe(true);
   const localCopy = await page.evaluate(() => JSON.parse(localStorage.getItem('fincontrol_v1')).ops.find(op => op.id === 'safe-local-op').n);
   expect(localCopy).toBe(9);
