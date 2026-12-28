@@ -605,7 +605,7 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 <div><label>Відкладати щомісяця</label><input id="wgMonthly" type="number" min="0" step="any" value="0"></div>
 <div><label>Бажана дата</label><input id="wgDate" type="date"></div>
 <div><label>Пріоритет</label><select id="wgPriority"><option value="high">Високий</option><option value="medium" selected>Середній</option><option value="low">Низький</option></select></div>
-</div><button type="button" onclick="addWealthGoal()">＋ Додати ціль</button><p id="wgStatus" class="wn" role="status"></p><div id="wgList" class="life-goal-list"></div></section>
+</div><button id="wgAddButton" type="button" onclick="addWealthGoal()">＋ Додати ціль</button><p id="wgStatus" class="wn" role="status"></p><div id="wgList" class="life-goal-list"></div></section>
 <section id="wealth-timeline" data-mode-min="pro"><h3>Контрольні точки</h3><div id="wTimeline"></div><p class="wn">Авто: середнє за три попередні повні місяці, включно з нульовими. Перекази виключено. Конвертація за останніми збереженими курсами, не історичними. Інфляція та курс — окремі параметри. Для плану введи бажану зміну потоку. Модель не гарантія, без податків, комісій і непередбачених змін. Від’ємний баланс означає дефіцит, не борг.</p><button type="button" class="secondary" onclick="tab('home')">← До огляду</button></section></div>
 
 <div id="wishlist" class="hidden">
@@ -1957,8 +1957,29 @@ function lwAdd(){const name=$('lwNewName').value.trim();if(!name)return;const c=
 function lwRename(id){const c=lwCfg(),a=c.areas.find(x=>x.id===id);if(!a)return;const n=prompt('Нова назва сфери',a.name);if(n===null)return;if(!n.trim())return alert('Назва не може бути порожньою.');a.name=n.trim();lwSave(c);lwRender()}
 function lwDelete(id){const c=lwCfg(),a=c.areas.find(x=>x.id===id);if(!a||!confirm('Видалити сферу «'+a.name+'»? Її прив’язки категорій буде знято.'))return;c.areas=c.areas.filter(x=>x.id!==id);Object.keys(c.mapping||{}).forEach(k=>{if(c.mapping[k]===id)delete c.mapping[k]});lwSave(c);lwRender()}
 function lwMap(cat,id){const c=lwCfg();if(id)c.mapping[cat]=id;else delete c.mapping[cat];lwSave(c);lwRender()}
-function addWealthGoal(){const name=$('wgName').value.trim(),target=Number($('wgTarget').value),saved=Number($('wgSaved').value)||0,monthly=Number($('wgMonthly').value)||0;if(!name||!Number.isFinite(target)||target<=0||!Number.isFinite(saved)||saved<0||!Number.isFinite(monthly)||monthly<0){$('wgStatus').textContent='Перевір назву, цільову суму та внески.';return}const goals=wGoalItems();goals.push({id:'wg-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),category:$('wgCategory').value,name,target,saved,monthly,date:$('wgDate').value||'',priority:$('wgPriority').value,currency:$('wCurrency').value,createdAt:new Date().toISOString()});const cfg=wCfg(),old=settings.wealth;cfg.goals=goals;settings.wealth=cfg;if(!save()){settings.wealth=old;return}$('wgName').value='';$('wgTarget').value='';$('wgSaved').value='0';$('wgMonthly').value='0';$('wgDate').value='';$('wgStatus').textContent='Ціль збережено на цьому пристрої.';wRender()}
-function deleteWealthGoal(id){const cfg=wCfg(),old=settings.wealth;cfg.goals=wGoalItems().filter(g=>g.id!==id);settings.wealth=cfg;if(!save()){settings.wealth=old;return}wRender()}
+async function addWealthGoal(){
+ const name=$('wgName').value.trim(),target=Number($('wgTarget').value),saved=Number($('wgSaved').value||0),monthly=Number($('wgMonthly').value||0);
+ if(!name||!Number.isFinite(target)||target<=0||!Number.isFinite(saved)||saved<0||!Number.isFinite(monthly)||monthly<0){$('wgStatus').textContent='Перевір назву, цільову суму та внески.';return}
+ const button=$('wgAddButton'),old=settings.wealth,goals=wGoalItems().slice(),id='wg-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+ const record={id,category:$('wgCategory').value,name,target,saved,monthly,date:$('wgDate').value||'',priority:$('wgPriority').value,currency:$('wCurrency').value,createdAt:new Date().toISOString()};
+ goals.push(record);const cfg=wCfg();cfg.goals=goals;settings.wealth=cfg;
+ if(button){button.disabled=true;button.textContent='Зберігаємо…'}
+ $('wgStatus').textContent='Перевіряємо запис у сховищі…';
+ try{
+  const ok=await persistVerifiedSnapshot('settings.wealth.goals',id);
+  if(!ok){settings.wealth=old;$('wgStatus').textContent='Не вдалося підтвердити збереження. Введені дані залишилися у формі — нічого не вводь повторно.';return}
+  $('wgName').value='';$('wgTarget').value='';$('wgSaved').value='0';$('wgMonthly').value='0';$('wgDate').value='';
+  $('wgStatus').textContent='Ціль збережено й перевірено у сховищі ONYX.';
+  wRender();
+ }catch(error){settings.wealth=old;$('wgStatus').textContent='Помилка збереження: '+(error?.message||'спробуй ще раз.')}
+ finally{if(button){button.disabled=false;button.textContent='＋ Додати ціль'}}
+}
+async function deleteWealthGoal(id){
+ const old=settings.wealth,cfg=wCfg();cfg.goals=wGoalItems().filter(g=>g.id!==id);settings.wealth=cfg;
+ const remaining=cfg.goals;
+ if(!await persistVerifiedSnapshot('settings.wealth.goals',remaining[0]?.id||'__none__')){settings.wealth=old;$('wgStatus').textContent='Не вдалося підтвердити видалення. Ціль відновлено.';return}
+ $('wgStatus').textContent='Зміни збережено.';wRender()
+}
 function renderWealthGoals(c,ret,inf,fx,years){
  const goals=wGoalItems(),host=$('wgList');if(!host)return;
  $('wgCount').textContent=goals.length+' цілей';
