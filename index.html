@@ -1002,7 +1002,11 @@ async function submitOperation(){
   try{
    const localOK=save();
    if(localOK){try{const stored=JSON.parse(localStorage.getItem(KEY)||'null');durable=Array.isArray(stored?.ops)&&stored.ops.some(x=>String(x.id)===String(candidate.id));}catch(e){}}
-   if(!durable&&localOK&&window.ONYXOfflineStore){await window.ONYXOfflineStore.persist(currentData(),{savedAt:Date.now()});durable=true;}
+   if(!durable&&localOK&&window.ONYXOfflineStore){
+    const savedAt=Date.now(),written=await window.ONYXOfflineStore.persist(currentData(),{savedAt});
+    const snapshot=await window.ONYXOfflineStore.readLatest();
+    durable=!!written&&!!snapshot&&Array.isArray(snapshot.payload?.ops)&&snapshot.payload.ops.some(x=>String(x.id)===String(candidate.id));
+   }
   }catch(e){durable=false;}
   if(!durable){const index=ops.indexOf(candidate);if(index>=0)ops.splice(index,1);alert('Операцію не підтверджено у сховищі. Чернетка залишилася. Спробуй ще раз або створи резервну копію.');return}
   window.onyxOperationDraft?.clear();$('operationForm').reset();updateOperationCategory();render();refreshAccountSelects();tab('home');
