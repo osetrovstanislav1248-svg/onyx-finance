@@ -910,3 +910,35 @@ test('keyboard-open editing mode reduces UI effects and restores after blur', as
   await search.blur();
   await expect(page.locator('body')).not.toHaveClass(/onyx-input-active/);
 });
+
+
+test('adds money directly from the selected account card and persists the new balance', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
+  await page.locator('#newAccountName').fill('ONYX Direct Credit Test');
+  await page.locator('#newAccountType').selectOption({ label: 'Готівка' });
+  await page.locator('#newAccountCurrency').selectOption('UAH');
+  await page.locator('#newAccountBalance').fill('100');
+  await page.locator('#accountForm button[type="submit"]').click();
+  const card = page.locator('#accountList .account-card').filter({ hasText: 'ONYX Direct Credit Test' });
+  await card.getByRole('button', { name: /Додати надходження/ }).click();
+  await page.locator('#accountIncomeAmount').fill('8000');
+  await page.locator('#accountIncomeCategory').fill('Зарплата');
+  await page.locator('#accountIncomeSubmit').click();
+  await expect(page.locator('#accountIncomeStatus')).toContainText('Надходження збережено');
+  await expect(card).toContainText('8 100');
+  const stored = await page.evaluate(() => {
+    const snapshot = JSON.parse(localStorage.getItem('fincontrol_v1') || '{}');
+    const account = (snapshot.accounts || []).find(x => x.name === 'ONYX Direct Credit Test');
+    const operation = (snapshot.ops || []).find(x => x.accountId === account?.id && x.n === 8000);
+    return { kind: operation?.kind, amountMinor: operation?.amountMinor, accountId: operation?.accountId };
+  });
+  expect(stored.kind).toBe('income');
+  expect(stored.amountMinor).toBe(800000);
+  expect(stored.accountId).toBeTruthy();
+  await page.reload();
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
+  await expect(page.locator('#accountList .account-card').filter({ hasText: 'ONYX Direct Credit Test' })).toContainText('8 100');
+});
