@@ -9,7 +9,10 @@
   function toMinorUnits(value) {
     const n = Number(value);
     if (!Number.isFinite(n)) throw new TypeError('Amount must be a finite number');
-    return Math.round((n + Number.EPSILON) * 100);
+    const scaled = n * 100;
+    const rounded = Math.sign(scaled) * Math.round(Math.abs(scaled) + Number.EPSILON * Math.max(1, Math.abs(scaled)));
+    if (!Number.isSafeInteger(rounded)) throw new RangeError('Amount exceeds safe minor-unit range');
+    return rounded;
   }
 
   function fromMinorUnits(value) {
