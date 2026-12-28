@@ -611,7 +611,15 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 <div><label>Відкладати щомісяця</label><input id="wgMonthly" type="number" min="0" step="any" value="0"></div>
 <div><label>Бажана дата</label><input id="wgDate" type="date"></div>
 <div><label>Пріоритет</label><select id="wgPriority"><option value="high">Високий</option><option value="medium" selected>Середній</option><option value="low">Низький</option></select></div>
-</div><button id="wgAddButton" type="button" onclick="addWealthGoal()">＋ Додати ціль</button><p id="wgStatus" class="wn" role="status"></p><div id="wgList" class="life-goal-list"></div></section>
+</div>
+<div class="wc" style="margin-top:12px">
+ <div><label for="wgItemName">Підпункт складеної цілі (необов’язково)</label><input id="wgItemName" maxlength="100" placeholder="Наприклад, дитяче ліжечко"></div>
+ <div><label for="wgItemAmount">Вартість підпункту</label><input id="wgItemAmount" type="number" min="0.01" step="any" placeholder="Сума"></div>
+</div>
+<button type="button" class="secondary" onclick="addWealthGoalItem()">＋ Додати витрату до цілі</button>
+<div id="wgDraftItems" class="life-goal-list" aria-live="polite"></div>
+<p class="wn">Якщо додаси підпункти, загальна сума цілі розраховується автоматично з їхньої вартості. Якщо підпунктів немає — вкажи загальну суму вручну.</p>
+<button id="wgAddButton" type="button" onclick="addWealthGoal()">＋ Додати ціль</button><p id="wgStatus" class="wn" role="status"></p><div id="wgList" class="life-goal-list"></div></section>
 <section id="wealth-timeline" data-mode-min="pro"><h3>Контрольні точки</h3><div id="wTimeline"></div><p class="wn">Авто: середнє за три попередні повні місяці, включно з нульовими. Перекази виключено. Конвертація за останніми збереженими курсами, не історичними. Інфляція та курс — окремі параметри. Для плану введи бажану зміну потоку. Модель не гарантія, без податків, комісій і непередбачених змін. Від’ємний баланс означає дефіцит, не борг.</p><button type="button" class="secondary" onclick="tab('home')">← До огляду</button></section></div>
 
 <div id="wishlist" class="hidden">
@@ -1215,7 +1223,7 @@ async function saveFinancialGoal(){
 }
 function editFinancialGoal(id){const g=(settings.financialGoals||[]).find(x=>x.id===id);if(!g)return;editingFinancialGoalId=id;$('financialGoalName').value=g.name;$('financialGoalTarget').value=g.target;$('financialGoalCurrency').value=g.currency;updateFinancialGoalAccounts(g.accountId);$('financialGoalInitial').value=g.initial||0;$('financialGoalDate').value=g.date||'';$('financialGoalNote').value=g.note||'';$('financialGoalSubmit').textContent='Зберегти зміни';$('financialGoalForm').scrollIntoView({behavior:'smooth',block:'start'})}
 async function deleteFinancialGoal(id){const g=(settings.financialGoals||[]).find(x=>x.id===id);if(!g||!confirm('Видалити ціль «'+g.name+'»? Рахунки та операції не зміняться.'))return;const previous=settings.financialGoals;settings.financialGoals=previous.filter(x=>x.id!==id);if(!await persistVerifiedSnapshot('settings.financialGoals',settings.financialGoals[0]?.id||'__none__')){settings.financialGoals=previous;alert('Не вдалося підтвердити видалення цілі. Дані відновлено.');return}renderFinancialGoals()}
-function renderFinancialGoals(){const list=$('financialGoalsList');if(!list)return;if(!$('financialGoalAccount').dataset.ready){$('financialGoalCurrency').addEventListener('change',()=>updateFinancialGoalAccounts());$('financialGoalAccount').dataset.ready='1'}updateFinancialGoalAccounts($('financialGoalAccount').value);const goals=window.ONYXGoals.normalize(settings.financialGoals||[]);list.innerHTML=goals.map(g=>{const actual=window.ONYXGoals.current(g,accounts,accountBalance),progress=window.ONYXGoals.progress(actual,g.target),remaining=Math.max(0,g.target-actual),days=g.date?Math.ceil((new Date(g.date+'T23:59:59').getTime()-Date.now())/86400000):null,monthly=days>0?remaining/(days/30.4375):null,account=g.accountId?accounts.find(a=>String(a.id)===String(g.accountId)):null,status=actual>=g.target?'Ціль досягнута':days!==null&&days<0?'Термін минув':monthly!==null?'Потрібно '+money(monthly,g.currency)+'/міс.':'Без кінцевої дати';return '<article class="life-goal-card"><div class="life-goal-top"><div><div class="life-goal-title">'+esc(g.name)+'</div><div class="life-goal-meta">'+(account?'Рахунок: '+esc(account.name):'Ручне накопичення')+(g.date?' · до '+esc(g.date):'')+'</div></div><strong class="green">'+progress.toFixed(1)+'%</strong></div><div class="life-goal-numbers"><span>Накопичено<b>'+money(actual,g.currency)+'</b></span><span>Залишилось<b>'+money(remaining,g.currency)+'</b></span></div><div class="life-goal-track"><i style="width:'+progress+'%"></i></div><div class="life-goal-scenarios">'+esc(status)+(g.note?'<br>'+esc(g.note):'')+'</div><div class="flow-event-actions" style="margin-top:10px"><button type="button" class="secondary" onclick="editFinancialGoal(\''+esc(g.id)+'\')">Редагувати</button><button type="button" class="danger life-goal-delete" onclick="deleteFinancialGoal(\''+esc(g.id)+'\')">Видалити</button></div></article>'}).join('')||'<div class="empty">Поки немає цілей. Додай першу — ONYX почне відстежувати її прогрес.</div>'}
+function renderFinancialGoals(){const list=$('financialGoalsList');if(!list)return;if(!$('financialGoalAccount').dataset.ready){$('financialGoalCurrency').addEventListener('change',()=>updateFinancialGoalAccounts());$('financialGoalAccount').dataset.ready='1'}updateFinancialGoalAccounts($('financialGoalAccount').value);const goals=window.ONYXGoals.normalize(settings.financialGoals||[]);list.innerHTML=goals.map(g=>{const actual=window.ONYXGoals.current(g,accounts,accountBalance),progress=window.ONYXGoals.progress(actual,g.target),remaining=Math.max(0,g.target-actual),days=g.date?Math.ceil((new Date(g.date+'T23:59:59').getTime()-Date.now())/86400000):null,monthly=days>0?remaining/(days/30.4375):null,account=g.accountId?accounts.find(a=>String(a.id)===String(g.accountId)):null,status=actual>=g.target?'Ціль досягнута':days!==null&&days<0?'Термін минув':monthly!==null?'Потрібно '+money(monthly,g.currency)+'/міс.':'Без кінцевої дати';return '<article class="life-goal-card"><div class="life-goal-top"><div><div class="life-goal-title">'+esc(g.name)+'</div><div class="life-goal-meta">'+(account?'Рахунок: '+esc(account.name):'Ручне накопичення')+(g.date?' · до '+esc(g.date):'')+'</div></div><strong class="green">'+progress.toFixed(1)+'%</strong></div>'+itemsHtml+'<div class="life-goal-numbers"><span>Накопичено<b>'+money(actual,g.currency)+'</b></span><span>Залишилось<b>'+money(remaining,g.currency)+'</b></span></div><div class="life-goal-track"><i style="width:'+progress+'%"></i></div><div class="life-goal-scenarios">'+esc(status)+(g.note?'<br>'+esc(g.note):'')+'</div><div class="flow-event-actions" style="margin-top:10px"><button type="button" class="secondary" onclick="editFinancialGoal(\''+esc(g.id)+'\')">Редагувати</button><button type="button" class="danger life-goal-delete" onclick="deleteFinancialGoal(\''+esc(g.id)+'\')">Видалити</button></div></article>'}).join('')||'<div class="empty">Поки немає цілей. Додай першу — ONYX почне відстежувати її прогрес.</div>'}
 
 function makeId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function debtToday(){return new Date().toISOString().slice(0,10)}
@@ -1999,18 +2007,37 @@ function lwAdd(){const name=$('lwNewName').value.trim();if(!name)return;const c=
 function lwRename(id){const c=lwCfg(),a=c.areas.find(x=>x.id===id);if(!a)return;const n=prompt('Нова назва сфери',a.name);if(n===null)return;if(!n.trim())return alert('Назва не може бути порожньою.');a.name=n.trim();lwSave(c);lwRender()}
 function lwDelete(id){const c=lwCfg(),a=c.areas.find(x=>x.id===id);if(!a||!confirm('Видалити сферу «'+a.name+'»? Її прив’язки категорій буде знято.'))return;c.areas=c.areas.filter(x=>x.id!==id);Object.keys(c.mapping||{}).forEach(k=>{if(c.mapping[k]===id)delete c.mapping[k]});lwSave(c);lwRender()}
 function lwMap(cat,id){const c=lwCfg();if(id)c.mapping[cat]=id;else delete c.mapping[cat];lwSave(c);lwRender()}
+let wealthGoalDraftItems=[];
+function renderWealthGoalDraftItems(){
+ const host=$('wgDraftItems');if(!host)return;
+ host.innerHTML=wealthGoalDraftItems.length?wealthGoalDraftItems.map((item,i)=>'<div class="line"><div class="detail">'+esc(item.name)+'<br><small>'+wMoney(item.amount,$('wCurrency')?.value||'UAH')+'</small></div><button type="button" class="secondary" aria-label="Видалити підпункт" onclick="removeWealthGoalItem('+i+')">×</button></div>').join(''):'';
+ const total=wealthGoalDraftItems.reduce((sum,item)=>sum+item.amount,0);
+ if(wealthGoalDraftItems.length)$('wgTarget').value=String(total);
+}
+function addWealthGoalItem(){
+ const name=$('wgItemName').value.trim(),amount=Number($('wgItemAmount').value);
+ if(!name||!Number.isFinite(amount)||amount<=0){$('wgStatus').textContent='Вкажи назву підпункту та його вартість.';return}
+ wealthGoalDraftItems.push({id:'wgi-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),name,amount});
+ $('wgItemName').value='';$('wgItemAmount').value='';renderWealthGoalDraftItems();
+ $('wgStatus').textContent='Підпункт додано. Загальну суму перераховано.';
+}
+function removeWealthGoalItem(index){
+ if(!Number.isInteger(index)||index<0||index>=wealthGoalDraftItems.length)return;
+ wealthGoalDraftItems.splice(index,1);renderWealthGoalDraftItems();
+ $('wgStatus').textContent='Підпункт видалено. Перевір загальну суму цілі.';
+}
 async function addWealthGoal(){
- const name=$('wgName').value.trim(),target=Number($('wgTarget').value),saved=Number($('wgSaved').value||0),monthly=Number($('wgMonthly').value||0);
+ const name=$('wgName').value.trim(),items=wealthGoalDraftItems.map(item=>({...item})),itemTotal=items.reduce((sum,item)=>sum+item.amount,0),target=items.length?itemTotal:Number($('wgTarget').value),saved=Number($('wgSaved').value||0),monthly=Number($('wgMonthly').value||0);
  if(!name||!Number.isFinite(target)||target<=0||!Number.isFinite(saved)||saved<0||!Number.isFinite(monthly)||monthly<0){$('wgStatus').textContent='Перевір назву, цільову суму та внески.';return}
  const button=$('wgAddButton'),old=settings.wealth,goals=wGoalItems().slice(),id='wg-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
- const record={id,category:$('wgCategory').value,name,target,saved,monthly,date:$('wgDate').value||'',priority:$('wgPriority').value,currency:$('wCurrency').value,createdAt:new Date().toISOString()};
+ const record={id,category:$('wgCategory').value,name,target,saved,monthly,items,date:$('wgDate').value||'',priority:$('wgPriority').value,currency:$('wCurrency').value,createdAt:new Date().toISOString()};
  goals.push(record);const cfg=wCfg();cfg.goals=goals;settings.wealth=cfg;
  if(button){button.disabled=true;button.textContent='Зберігаємо…'}
  $('wgStatus').textContent='Перевіряємо запис у сховищі…';
  try{
   const ok=await persistVerifiedSnapshot('settings.wealth.goals',id);
   if(!ok){settings.wealth=old;$('wgStatus').textContent='Не вдалося підтвердити збереження. Введені дані залишилися у формі — нічого не вводь повторно.';return}
-  $('wgName').value='';$('wgTarget').value='';$('wgSaved').value='0';$('wgMonthly').value='0';$('wgDate').value='';
+  $('wgName').value='';$('wgTarget').value='';$('wgSaved').value='0';$('wgMonthly').value='0';$('wgDate').value='';wealthGoalDraftItems=[];renderWealthGoalDraftItems();
   $('wgStatus').textContent='Ціль збережено й перевірено у сховищі ONYX.';
   wRender();
  }catch(error){settings.wealth=old;$('wgStatus').textContent='Помилка збереження: '+(error?.message||'спробуй ще раз.')}
@@ -2047,7 +2074,7 @@ function renderWealthGoals(c,ret,inf,fx,years){
    const dateHit=found?new Date(Date.now()+found.m*30.4375*86400000).toLocaleDateString('uk-UA',{month:'short',year:'numeric'}):'понад 40 років';
    return '<span><b>'+sc.name+':</b> '+(saved>=goal?'вже накопичено':dateHit)+'</span>';
   }).join('');
-  const cat=({insurance:'Страхування та захист',child:'Народження дитини',school:'Школа',university:'Університет',travel:'Подорож',home:'Житло',car:'Автомобіль',retirement:'Пенсійний капітал',other:'Інша ціль'})[g.category]||'Інша ціль';
+  const itemsHtml=Array.isArray(g.items)&&g.items.length?'<div class="life-goal-scenarios"><strong>СКЛАД ЦІЛІ</strong>'+g.items.map(item=>'<div class="line"><span>'+esc(item.name)+'</span><b>'+wMoney(item.amount,currency)+'</b></div>').join('')+'<div class="line"><strong>Разом</strong><strong>'+wMoney(g.items.reduce((sum,item)=>sum+(Number(item.amount)||0),0),currency)+'</strong></div></div>':'';const cat=({insurance:'Страхування та захист',child:'Народження дитини',school:'Школа',university:'Університет',travel:'Подорож',home:'Житло',car:'Автомобіль',retirement:'Пенсійний капітал',other:'Інша ціль'})[g.category]||'Інша ціль';
   const date=g.date?'До '+new Date(g.date+'T12:00:00').toLocaleDateString('uk-UA'):'Без фіксованої дати';
   const plan=days!==null?(days<=0?'Термін цілі вже настав. Онови дату або суму.':required===null?'Немає курсу для розрахунку.':monthly>=required?'Плановий внесок достатній за базовим сценарієм.':'Потрібно збільшити внесок на '+wMoney(required-monthly,c)+'/міс.'):(hit?'За поточного внеску ціль орієнтовно через '+(hit.m/12).toFixed(1)+' років.':'За поточного внеску ціль не досягається в межах 40 років.');
   return '<article class="life-goal-card"><div class="life-goal-top"><div><div class="life-goal-title">'+esc(g.name)+'</div><div class="life-goal-meta">'+cat+' · '+date+' · пріоритет: '+({high:'високий',medium:'середній',low:'низький'}[g.priority]||'середній')+'</div></div><button type="button" class="secondary life-goal-delete" onclick="deleteWealthGoal(\''+esc(g.id)+'\')">Видалити</button></div><div class="life-goal-numbers"><span>Цільова сума<b>'+wMoney(g.target,currency)+'</b></span><span>Вже є<b>'+wMoney(g.saved,currency)+'</b></span><span>Щомісячно<b>'+wMoney(g.monthly,currency)+'</b></span><span>Прогрес<b>'+progress.toFixed(1)+'%</b></span></div><div class="life-goal-track"><i style="width:'+progress.toFixed(2)+'%"></i></div>'+(valid?'<div class="life-goal-scenarios"><strong>ПЛАН ДОСЯГНЕННЯ</strong><br>'+(days!==null?'Ціль з урахуванням інфляції: '+wMoney(futureGoal,c)+'<br>Потрібно відкладати: '+(required===null?'—':wMoney(required,c)+'/міс.')+'<br>Прогноз за твоїм внеском: '+wMoney(projectedValue,c)+(forecastGap!==null?' · '+(forecastGap>=0?'запас ':'нестача ')+wMoney(Math.abs(forecastGap),c):''):'Орієнтовний строк за поточним внеском: '+(hit?(hit.m/12).toFixed(1)+' років':'понад 40 років'))+'<br>'+esc(plan)+'</div><div class="life-goal-scenarios"><strong>ТРИ СЦЕНАРІЇ ДОСЯГНЕННЯ</strong><br>'+results+'</div>':'<div class="life-goal-scenarios">Немає курсу для конвертації '+currency+' у '+c+'. Суми показано в початковій валюті; прогноз тимчасово недоступний.</div>')+'</article>';
