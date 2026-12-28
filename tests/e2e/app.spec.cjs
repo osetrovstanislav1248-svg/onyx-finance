@@ -261,6 +261,30 @@ test('creates a monthly category budget and displays its limit', async ({ page }
   await expect(page.locator('#budgetCards')).toContainText('1 800');
 });
 
+test('keeps budget fields when durable storage cannot confirm a save', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window.localStorage, 'setItem', {
+      configurable: true,
+      value() { throw new DOMException('Simulated storage quota exceeded', 'QuotaExceededError'); }
+    });
+    Object.defineProperty(window, 'indexedDB', { configurable: true, value: null });
+    window.alert = () => {};
+  });
+  await page.goto('/');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Бюджети' }).click();
+  const month = await page.locator('#budgetMonth').inputValue();
+  await page.locator('#budgetMonth').fill(month);
+  await page.locator('#budgetCategory').fill('ONYX Unsaved Budget');
+  await page.locator('#budgetLimit').fill('765.43');
+  await page.locator('#budgetCurrency').selectOption('UAH');
+  await page.locator('#budgetForm button[type="submit"]').click();
+  await expect(page.locator('#budgetFormStatus')).toContainText('Не вдалося підтвердити збереження');
+  await expect(page.locator('#budgetCategory')).toHaveValue('ONYX Unsaved Budget');
+  await expect(page.locator('#budgetLimit')).toHaveValue('765.43');
+  await expect(page.locator('#budgetCards')).not.toContainText('ONYX Unsaved Budget');
+});
+
 test('creates a debt record without changing account balances', async ({ page }) => {
   await page.goto('/');
   await page.locator('#bassets').click();
