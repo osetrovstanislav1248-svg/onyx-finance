@@ -2216,13 +2216,29 @@ nav button:focus-visible{outline-offset:1px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 
-<!-- Zero-default amount entry: first keystroke replaces the initial zero. -->
+<!-- Amount fields: start clean when a zero placeholder/default is focused. -->
 <script>
 (function(){
- const numberInput=e=>e.target instanceof HTMLInputElement&&e.target.type==="number"&&!e.target.disabled&&!e.target.readOnly;
- document.addEventListener("focusin",e=>{if(!numberInput(e)||e.target.value.trim()!=="0")return;e.target.dataset.onyxClearedZero="1";e.target.value="";},true);
- document.addEventListener("input",e=>{if(numberInput(e)&&e.target.dataset.onyxClearedZero)delete e.target.dataset.onyxClearedZero;},true);
- document.addEventListener("focusout",e=>{if(!numberInput(e)||!e.target.dataset.onyxClearedZero)return;if(e.target.value.trim()==="")e.target.value="0";delete e.target.dataset.onyxClearedZero;},true);
+ const ids=["amount","operationEditAmount","operationEditReceived"];
+ const fields=ids.map(id=>document.getElementById(id)).filter(Boolean);
+ const isZero=el=>el instanceof HTMLInputElement&&el.type==="number"&&el.value!==""&&Number(el.value)===0;
+ function clearZero(el){
+  if(!isZero(el))return false;
+  el.dataset.onyxClearedZero="1";
+  el.value="";
+  return true;
+ }
+ fields.forEach(el=>{
+  el.addEventListener("focus",()=>clearZero(el));
+  el.addEventListener("pointerdown",()=>{if(document.activeElement!==el)clearZero(el);});
+  el.addEventListener("keydown",event=>{
+   if(isZero(el)&&(/^[0-9]$/.test(event.key)||event.key==="."||event.key===","))clearZero(el);
+  });
+  el.addEventListener("beforeinput",event=>{
+   if(isZero(el)&&event.inputType==="insertText")clearZero(el);
+  });
+  el.addEventListener("input",()=>{if(el.dataset.onyxClearedZero)delete el.dataset.onyxClearedZero;});
+ });
 })();
 </script>
 
