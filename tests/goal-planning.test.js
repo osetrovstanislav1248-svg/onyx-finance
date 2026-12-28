@@ -4,3 +4,6 @@ test('forecast averages three full months, excluding current month',()=>{const r
 test('forecast falls back to planned contribution without history',()=>{const r=G.forecast({saved:100,target:1100,monthly:250},new Date(2026,11,1));assert.equal(r.monthsNeeded,4);assert.equal(r.usedActualHistory,false)});
 test('priority allocation weights, caps, and respects the shared pool',()=>{const r=G.allocate([{id:'h',target:10000,priority:'high'},{id:'m',target:10000,priority:'medium'},{id:'l',target:10000,priority:'low'}],600);assert.ok(r.allocations.h>r.allocations.m&&r.allocations.m>r.allocations.l);assert.equal(r.total,600)});
 test('priority allocation leaves excess unallocated when goals are nearly funded',()=>{const r=G.allocate([{id:'a',target:100,saved:90,priority:'high'}],500);assert.equal(r.total,10);assert.equal(r.unallocated,490)});
+
+test('current month only does not suppress planned forecast',()=>{const r=G.forecast({saved:100,target:1100,monthly:250,contributions:[{id:'x',date:'2026-12-02',amount:1000}]},new Date(2026,11,28));assert.equal(r.monthsNeeded,4);assert.equal(r.usedActualHistory,false)});
+test('zero contributions are excluded',()=>{assert.equal(G.rows({contributions:[{id:'x',date:'2026-12-01',amount:0}]}).length,0)});
