@@ -78,7 +78,7 @@
       const accountId = operation.accountId || fallbackAccountId;
       return {
         ...operation,
-        kind: operation.kind || operation.k || (operation.type === 'income' || operation.type === 'expense' ? operation.type : 'expense'),
+        kind: operation.type === 'income' || operation.type === 'expense' ? operation.type : (operation.kind || operation.k || 'expense'),
         accountId: accountIds.has(accountId) ? accountId : accountId,
         currency,
         amountMinor: Number.isSafeInteger(amountMinor) ? amountMinor : 0,
@@ -145,7 +145,7 @@
           balance += amount;
         }
       } else if (String(op.accountId) === String(account.id)) {
-        const kind = op.kind || op.k || (op.type === 'income' || op.type === 'expense' ? op.type : '');
+        const kind = op.type === 'income' || op.type === 'expense' ? op.type : (op.kind || op.k || '');
         if (kind !== 'income' && kind !== 'expense') continue;
         const amount = op.amountMinor != null && Number.isSafeInteger(Number(op.amountMinor))
           ? Number(op.amountMinor) : toMinorUnits(op.n ?? op.amount ?? 0);
