@@ -5,10 +5,10 @@
  const TX_TYPES=Object.freeze({contribution:'Додаткове вкладення',purchase:'Купівля часток',income:'Оренда / дивіденди / дохід',expense:'Ремонт / комісія / витрата',valuation:'Оновлення оцінки',sale:'Продаж'});
  function validate(input){
   if(!input||typeof input!=='object')throw new Error('Некоректний запис інвестиції.');
-  const name=String(input.name||'').trim(),type=String(input.assetType||'other'),currency=String(input.currency||'UAH').toUpperCase();
+  const type=String(input.assetType||'other'),currency=String(input.currency||'UAH').toUpperCase();
   const value=Number(input.value),invested=Number(input.invested),income=Number(input.income||0),costs=Number(input.costs||0),units=input.units==null||input.units===''?null:Number(input.units);
-  if(!name)throw new Error('Вкажи назву активу або проєкту.');
   if(!Object.prototype.hasOwnProperty.call(TYPES,type))throw new Error('Невідомий тип інвестиції.');
+  const name=String(input.name||'').trim()||TYPES[type];
   if(!/^[A-Z]{3}$/.test(currency))throw new Error('Перевір валюту.');
   for(const [label,n] of [['Поточна оцінка',value],['Вкладено',invested],['Отриманий дохід',income],['Додаткові витрати',costs]])if(!Number.isFinite(n)||n<0)throw new Error(label+' має бути невід’ємною сумою.');
   if(units!==null&&(!Number.isFinite(units)||units<0))throw new Error('Кількість одиниць має бути невід’ємною.');
