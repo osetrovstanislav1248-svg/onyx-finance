@@ -2395,6 +2395,19 @@ button.danger:active{background:rgba(143,63,74,.28)}
  #home>.home-monthly .stat small{font-size:7px;letter-spacing:.35px}
  #home>.home-monthly .stat strong{font-size:14px}
 }
+/* COMPACT DASHBOARD BALANCE — reduce vertical footprint on phones and desktop. */
+#home>.hero{padding:15px 18px;min-height:unset}
+#home>.hero>small{font-size:9px;letter-spacing:1.35px}
+#home>.hero .big{font-size:clamp(25px,4.2vw,34px);line-height:1.15;letter-spacing:-1.2px;margin:6px 0 2px}
+@media(max-width:600px){
+ #home>.hero{padding:13px 15px;margin-bottom:9px}
+ #home>.hero .big{font-size:clamp(23px,7vw,29px);letter-spacing:-.9px;margin:5px 0 1px}
+ #home>.hero>small{font-size:8px;letter-spacing:1px}
+}
+@media(max-width:360px){
+ #home>.hero{padding:12px 13px}
+ #home>.hero .big{font-size:24px}
+}
 </style>
 
 </body>
