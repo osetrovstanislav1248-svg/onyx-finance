@@ -436,7 +436,7 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 <label>Назва рахунку</label><input id="newAccountName" placeholder="Наприклад, Monobank" required>
 <label>Тип рахунку</label><select id="newAccountType"><option>Готівка</option><option>Банківська картка</option><option>Банківський рахунок</option><option>Депозит</option><option>Заощадження</option><option>Інше</option></select>
 <label>Валюта рахунку</label><select id="newAccountCurrency"><option value="UAH">UAH — гривня</option><option value="USD">USD — долар США</option><option value="EUR">EUR — євро</option><option value="PLN">PLN — злотий</option><option value="GBP">GBP — фунт</option></select><label>Початковий залишок</label><input id="newAccountBalance" type="number" step="0.01" value="0" required>
-<button type="submit">Створити рахунок</button></form><p class="hint">Початковий залишок — це сума, яка вже була на рахунку до початку обліку.</p></section>
+<button type="submit" id="accountSubmit">Створити рахунок</button><p id="accountFormStatus" class="hint" role="status" aria-live="polite"></p></form><p class="hint">Початковий залишок — це сума, яка вже була на рахунку до початку обліку.</p></section>
 </div>
 <div id="budgets" class="hidden">
 <section><div class="line"><div><div class="eyebrow">КОНТРОЛЬ ВИТРАТ</div><h3>Місячні бюджети</h3></div><span class="pill" id="budgetMonthLabel">—</span></div>
@@ -1098,7 +1098,40 @@ function saveOperationEdit(){
  if(!save()){Object.assign(x,before);$('operationEditStatus').textContent='Не вдалося зберегти зміни. Початковий запис відновлено; перевір вільне місце на пристрої.';return}
  closeOperationEdit();render();renderHistory();
 }
-function createAccount(){const name=$('newAccountName').value.trim(),type=$('newAccountType').value,opening=Number($('newAccountBalance').value),currency=$('newAccountCurrency').value;if(!name||!Number.isFinite(opening))return;if(accounts.some(a=>a.name.toLowerCase()===name.toLowerCase())){alert('Рахунок із такою назвою вже існує.');return}accounts.push({id:makeId(),name,type,opening,currency,openingBalanceMinor:Math.round(opening*100)});save();$('accountForm').reset();$('newAccountBalance').value='0';render();refreshAccountSelects()}
+let accountSubmissionLocked=false;
+async function createAccount(){
+ if(accountSubmissionLocked)return;
+ accountSubmissionLocked=true;
+ const button=$('accountSubmit'),status=$('accountFormStatus');
+ const previousText=button.textContent;
+ try{
+  const name=$('newAccountName').value.trim(),type=$('newAccountType').value,opening=Number($('newAccountBalance').value),currency=$('newAccountCurrency').value;
+  if(!name||!Number.isFinite(opening)){status.textContent='Перевір назву та початковий залишок.';return}
+  if(accounts.some(a=>a.name.toLowerCase()===name.toLowerCase())){status.textContent='Рахунок із такою назвою вже існує.';return}
+  const account={id:makeId(),name,type,opening,currency,openingBalanceMinor:Math.round(opening*100)};
+  accounts.push(account);
+  button.disabled=true;button.textContent='Зберігаємо…';status.textContent='Перевіряємо збереження рахунку…';
+  let durable=false;
+  try{
+   const localOK=save();
+   if(localOK){try{const stored=JSON.parse(localStorage.getItem(KEY)||'null');durable=Array.isArray(stored?.accounts)&&stored.accounts.some(x=>String(x.id)===String(account.id))}catch(e){}}
+   if(!durable&&window.ONYXOfflineStore){
+    const savedAt=Date.now(),written=await window.ONYXOfflineStore.persist(currentData(),{savedAt});
+    const snapshot=await window.ONYXOfflineStore.readLatest();
+    durable=!!written&&!!snapshot&&Array.isArray(snapshot.payload?.accounts)&&snapshot.payload.accounts.some(x=>String(x.id)===String(account.id));
+   }
+  }catch(error){durable=false}
+  if(!durable){
+   const index=accounts.indexOf(account);if(index>=0)accounts.splice(index,1);
+   status.textContent='Не вдалося підтвердити збереження. Рахунок не додано; введені поля залишилися — спробуй ще раз або створи резервну копію.';
+   return;
+  }
+  $('accountForm').reset();$('newAccountBalance').value='0';status.textContent='Рахунок збережено та перевірено.';
+  render();refreshAccountSelects();
+ }finally{
+  button.disabled=false;button.textContent=previousText;accountSubmissionLocked=false;
+ }
+}
 function deleteAccount(id){const used=ops.some(x=>x.type==='transfer'?(x.from===id||x.to===id):x.accountId===id);if(used){alert('Не можна видалити рахунок, у якому вже є операції. Спочатку перенеси або видали ці операції.');return}const linkedGoal=(settings.financialGoals||[]).some(g=>String(g.accountId)===String(id));const linkedAsset=assets.some(a=>String(a.linkedAccountId||'')===String(id));const linkedInvestment=investmentTransactions.some(t=>String(t.accountId||'')===String(id));const hasReconciliation=reconciliations.some(r=>String(r.accountId)===String(id));const hasWishAllocation=(settings.wishlist||[]).some(w=>(w.allocations||[]).some(a=>String(a.accountId)===String(id)));if(linkedGoal||linkedAsset||linkedInvestment||hasReconciliation||hasWishAllocation){const reasons=[linkedGoal?'фінансова ціль':null,linkedAsset?'актив або майно':null,linkedInvestment?'журнал інвестицій':null,hasReconciliation?'історія звірок':null,hasWishAllocation?'резерв у бажанні':null].filter(Boolean).join(', ');alert('Не можна видалити рахунок: на нього посилаються збережені дані ('+reasons+'). Спочатку зміни або відв’яжи ці записи, щоб не втратити історію.');return}if(accounts.length===1){alert('Потрібен хоча б один рахунок.');return}if(confirm('Видалити цей рахунок?')){accounts=accounts.filter(a=>a.id!==id);save();render();refreshAccountSelects();renderReconciliationSelect()}}
 function renderReconciliationSelect(){const el=$('reconcileAccount');if(!el)return;const selected=el.value;el.innerHTML=accounts.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' · '+esc(a.currency||'UAH')+'</option>').join('');if(accounts.some(a=>String(a.id)===String(selected)))el.value=selected;renderReconciliationExpected()}
 function renderReconciliationExpected(){const id=$('reconcileAccount')?.value,a=accounts.find(x=>String(x.id)===String(id));if(!a){$('reconcileExpected').textContent='—';$('reconcilePreview').textContent='Спочатку створи рахунок.';return}const expected=window.ONYXReconciliation.calculatedBalance(a,ops);$('reconcileExpected').textContent=money(expected,a.currency||'UAH');renderReconciliationPreview()}
