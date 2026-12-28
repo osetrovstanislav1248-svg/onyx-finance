@@ -122,6 +122,40 @@
     };
   }
 
+  function calculateAccountBalanceMinor(account, operations) {
+    if (!account || typeof account !== 'object' || account.id == null) throw new TypeError('A valid account is required');
+    const opening = account.opening != null && account.opening !== ''
+      ? toMinorUnits(account.opening)
+      : account.openingBalance != null && account.openingBalance !== ''
+        ? toMinorUnits(account.openingBalance)
+        : account.openingBalanceMinor != null ? Number(account.openingBalanceMinor) : 0;
+    if (!Number.isSafeInteger(opening)) throw new RangeError('Invalid account opening balance');
+    let balance = opening;
+    for (const op of Array.isArray(operations) ? operations : []) {
+      if (!op || typeof op !== 'object') continue;
+      if (op.type === 'transfer') {
+        if (String(op.from) === String(account.id)) {
+          const amount = op.sourceAmountMinor != null && Number.isSafeInteger(Number(op.sourceAmountMinor))
+            ? Number(op.sourceAmountMinor) : toMinorUnits(op.sourceAmount ?? op.amount ?? op.n ?? 0);
+          balance -= amount;
+        }
+        if (String(op.to) === String(account.id)) {
+          const amount = op.destinationAmountMinor != null && Number.isSafeInteger(Number(op.destinationAmountMinor))
+            ? Number(op.destinationAmountMinor) : toMinorUnits(op.destinationAmount ?? op.amount ?? op.n ?? 0);
+          balance += amount;
+        }
+      } else if (String(op.accountId) === String(account.id)) {
+        const kind = op.kind || op.k || (op.type === 'income' || op.type === 'expense' ? op.type : '');
+        if (kind !== 'income' && kind !== 'expense') continue;
+        const amount = op.amountMinor != null && Number.isSafeInteger(Number(op.amountMinor))
+          ? Number(op.amountMinor) : toMinorUnits(op.n ?? op.amount ?? 0);
+        balance += kind === 'income' ? amount : -amount;
+      }
+      if (!Number.isSafeInteger(balance)) throw new RangeError('Account balance exceeds safe minor-unit range');
+    }
+    return balance;
+  }
+
   function createTransfer(input) {
     const data = input && typeof input === 'object' ? input : {};
     const sourceAmount = Number(data.sourceAmount);
@@ -293,6 +327,7 @@
     migrate,
     validateBackup,
     createTransfer,
+    calculateAccountBalanceMinor,
     convertMinorUnits,
     buildRatesToUSD,
     calculateCryptoPortfolio
