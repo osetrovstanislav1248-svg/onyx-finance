@@ -208,6 +208,7 @@ nav button{font-size:10px;gap:5px;padding:8px 3px 8px}
 @media(max-width:600px){.flow-section-head{align-items:flex-start}.flow-event{grid-template-columns:minmax(0,1fr)}.flow-event-amount{text-align:left}.flow-event-actions{justify-content:flex-start}.flow-filter-row{margin-right:-5px}}
 
 /* LIFE GOALS — personal milestones and protection reserves */
+ .goal-allocation-box{margin:14px 0;padding:14px;border:1px solid rgba(0,200,120,.22);border-radius:15px;background:rgba(0,200,120,.045)}.goal-fact{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.goal-fact>div{padding:9px;border:1px solid rgba(121,164,133,.13);border-radius:11px}.goal-fact small{display:block;color:#91a99a;font-size:10px}.goal-fact strong{display:block;margin-top:4px;font-size:13px}.goal-contribution{display:grid;grid-template-columns:1fr 1fr auto;gap:7px;align-items:end;margin-top:10px}@media(max-width:420px){.goal-contribution{grid-template-columns:1fr 1fr}.goal-contribution button{grid-column:1/-1}}
 .life-goals{border-color:rgba(0,200,120,.25);background:radial-gradient(ellipse at 100% 0%,rgba(0,200,120,.08),transparent 42%),linear-gradient(145deg,rgba(19,29,22,.98),rgba(12,18,14,.98))}
 .life-goal-list{display:grid;gap:10px;margin-top:15px}.life-goal-card{padding:15px;border:1px solid rgba(121,164,133,.18);border-radius:16px;background:rgba(7,14,10,.55)}.life-goal-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.life-goal-title{font-weight:650;color:#e8f6ec}.life-goal-meta{font-size:10px;color:#91a99a;margin-top:4px}.life-goal-numbers{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.life-goal-numbers span{font-size:11px;color:#91a99a}.life-goal-numbers b{display:block;color:#e8f6ec;font-size:14px;margin-top:3px}.life-goal-track{height:7px;border-radius:9px;background:#1b2a20;overflow:hidden}.life-goal-track i{display:block;height:100%;background:linear-gradient(90deg,#008b50,#00c878);border-radius:9px}.life-goal-scenarios{font-size:11px;line-height:1.65;color:#a9bdb0;margin-top:10px}.life-goal-delete{padding:5px 9px;min-height:30px;font-size:11px;flex-shrink:0}
 .life-wheel{overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#123c29 0%,#101712 58%,#0b100d 100%);border-color:#286344}.lw-chart-wrap{max-width:460px;margin:10px auto 2px;padding:8px;border-radius:22px;background:radial-gradient(circle,#183b2a 0%,#0c1710 70%);border:1px solid #31533d;box-shadow:inset 0 0 30px #00c87812,0 15px 35px #0005}.lw-area-card{padding:13px 14px;border:1px solid #294435;border-radius:15px;background:linear-gradient(135deg,#142219,#0c130e);margin:8px 0}.lw-area-head{display:flex;align-items:center;gap:8px}.lw-area-head strong{flex:1}.lw-area-actions{display:flex;gap:4px}.lw-area-actions button{padding:6px 9px;font-size:12px;min-width:32px}.lw-area-meta{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:7px;font-size:12px;color:#91a99a}.lw-area-meta b{color:#00c878;font-size:15px}.lw-area-card input[type=range]{accent-color:#00c878;padding:0;margin:9px 0 0}.lw-category-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #24382b}.lw-category-row select{margin:0;padding:9px;font-size:12px}.lw-category-row small{display:block}@media(max-width:430px){.lw-category-row{grid-template-columns:1fr}.lw-area-actions button{padding:6px 7px}}
@@ -611,7 +612,7 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 <div><label>Відкладати щомісяця</label><input id="wgMonthly" type="number" min="0" step="any" value="0"></div>
 <div><label>Бажана дата</label><input id="wgDate" type="date"></div>
 <div><label>Пріоритет</label><select id="wgPriority"><option value="high">Високий</option><option value="medium" selected>Середній</option><option value="low">Низький</option></select></div>
-</div><button id="wgAddButton" type="button" onclick="addWealthGoal()">＋ Додати ціль</button><p id="wgStatus" class="wn" role="status"></p><div id="wgList" class="life-goal-list"></div></section>
+</div><button id="wgAddButton" type="button" onclick="addWealthGoal()">＋ Додати ціль</button><p id="wgStatus" class="wn" role="status"></p><div class="goal-allocation-box"><label for="wgMonthlyPool">Спільний бюджет на всі цілі · за місяць</label><div class="grid"><input id="wgMonthlyPool" type="number" min="0" step="0.01" placeholder="Наприклад, 10000"><button type="button" class="secondary" onclick="applyGoalAllocation()">Розподілити за пріоритетом</button></div><p class="wn" id="wgAllocationStatus">Розподіл зважує пріоритети та не перевищує заданий спільний бюджет.</p></div><div id="wgList" class="life-goal-list"></div></section>
 <section id="wealth-timeline" data-mode-min="pro"><h3>Контрольні точки</h3><div id="wTimeline"></div><p class="wn">Авто: середнє за три попередні повні місяці, включно з нульовими. Перекази виключено. Конвертація за останніми збереженими курсами, не історичними. Інфляція та курс — окремі параметри. Для плану введи бажану зміну потоку. Модель не гарантія, без податків, комісій і непередбачених змін. Від’ємний баланс означає дефіцит, не борг.</p><button type="button" class="secondary" onclick="tab('home')">← До огляду</button></section></div>
 
 <div id="wishlist" class="hidden">
@@ -650,6 +651,7 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 <script src="./src/data-integrity.js"></script>
 <script src="./src/operation-guards.js"></script>
 <script src="./src/goals.js"></script>
+<script src="./src/goal-planning.js"></script>
 <script src="./src/budgets.js"></script>
 <script src="./src/cashflow.js"></script>
 <script src="./src/analytics.js"></script>
@@ -1999,6 +2001,8 @@ function lwAdd(){const name=$('lwNewName').value.trim();if(!name)return;const c=
 function lwRename(id){const c=lwCfg(),a=c.areas.find(x=>x.id===id);if(!a)return;const n=prompt('Нова назва сфери',a.name);if(n===null)return;if(!n.trim())return alert('Назва не може бути порожньою.');a.name=n.trim();lwSave(c);lwRender()}
 function lwDelete(id){const c=lwCfg(),a=c.areas.find(x=>x.id===id);if(!a||!confirm('Видалити сферу «'+a.name+'»? Її прив’язки категорій буде знято.'))return;c.areas=c.areas.filter(x=>x.id!==id);Object.keys(c.mapping||{}).forEach(k=>{if(c.mapping[k]===id)delete c.mapping[k]});lwSave(c);lwRender()}
 function lwMap(cat,id){const c=lwCfg();if(id)c.mapping[cat]=id;else delete c.mapping[cat];lwSave(c);lwRender()}
+function applyGoalAllocation(){const pool=Number($('wgMonthlyPool').value);try{const result=ONYXGoalPlanning.allocate(wGoalItems(),pool),old=settings.wealth,cfg=wCfg();cfg.goalMonthlyPool=pool;cfg.goals=wGoalItems().map(g=>({...g,monthly:Number(result.allocations[g.id]||0),allocationMode:'shared'}));settings.wealth=cfg;if(!save()){settings.wealth=old;throw Error('Не вдалося зберегти розподіл.')} $('wgAllocationStatus').textContent='Розподілено '+wMoney(result.total,$('wCurrency').value)+'. Не розподілено: '+wMoney(result.unallocated,$('wCurrency').value)+'.';wRender()}catch(e){$('wgAllocationStatus').textContent=e.message}}
+async function addGoalContribution(id){const amount=Number($('wgContribution_'+id).value),date=$('wgContributionDate_'+id).value||new Date().toISOString().slice(0,10);if(!Number.isFinite(amount)||amount<=0||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||date>new Date().toISOString().slice(0,10)){alert('Вкажи додатну суму та дату не пізніше сьогодні.');return}const old=settings.wealth,cfg=wCfg();cfg.goals=wGoalItems().map(g=>g.id===id?{...g,saved:Number(g.saved||0)+amount,contributions:ONYXGoalPlanning.rows(g).concat({id:makeId(),date,amount})}:g);settings.wealth=cfg;if(!save()){settings.wealth=old;alert('Не вдалося зберегти внесок.');return}wRender()}
 async function addWealthGoal(){
  const name=$('wgName').value.trim(),target=Number($('wgTarget').value),saved=Number($('wgSaved').value||0),monthly=Number($('wgMonthly').value||0);
  if(!name||!Number.isFinite(target)||target<=0||!Number.isFinite(saved)||saved<0||!Number.isFinite(monthly)||monthly<0){$('wgStatus').textContent='Перевір назву, цільову суму та внески.';return}
@@ -2023,34 +2027,12 @@ async function deleteWealthGoal(id){
  $('wgStatus').textContent='Зміни збережено.';wRender()
 }
 function renderWealthGoals(c,ret,inf,fx,years){
- const goals=wGoalItems(),host=$('wgList');if(!host)return;
- $('wgCount').textContent=goals.length+' цілей';
+ const goals=wGoalItems(),host=$('wgList');if(!host)return;$('wgCount').textContent=goals.length+' цілей';
+ if(!$('wgMonthlyPool').dataset.ready){$('wgMonthlyPool').value=wCfg().goalMonthlyPool??'';$('wgMonthlyPool').dataset.ready='1'}
  if(!goals.length){host.innerHTML='<p class="empty">Тут з’являться твої цілі: страховий резерв, дитина, освіта, подорожі та великі покупки.</p>';return}
- const scenarios=[{id:'P',name:'Обережний',dr:-2,di:2},{id:'B',name:'Базовий',dr:0,di:0},{id:'O',name:'Оптимістичний',dr:2,di:-1}];
- host.innerHTML=goals.map(g=>{
-  const currency=g.currency||c,converted=currency===c?1:wConvert(1,currency,c),valid=converted!==null;
-  const goal=valid?g.target*converted:g.target,saved=valid?g.saved*converted:g.saved,monthly=valid?g.monthly*converted:g.monthly;
-  const progress=goal>0?Math.max(0,Math.min(100,saved/goal*100)):0;
-  const days=g.date?Math.ceil((new Date(g.date+'T23:59:59').getTime()-Date.now())/86400000):null;
-  const months=days!==null?Math.max(1,Math.ceil(days/30.4375)):years*12;
-  const futureGoal=goal*Math.pow(1+inf/100,months/12);
-  const required=valid&&days!==null&&days>0?Math.max(0,wRequired(saved,futureGoal,ret,0,months)):null;
-  const projected=wForecast(saved,monthly,ret,0,Math.max(1,Math.ceil(months/12)))[Math.min(months,Math.max(1,Math.ceil(months/12))*12)];
-  const projectedValue=projected?projected.n:saved;
-  const forecastGap=days!==null?projectedValue-futureGoal:null;
-  const longRows=wForecast(saved,monthly,ret,0,40);
-  const hit=longRows.find(r=>r.m>0&&r.n>=goal*Math.pow(1+inf/100,r.m/12));
-  const results=scenarios.map(sc=>{
-   const rr=Math.max(-99,ret+sc.dr),ii=Math.max(-5,Math.min(50,inf+sc.di));
-   const rows=wForecast(saved,monthly,rr,0,40);
-   const found=rows.find(r=>r.m>0&&r.n>=goal*Math.pow(1+ii/100,r.m/12));
-   const dateHit=found?new Date(Date.now()+found.m*30.4375*86400000).toLocaleDateString('uk-UA',{month:'short',year:'numeric'}):'понад 40 років';
-   return '<span><b>'+sc.name+':</b> '+(saved>=goal?'вже накопичено':dateHit)+'</span>';
-  }).join('');
-  const cat=({insurance:'Страхування та захист',child:'Народження дитини',school:'Школа',university:'Університет',travel:'Подорож',home:'Житло',car:'Автомобіль',retirement:'Пенсійний капітал',other:'Інша ціль'})[g.category]||'Інша ціль';
-  const date=g.date?'До '+new Date(g.date+'T12:00:00').toLocaleDateString('uk-UA'):'Без фіксованої дати';
-  const plan=days!==null?(days<=0?'Термін цілі вже настав. Онови дату або суму.':required===null?'Немає курсу для розрахунку.':monthly>=required?'Плановий внесок достатній за базовим сценарієм.':'Потрібно збільшити внесок на '+wMoney(required-monthly,c)+'/міс.'):(hit?'За поточного внеску ціль орієнтовно через '+(hit.m/12).toFixed(1)+' років.':'За поточного внеску ціль не досягається в межах 40 років.');
-  return '<article class="life-goal-card"><div class="life-goal-top"><div><div class="life-goal-title">'+esc(g.name)+'</div><div class="life-goal-meta">'+cat+' · '+date+' · пріоритет: '+({high:'високий',medium:'середній',low:'низький'}[g.priority]||'середній')+'</div></div><button type="button" class="secondary life-goal-delete" onclick="deleteWealthGoal(\''+esc(g.id)+'\')">Видалити</button></div><div class="life-goal-numbers"><span>Цільова сума<b>'+wMoney(g.target,currency)+'</b></span><span>Вже є<b>'+wMoney(g.saved,currency)+'</b></span><span>Щомісячно<b>'+wMoney(g.monthly,currency)+'</b></span><span>Прогрес<b>'+progress.toFixed(1)+'%</b></span></div><div class="life-goal-track"><i style="width:'+progress.toFixed(2)+'%"></i></div>'+(valid?'<div class="life-goal-scenarios"><strong>ПЛАН ДОСЯГНЕННЯ</strong><br>'+(days!==null?'Ціль з урахуванням інфляції: '+wMoney(futureGoal,c)+'<br>Потрібно відкладати: '+(required===null?'—':wMoney(required,c)+'/міс.')+'<br>Прогноз за твоїм внеском: '+wMoney(projectedValue,c)+(forecastGap!==null?' · '+(forecastGap>=0?'запас ':'нестача ')+wMoney(Math.abs(forecastGap),c):''):'Орієнтовний строк за поточним внеском: '+(hit?(hit.m/12).toFixed(1)+' років':'понад 40 років'))+'<br>'+esc(plan)+'</div><div class="life-goal-scenarios"><strong>ТРИ СЦЕНАРІЇ ДОСЯГНЕННЯ</strong><br>'+results+'</div>':'<div class="life-goal-scenarios">Немає курсу для конвертації '+currency+' у '+c+'. Суми показано в початковій валюті; прогноз тимчасово недоступний.</div>')+'</article>';
+ const scenarios=[{name:'Обережний',dr:-2,di:2},{name:'Базовий',dr:0,di:0},{name:'Оптимістичний',dr:2,di:-1}];
+ host.innerHTML=goals.map(g=>{const currency=g.currency||c,converted=currency===c?1:wConvert(1,currency,c),valid=converted!==null,goal=valid?g.target*converted:g.target,saved=valid?g.saved*converted:g.saved,monthly=valid?g.monthly*converted:g.monthly,progress=goal>0?Math.max(0,Math.min(100,saved/goal*100)):0,actual=ONYXGoalPlanning.planActual(g),fc=ONYXGoalPlanning.forecast(g),days=g.date?Math.ceil((new Date(g.date+'T23:59:59').getTime()-Date.now())/86400000):null,months=days!==null?Math.max(1,Math.ceil(days/30.4375)):years*12,futureGoal=goal*Math.pow(1+inf/100,months/12),required=valid&&days!==null&&days>0?Math.max(0,wRequired(saved,futureGoal,ret,0,months)):null,projected=wForecast(saved,monthly,ret,0,Math.max(1,Math.ceil(months/12)))[Math.min(months,Math.max(1,Math.ceil(months/12))*12)],projectedValue=projected?projected.n:saved,forecastGap=days!==null?projectedValue-futureGoal:null,forecastText=fc.monthsNeeded===0?'Вже досягнуто':fc.monthsNeeded===null?'Немає внесків для прогнозу':fc.projectedDate.toLocaleDateString('uk-UA',{month:'long',year:'numeric'}),plan=days!==null?(days<=0?'Термін цілі вже настав.':required===null?'Немає курсу для розрахунку.':monthly>=required?'Плановий внесок достатній.':'Потрібно додати '+wMoney(required-monthly,c)+'/міс.'):(fc.monthsNeeded===null?'Вкажи внесок для прогнозу.':'Орієнтир: '+fc.monthsNeeded+' міс.'),cat=({insurance:'Страхування та захист',child:'Народження дитини',school:'Школа',university:'Університет',travel:'Подорож',home:'Житло',car:'Автомобіль',retirement:'Пенсійний капітал',other:'Інша ціль'})[g.category]||'Інша ціль',scenarioRows=scenarios.map(sc=>{const rr=Math.max(-99,ret+sc.dr),ii=Math.max(-5,Math.min(50,inf+sc.di)),rows=wForecast(saved,monthly,rr,0,Math.max(1,Math.ceil(months/12))),found=rows.find(r=>r.m>0&&r.n>=goal*Math.pow(1+ii/100,r.m/12));return '<span><b>'+sc.name+':</b> '+(saved>=goal?'вже накопичено':found?new Date(Date.now()+found.m*30.4375*86400000).toLocaleDateString('uk-UA',{month:'short',year:'numeric'}):'понад 40 років')+'</span>'}).join('');
+ return '<article class="life-goal-card"><div class="life-goal-top"><div><div class="life-goal-title">'+esc(g.name)+'</div><div class="life-goal-meta">'+cat+' · '+(g.date?'До '+new Date(g.date+'T12:00:00').toLocaleDateString('uk-UA'):'Без фіксованої дати')+' · пріоритет: '+({high:'високий',medium:'середній',low:'низький'}[g.priority]||'середній')+'</div></div><button type="button" class="secondary life-goal-delete" onclick="deleteWealthGoal(\''+esc(g.id)+'\')">Видалити</button></div><div class="life-goal-numbers"><span>Цільова сума<b>'+wMoney(g.target,currency)+'</b></span><span>Вже є<b>'+wMoney(g.saved,currency)+'</b></span><span>План / міс.<b>'+wMoney(g.monthly,currency)+'</b></span><span>Прогрес<b>'+progress.toFixed(1)+'%</b></span></div><div class="life-goal-track"><i style="width:'+progress.toFixed(2)+'%"></i></div><div class="goal-fact"><div><small>ПЛАН ЗА МІСЯЦЬ</small><strong>'+wMoney(actual.planned,currency)+'</strong></div><div><small>ФАКТИЧНО ВНЕСЕНО</small><strong>'+wMoney(actual.actual,currency)+'</strong></div></div><div class="life-goal-track"><i style="width:'+(actual.planned?Math.min(100,Math.max(0,actual.percent)):0)+'%;background:#8eb5ff"></i></div><div class="life-goal-scenarios">Відхилення від плану: <strong>'+wMoney(actual.delta,currency)+'</strong><br>Прогноз за середнім внеском: <strong>'+forecastText+'</strong><br>'+esc(plan)+'</div><div class="goal-contribution"><div><label>Новий внесок</label><input id="wgContribution_'+esc(g.id)+'" type="number" min="0.01" step="0.01" placeholder="Сума"></div><div><label>Дата внеску</label><input id="wgContributionDate_'+esc(g.id)+'" type="date" value="'+new Date().toISOString().slice(0,10)+'" max="'+new Date().toISOString().slice(0,10)+'"></div><button type="button" class="secondary" onclick="addGoalContribution(\''+esc(g.id)+'\')">＋ Зафіксувати внесок</button></div><div class="life-goal-scenarios"><strong>ТРИ СЦЕНАРІЇ ДОСЯГНЕННЯ</strong><br>'+scenarioRows+'</div></article>';
  }).join('');
 }
 function wMode(m){wmode=m;wRender()}
@@ -2203,5 +2185,230 @@ function initSimulator(){
  window.onyxOperationDraft={clear};
 })();
 </script>
+
+<style id="onyx-black-polish">
+/* ONYX Black: one restrained, consistent interaction and spacing layer. */
+:root{--onyx-radius-card:22px;--onyx-radius-control:14px;--onyx-space-card:clamp(16px,2.4vw,24px);--onyx-focus:rgba(0,200,120,.34);--onyx-border:rgba(133,177,145,.18);--onyx-surface:rgba(16,25,19,.94);--onyx-surface-raised:rgba(21,34,25,.96)}
+html{color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overscroll-behavior-y:contain}
+section,.panel,.account-card,.crypto-summary,.stat{border-color:var(--onyx-border)}
+section,.panel{border-radius:var(--onyx-radius-card)}
+section h3,.panel h3{line-height:1.35}
+button,input,select,textarea{font:inherit;-webkit-tap-highlight-color:transparent}
+button{min-height:42px;touch-action:manipulation}
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+button:disabled{opacity:.48;cursor:not-allowed;filter:saturate(.45);box-shadow:none}
+input,select,textarea{min-height:46px;border-radius:var(--onyx-radius-control)}
+textarea{resize:vertical;line-height:1.45}
+input::placeholder,textarea::placeholder{color:#718779;opacity:1}
+label{line-height:1.4}
+.grid,.crypto-form-grid{align-items:stretch}
+.grid>*{min-width:0}
+.stat,.account-card,.crypto-summary{overflow-wrap:anywhere}
+.line{align-items:center}
+.line .detail{flex:1}
+.hint,.sim-note,.empty{line-height:1.55}
+nav button{min-height:54px;touch-action:manipulation}
+nav button:focus-visible{outline-offset:1px}
+@media(max-width:600px){body{width:100%;min-width:0}section,.panel{padding:var(--onyx-space-card)}.hero{padding:clamp(19px,5vw,24px)}input,select,textarea{font-size:16px}button{min-height:44px}nav button{min-height:52px}}
+@media(max-width:360px){.header-status{max-width:112px;overflow:hidden;text-overflow:ellipsis}.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(hover:hover) and (pointer:fine){.stat,.account-card,.crypto-summary{transition:border-color .18s ease,background-color .18s ease,transform .18s ease}.account-card:hover,.crypto-summary:hover{border-color:rgba(0,200,120,.34)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+
+<!-- Amount fields: start clean when a zero placeholder/default is focused. -->
+<script>
+(function(){
+ const ids=["amount","operationEditAmount","operationEditReceived"];
+ const fields=ids.map(id=>document.getElementById(id)).filter(Boolean);
+ const isZero=el=>el instanceof HTMLInputElement&&el.type==="number"&&el.value!==""&&Number(el.value)===0;
+ function clearZero(el){
+  if(!isZero(el))return false;
+  el.dataset.onyxClearedZero="1";
+  el.value="";
+  return true;
+ }
+ fields.forEach(el=>{
+  el.addEventListener("focus",()=>clearZero(el));
+  el.addEventListener("pointerdown",()=>{if(document.activeElement!==el)clearZero(el);});
+  el.addEventListener("keydown",event=>{
+   if(isZero(el)&&(/^[0-9]$/.test(event.key)||event.key==="."||event.key===","))clearZero(el);
+  });
+  el.addEventListener("beforeinput",event=>{
+   if(isZero(el)&&event.inputType==="insertText")clearZero(el);
+  });
+  el.addEventListener("input",()=>{if(el.dataset.onyxClearedZero)delete el.dataset.onyxClearedZero;});
+ });
+})();
+</script>
+
+
+<style id="onyx-visual-refinement-2">
+/* Visual refinement: hierarchy, navigation clarity, and consistent component rhythm. */
+:root{
+ --onyx-ink:#edf7f0;
+ --onyx-muted:#8ca596;
+ --onyx-line:rgba(137,178,149,.16);
+ --onyx-line-strong:rgba(0,200,120,.3);
+ --onyx-panel:rgba(15,23,18,.96);
+ --onyx-panel-raised:rgba(20,32,24,.96);
+ --onyx-green-wash:rgba(0,200,120,.075);
+}
+.screen-header{
+ padding:7px 3px 15px;
+ border-bottom:1px solid var(--onyx-line);
+}
+.screen-title{line-height:1.16}
+.screen-description{max-width:58ch;font-size:13px;line-height:1.55}
+.section-nav{margin-top:13px;margin-bottom:17px}
+.section-nav-label{font-weight:650}
+.section-nav-items{gap:8px;padding:3px 2px 8px}
+.section-nav-items button{
+ min-height:40px;
+ padding:9px 15px;
+ border-radius:13px;
+ font-weight:560;
+ transition:background .18s ease,border-color .18s ease,color .18s ease;
+}
+.section-nav-items button.active{box-shadow:inset 0 1px rgba(255,255,255,.07),0 5px 16px rgba(0,200,120,.07)}
+nav button{position:relative;overflow:hidden}
+nav button.active:after{
+ content:"";
+ position:absolute;
+ left:28%;right:28%;bottom:3px;
+ height:2px;border-radius:2px;
+ background:var(--green);
+ box-shadow:0 0 10px rgba(0,200,120,.55);
+}
+section h3,.panel h3{font-size:16px;line-height:1.35;letter-spacing:-.35px}
+section p.hint,.panel p.hint{max-width:72ch;line-height:1.6}
+.stat{transition:border-color .18s ease,background .18s ease}
+.stat small{display:block;line-height:1.45}
+.stat strong{font-variant-numeric:tabular-nums;line-height:1.25}
+.account-card{box-shadow:0 10px 26px rgba(0,0,0,.13),inset 0 1px rgba(255,255,255,.025)}
+.account-top{align-items:center}
+.account-balance{font-variant-numeric:tabular-nums;letter-spacing:-.65px}
+.asset-panel{
+ border-radius:17px;
+ border-color:var(--onyx-line);
+ background:linear-gradient(145deg,rgba(16,25,19,.97),rgba(10,16,12,.98));
+ box-shadow:0 8px 22px rgba(0,0,0,.12);
+ transition:border-color .18s ease,background .18s ease;
+}
+.asset-panel>summary{min-height:68px;padding:17px 18px}
+.asset-panel>summary strong{font-size:14px;letter-spacing:-.15px}
+.asset-panel>summary small{font-size:11px;line-height:1.4}
+.asset-panel>summary:focus-visible{outline:2px solid var(--green);outline-offset:-3px;border-radius:15px}
+.asset-panel[open]{border-color:var(--onyx-line-strong);background:linear-gradient(145deg,rgba(17,29,21,.98),rgba(10,16,12,.99))}
+.asset-panel[open]>summary{background:linear-gradient(90deg,var(--onyx-green-wash),transparent 72%)}
+.asset-panel-content{padding:2px 15px 15px}
+.asset-panel-content>section{
+ border-radius:15px;
+ background:rgba(7,13,9,.48);
+ box-shadow:inset 0 1px rgba(255,255,255,.018);
+}
+.goal-panel,.portfolio-chart-card{
+ box-shadow:0 14px 34px rgba(0,0,0,.17),inset 0 1px rgba(255,255,255,.035);
+}
+.goal-heading{align-items:flex-start}
+.goal-heading .pill{flex-shrink:0}
+.portfolio-chart-card{border-color:rgba(0,200,120,.2)}
+.portfolio-chart-head{align-items:flex-start}
+.portfolio-trend{font-weight:650}
+.portfolio-chart-foot{padding-top:8px;border-top:1px solid rgba(121,164,133,.1)}
+input,select,textarea{
+ border-color:rgba(121,164,133,.23);
+ background:linear-gradient(180deg,rgba(7,14,10,.86),rgba(9,16,11,.96));
+ transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+input:focus,select:focus,textarea:focus{
+ border-color:rgba(0,200,120,.78);
+ background:#0b1710;
+ box-shadow:0 0 0 3px rgba(0,200,120,.1),inset 0 1px rgba(255,255,255,.02);
+}
+label{font-weight:560;line-height:1.45}
+button{font-weight:650;letter-spacing:.05px}
+button.secondary{border-color:rgba(121,164,133,.25)}
+button.secondary:active{background:rgba(0,77,45,.28)}
+button.danger:active{background:rgba(143,63,74,.28)}
+.hint,.empty{letter-spacing:.005em}
+.pill{font-weight:650;letter-spacing:.2px}
+@media(hover:hover) and (pointer:fine){
+ .asset-panel:hover{border-color:rgba(121,164,133,.29)}
+ .section-nav-items button:not(.active):hover{background:rgba(0,200,120,.06);border-color:rgba(0,200,120,.25);color:#d8eee0}
+ .stat:hover{border-color:rgba(121,164,133,.28)}
+}
+@media(max-width:600px){
+ .screen-header{padding:5px 2px 12px}
+ .screen-title{font-size:27px}
+ .screen-description{font-size:12px}
+ .section-nav{margin-top:10px;margin-bottom:13px}
+ .section-nav-items button{min-height:38px;padding:8px 13px;font-size:11px}
+ .asset-panel>summary{min-height:64px;padding:15px}
+ .asset-panel-content{padding-left:10px;padding-right:10px}
+ .portfolio-chart-foot{font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ .section-nav-items button,.stat,.asset-panel,input,select,textarea{transition:none!important}
+}
+</style>
+
+
+<style id="onyx-dashboard-hierarchy">
+/* Dashboard: put the live financial picture before secondary tools. */
+#home{display:flex;flex-direction:column;gap:0}
+#home>.hero{order:1;width:100%;margin:0 0 13px}
+#home>.portfolio-chart-card{order:2;width:100%;margin:0 0 13px}
+#home>.home-monthly{order:3;width:100%;margin:0 0 13px}
+#home>.home-crypto{order:4;width:100%;margin:0 0 13px}
+#home>.wh{order:5;width:100%;margin:0 0 13px}
+#home>section:has(#healthSummary){order:6;width:100%;margin:0 0 13px}
+#home>.share-report-card{order:7;width:100%;margin:0 0 13px}
+#home>#homeAccounts,#home>#monthCategories,#home>#homeRecentHistory{order:8}
+#home>.hero{min-height:unset}
+#home>.hero .big{margin:10px 0 4px;font-variant-numeric:tabular-nums}
+#home>.portfolio-chart-card{padding:clamp(16px,2.5vw,22px)}
+#home>.home-monthly .stat{min-height:82px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+#home>.home-monthly .stat strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#home>.home-crypto{min-height:82px}
+#home>.wh h2{font-size:clamp(19px,3vw,23px);line-height:1.25;letter-spacing:-.55px}
+#home>.wh .hint{margin:7px 0 13px}
+#home>.wh button,#home>.share-report-card>button{min-height:44px}
+#home>.share-report-card{background:linear-gradient(145deg,rgba(15,23,18,.84),rgba(10,16,12,.92));box-shadow:none}
+@media(min-width:760px){
+ #home>.hero,#home>.portfolio-chart-card,#home>.home-monthly,#home>.home-crypto,
+ #home>.wh,#home>section:has(#healthSummary),#home>.share-report-card{width:100%!important;margin-right:0!important}
+ #home>.home-monthly .stat{min-height:94px;padding:17px 19px}
+ #home>.home-crypto{padding:17px 20px}
+}
+@media(max-width:600px){
+ #home{gap:0}
+ #home>.hero{margin-bottom:10px;padding:21px 19px}
+ #home>.portfolio-chart-card{margin-bottom:10px}
+ #home>.home-monthly{margin-bottom:10px}
+ #home>.home-monthly .stat{min-height:76px}
+ #home>.home-crypto{margin-bottom:10px}
+ #home>.wh,#home>section:has(#healthSummary),#home>.share-report-card{margin-bottom:10px}
+}
+@media(max-width:360px){
+ #home>.home-monthly .stat{padding:10px 9px}
+ #home>.home-monthly .stat small{font-size:7px;letter-spacing:.35px}
+ #home>.home-monthly .stat strong{font-size:14px}
+}
+/* COMPACT DASHBOARD BALANCE — reduce vertical footprint on phones and desktop. */
+#home>.hero{padding:15px 18px;min-height:unset}
+#home>.hero>small{font-size:9px;letter-spacing:1.35px}
+#home>.hero .big{font-size:clamp(25px,4.2vw,34px);line-height:1.15;letter-spacing:-1.2px;margin:6px 0 2px}
+@media(max-width:600px){
+ #home>.hero{padding:13px 15px;margin-bottom:9px}
+ #home>.hero .big{font-size:clamp(23px,7vw,29px);letter-spacing:-.9px;margin:5px 0 1px}
+ #home>.hero>small{font-size:8px;letter-spacing:1px}
+}
+@media(max-width:360px){
+ #home>.hero{padding:12px 13px}
+ #home>.hero .big{font-size:24px}
+}
+</style>
+
 </body>
 </html>
