@@ -105,6 +105,33 @@ test('creates an expense and finds it in the transaction history', async ({ page
   await expect(page.locator('#allHistory')).toContainText('123,45');
 });
 
+
+test('loan entry form stays responsive while entering and saving a payable debt', async ({ page, isMobile }) => {
+  await page.setViewportSize({ width: isMobile ? 390 : 1100, height: isMobile ? 844 : 900 });
+  await page.goto('/');
+  await page.locator('#bassets').click();
+  const panel = page.locator('#assetPanelDebts');
+  await expect(panel).toBeVisible();
+  await panel.locator('summary').click();
+  await expect(page.locator('#debtForm')).toBeVisible();
+
+  await page.locator('#debtDirection').selectOption('payable');
+  await page.locator('#debtParty').fill('ONYX Test Bank');
+  await page.locator('#debtTitle').fill('Споживча позика');
+  await page.locator('#debtAmount').fill('12500');
+  await page.locator('#debtCurrency').selectOption('UAH');
+  await page.locator('#debtDate').fill('2026-12-28');
+  await page.locator('#debtDueDate').fill('2027-06-28');
+  await page.locator('#debtNote').fill('Тестове введення без затримок');
+
+  await expect(page.locator('#debtParty')).toHaveValue('ONYX Test Bank');
+  await expect(page.locator('#debtAmount')).toHaveValue('12500');
+  await page.locator('#debtNote')).toHaveValue('Тестове введення без затримок');
+  await page.locator('#debtForm button[type="submit"]').click();
+  await expect(page.locator('#debtList')).toContainText('ONYX Test Bank');
+  await expect(page.locator('#debtList')).toContainText('12 500');
+});
+
 test('creates an additional account and keeps it after reload', async ({ page }) => {
   await page.goto('/');
   await page.locator('#bmoney').click();
