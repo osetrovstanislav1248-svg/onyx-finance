@@ -415,7 +415,7 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 </div>
 <div id="history" class="hidden">
 <section><h3>Історія операцій</h3>
-<input id="historySearch" placeholder="Пошук за описом, сумою або рахунком..." oninput="renderHistory()">
+<input id="historySearch" placeholder="Пошук за описом, сумою або рахунком...">
 <div class="grid"><div><label>Тип операції</label><select id="historyType" onchange="renderHistory()"><option value="all">Усі</option><option value="income">Доходи</option><option value="expense">Витрати</option><option value="transfer">Перекази</option></select></div><div><label>Рахунок</label><select id="historyAccount" onchange="renderHistory()"><option value="all">Усі рахунки</option></select></div></div>
 <div class="grid"><div><label>Від дати</label><input id="historyFrom" type="date" onchange="renderHistory()"></div><div><label>До дати</label><input id="historyTo" type="date" onchange="renderHistory()"></div></div>
 <div class="grid"><div id="historyCount" class="hint"></div><button type="button" class="secondary" onclick="exportHistoryCsv()">Експорт видимих операцій · CSV</button></div><div id="allHistory"></div></section></div>
@@ -616,9 +616,9 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 <section class="sim-hero"><div class="eyebrow">ONYX WHAT-IF · FINANCIAL SIMULATOR</div><h2>Фінансовий симулятор</h2><p class="hint">Перевіряй різні сценарії доходів, витрат і заощаджень. Усі зміни тут — лише модель: фактичні рахунки, операції та цілі не змінюються.</p><div class="grid"><div class="stat"><small>КАПІТАЛ ЧЕРЕЗ ОБРАНИЙ ПЕРІОД</small><strong id="simNominal">—</strong></div><div class="stat"><small>У СЬОГОДНІШНІХ ЦІНАХ</small><strong id="simReal">—</strong></div><div class="stat"><small>ВІЛЬНИЙ ПОТІК / МІС.</small><strong id="simNet">—</strong></div><div class="stat"><small>ЕФЕКТ ДОХІДНОСТІ</small><strong id="simEffect">—</strong></div></div></section>
 <section><div class="eyebrow">MODEL INPUTS</div><h3>Зміни припущення</h3><p class="hint" id="simSourceNote">Автоматичні значення підтягуються з рахунків та історії за три останні повні місяці. Їх можна змінити лише для цієї моделі.</p>
 <div class="grid"><div><label for="simCurrency">Валюта моделі</label><select id="simCurrency" onchange="changeSimulatorCurrency()"><option>USD</option><option>UAH</option><option>EUR</option><option>GBP</option><option>PLN</option></select></div><div><label for="simYears">Горизонт прогнозу</label><select id="simYears" onchange="renderSimulator();saveSimulatorSettings()"><option value="1">1 рік</option><option value="3">3 роки</option><option value="5">5 років</option><option value="10" selected>10 років</option><option value="15">15 років</option><option value="20">20 років</option><option value="30">30 років</option><option value="40">40 років</option></select></div></div>
-<label for="simCapital">Початковий капітал</label><input id="simCapital" type="number" min="0" step="any" oninput="renderSimulator()" onchange="saveSimulatorSettings()">
-<div class="grid"><div><label for="simIncome">Середній дохід / місяць</label><input id="simIncome" type="number" min="0" step="any" oninput="renderSimulator()" onchange="saveSimulatorSettings()"></div><div><label for="simExpense">Середні витрати / місяць</label><input id="simExpense" type="number" min="0" step="any" oninput="renderSimulator()" onchange="saveSimulatorSettings()"></div></div>
-<div class="grid"><div><label for="simReturn">Річна дохідність, %</label><input id="simReturn" type="number" min="-99" max="100" step="0.1" value="0" oninput="renderSimulator()" onchange="saveSimulatorSettings()"></div><div><label for="simInflation">Річна інфляція, %</label><input id="simInflation" type="number" min="-5" max="50" step="0.1" value="0" oninput="renderSimulator()" onchange="saveSimulatorSettings()"></div></div>
+<label for="simCapital">Початковий капітал</label><input id="simCapital" type="number" min="0" step="any" onchange="saveSimulatorSettings()">
+<div class="grid"><div><label for="simIncome">Середній дохід / місяць</label><input id="simIncome" type="number" min="0" step="any" onchange="saveSimulatorSettings()"></div><div><label for="simExpense">Середні витрати / місяць</label><input id="simExpense" type="number" min="0" step="any" onchange="saveSimulatorSettings()"></div></div>
+<div class="grid"><div><label for="simReturn">Річна дохідність, %</label><input id="simReturn" type="number" min="-99" max="100" step="0.1" value="0" onchange="saveSimulatorSettings()"></div><div><label for="simInflation">Річна інфляція, %</label><input id="simInflation" type="number" min="-5" max="50" step="0.1" value="0" onchange="saveSimulatorSettings()"></div></div>
 <p class="hint">Дохідність та інфляція — твої припущення, а не прогноз ONYX. За замовчуванням дохідність 0%, щоб не приписувати капіталу неіснуючий прибуток. Внески й дефіцит додаються до капіталу щомісяця; модель не враховує податки, комісії та коливання ринку.</p>
 <div class="grid"><button type="button" onclick="resetSimulatorInputs()" class="secondary">Скинути до автоматичних даних</button><button type="button" onclick="saveSimulatorSettings()">Зберегти сценарій</button></div><p id="simStatus" class="hint" role="status"></p></section>
 <section><div class="eyebrow">LONG-TERM OUTLOOK</div><h3>Як змінюватиметься капітал</h3><div id="simChart" class="sim-chart"></div><div id="simBreakdown" class="sim-breakdown"></div></section>
@@ -641,6 +641,7 @@ main>div:not(.hidden){animation:onyxScreenIn .22s ease-out both}
 <script src="./src/reconciliation.js"></script>
 <script src="./src/simulator.js"></script>
 <script src="./src/mobile-editing.js"></script>
+<script src="./src/preview-scheduler.js"></script>
 <script>
 window.onyxHealthCalculate=function(d){
  const clamp=x=>Math.max(0,Math.min(100,x)),valid=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0,fmt=x=>Number(x).toLocaleString('uk-UA',{maximumFractionDigits:1});
