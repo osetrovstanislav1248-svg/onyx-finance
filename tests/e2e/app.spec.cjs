@@ -227,7 +227,7 @@ test('keeps a transfer form when durable storage cannot confirm the transfer', a
   });
   await page.goto('/');
   await page.locator('#bmoney').click();
-  await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Операція' }).click();
   const from = page.locator('#transferFrom');
   const to = page.locator('#transferTo');
   await expect(from.locator('option')).toHaveCount(2, { timeout: 5000 });
