@@ -13,7 +13,7 @@ function createWorker({ fetchImpl, cached = null, shell = null }) {
     Set,
     fetch: fetchImpl,
     self: {
-      location: { pathname: '/onyx/', origin: 'https://example.test' },
+      location: new URL('https://example.test/onyx/sw.js'),
       addEventListener(name, callback) { listeners[name] = callback; },
       skipWaiting: async () => {},
       clients: { claim: async () => {} }
