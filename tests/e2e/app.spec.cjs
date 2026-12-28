@@ -708,6 +708,10 @@ test('exports analytics summary and breakdown to CSV', async ({ page }) => {
   await page.locator('#amount').fill('321.45');
   await page.locator('#categoryPreset').selectOption({ index: 0 });
   await page.locator('#operationForm button[type="submit"]').click();
+  await page.waitForFunction(() => {
+    const saved = JSON.parse(localStorage.getItem('fincontrol_v1') || '{}');
+    return saved.ops?.some(op => Number(op.n) === 321.45 && (op.kind || op.k) === 'expense');
+  });
   await page.locator('#bmore').click();
   await page.locator('#interfaceMode').selectOption('advanced');
   await page.locator('#bmoney').click();
