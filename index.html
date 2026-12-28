@@ -2244,5 +2244,116 @@ nav button:focus-visible{outline-offset:1px}
 })();
 </script>
 
+
+<style id="onyx-visual-refinement-2">
+/* Visual refinement: hierarchy, navigation clarity, and consistent component rhythm. */
+:root{
+ --onyx-ink:#edf7f0;
+ --onyx-muted:#8ca596;
+ --onyx-line:rgba(137,178,149,.16);
+ --onyx-line-strong:rgba(0,200,120,.3);
+ --onyx-panel:rgba(15,23,18,.96);
+ --onyx-panel-raised:rgba(20,32,24,.96);
+ --onyx-green-wash:rgba(0,200,120,.075);
+}
+.screen-header{
+ padding:7px 3px 15px;
+ border-bottom:1px solid var(--onyx-line);
+}
+.screen-title{line-height:1.16}
+.screen-description{max-width:58ch;font-size:13px;line-height:1.55}
+.section-nav{margin-top:13px;margin-bottom:17px}
+.section-nav-label{font-weight:650}
+.section-nav-items{gap:8px;padding:3px 2px 8px}
+.section-nav-items button{
+ min-height:40px;
+ padding:9px 15px;
+ border-radius:13px;
+ font-weight:560;
+ transition:background .18s ease,border-color .18s ease,color .18s ease;
+}
+.section-nav-items button.active{box-shadow:inset 0 1px rgba(255,255,255,.07),0 5px 16px rgba(0,200,120,.07)}
+nav button{position:relative;overflow:hidden}
+nav button.active:after{
+ content:"";
+ position:absolute;
+ left:28%;right:28%;bottom:3px;
+ height:2px;border-radius:2px;
+ background:var(--green);
+ box-shadow:0 0 10px rgba(0,200,120,.55);
+}
+section h3,.panel h3{font-size:16px;line-height:1.35;letter-spacing:-.35px}
+section p.hint,.panel p.hint{max-width:72ch;line-height:1.6}
+.stat{transition:border-color .18s ease,background .18s ease}
+.stat small{display:block;line-height:1.45}
+.stat strong{font-variant-numeric:tabular-nums;line-height:1.25}
+.account-card{box-shadow:0 10px 26px rgba(0,0,0,.13),inset 0 1px rgba(255,255,255,.025)}
+.account-top{align-items:center}
+.account-balance{font-variant-numeric:tabular-nums;letter-spacing:-.65px}
+.asset-panel{
+ border-radius:17px;
+ border-color:var(--onyx-line);
+ background:linear-gradient(145deg,rgba(16,25,19,.97),rgba(10,16,12,.98));
+ box-shadow:0 8px 22px rgba(0,0,0,.12);
+ transition:border-color .18s ease,background .18s ease;
+}
+.asset-panel>summary{min-height:68px;padding:17px 18px}
+.asset-panel>summary strong{font-size:14px;letter-spacing:-.15px}
+.asset-panel>summary small{font-size:11px;line-height:1.4}
+.asset-panel>summary:focus-visible{outline:2px solid var(--green);outline-offset:-3px;border-radius:15px}
+.asset-panel[open]{border-color:var(--onyx-line-strong);background:linear-gradient(145deg,rgba(17,29,21,.98),rgba(10,16,12,.99))}
+.asset-panel[open]>summary{background:linear-gradient(90deg,var(--onyx-green-wash),transparent 72%)}
+.asset-panel-content{padding:2px 15px 15px}
+.asset-panel-content>section{
+ border-radius:15px;
+ background:rgba(7,13,9,.48);
+ box-shadow:inset 0 1px rgba(255,255,255,.018);
+}
+.goal-panel,.portfolio-chart-card{
+ box-shadow:0 14px 34px rgba(0,0,0,.17),inset 0 1px rgba(255,255,255,.035);
+}
+.goal-heading{align-items:flex-start}
+.goal-heading .pill{flex-shrink:0}
+.portfolio-chart-card{border-color:rgba(0,200,120,.2)}
+.portfolio-chart-head{align-items:flex-start}
+.portfolio-trend{font-weight:650}
+.portfolio-chart-foot{padding-top:8px;border-top:1px solid rgba(121,164,133,.1)}
+input,select,textarea{
+ border-color:rgba(121,164,133,.23);
+ background:linear-gradient(180deg,rgba(7,14,10,.86),rgba(9,16,11,.96));
+ transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+input:focus,select:focus,textarea:focus{
+ border-color:rgba(0,200,120,.78);
+ background:#0b1710;
+ box-shadow:0 0 0 3px rgba(0,200,120,.1),inset 0 1px rgba(255,255,255,.02);
+}
+label{font-weight:560;line-height:1.45}
+button{font-weight:650;letter-spacing:.05px}
+button.secondary{border-color:rgba(121,164,133,.25)}
+button.secondary:active{background:rgba(0,77,45,.28)}
+button.danger:active{background:rgba(143,63,74,.28)}
+.hint,.empty{letter-spacing:.005em}
+.pill{font-weight:650;letter-spacing:.2px}
+@media(hover:hover) and (pointer:fine){
+ .asset-panel:hover{border-color:rgba(121,164,133,.29)}
+ .section-nav-items button:not(.active):hover{background:rgba(0,200,120,.06);border-color:rgba(0,200,120,.25);color:#d8eee0}
+ .stat:hover{border-color:rgba(121,164,133,.28)}
+}
+@media(max-width:600px){
+ .screen-header{padding:5px 2px 12px}
+ .screen-title{font-size:27px}
+ .screen-description{font-size:12px}
+ .section-nav{margin-top:10px;margin-bottom:13px}
+ .section-nav-items button{min-height:38px;padding:8px 13px;font-size:11px}
+ .asset-panel>summary{min-height:64px;padding:15px}
+ .asset-panel-content{padding-left:10px;padding-right:10px}
+ .portfolio-chart-foot{font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ .section-nav-items button,.stat,.asset-panel,input,select,textarea{transition:none!important}
+}
+</style>
+
 </body>
 </html>
