@@ -1135,7 +1135,7 @@ async function persistDebtState(previousDebts){
   localStorage.setItem(KEY,json);
   const verified=localStorage.getItem(KEY);
   if(verified!==json)throw new Error('Локальне сховище не підтвердило запис.');
-  let savedAt=Date.now();try{savedAt=Math.max(savedAt,(Number(localStorage.getItem(KEY+'_saved_at'))||0)+1);localStorage.setItem(KEY+'_saved_at',String(savedAt))}catch(e){}
+  let savedAt=Date.now();try{savedAt=Math.max(savedAt,(Number(localStorage.getItem(KEY+'_saved_at'))||0)+1)}catch(e){}try{localStorage.setItem(KEY+'_saved_at',String(savedAt))}catch(e){}
   setStorageStatus('local','● LOCAL · ЗБЕРЕЖЕНО');
   if(window.ONYXOfflineStore){
    window.ONYXOfflineStore.persist(snapshot,{savedAt}).then(async()=>{
