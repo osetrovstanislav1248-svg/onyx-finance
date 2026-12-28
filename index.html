@@ -2203,5 +2203,46 @@ function initSimulator(){
  window.onyxOperationDraft={clear};
 })();
 </script>
+
+<style id="onyx-black-polish">
+/* ONYX Black: one restrained, consistent interaction and spacing layer. */
+:root{--onyx-radius-card:22px;--onyx-radius-control:14px;--onyx-space-card:clamp(16px,2.4vw,24px);--onyx-focus:rgba(0,200,120,.34);--onyx-border:rgba(133,177,145,.18);--onyx-surface:rgba(16,25,19,.94);--onyx-surface-raised:rgba(21,34,25,.96)}
+html{color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overscroll-behavior-y:contain}
+section,.panel,.account-card,.crypto-summary,.stat{border-color:var(--onyx-border)}
+section,.panel{border-radius:var(--onyx-radius-card)}
+section h3,.panel h3{line-height:1.35}
+button,input,select,textarea{font:inherit;-webkit-tap-highlight-color:transparent}
+button{min-height:42px;touch-action:manipulation}
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+button:disabled{opacity:.48;cursor:not-allowed;filter:saturate(.45);box-shadow:none}
+input,select,textarea{min-height:46px;border-radius:var(--onyx-radius-control)}
+textarea{resize:vertical;line-height:1.45}
+input::placeholder,textarea::placeholder{color:#718779;opacity:1}
+label{line-height:1.4}
+.grid,.crypto-form-grid{align-items:stretch}
+.grid>*{min-width:0}
+.stat,.account-card,.crypto-summary{overflow-wrap:anywhere}
+.line{align-items:center}
+.line .detail{flex:1}
+.hint,.sim-note,.empty{line-height:1.55}
+nav button{min-height:54px;touch-action:manipulation}
+nav button:focus-visible{outline-offset:1px}
+@media(max-width:600px){body{width:100%;min-width:0}section,.panel{padding:var(--onyx-space-card)}.hero{padding:clamp(19px,5vw,24px)}input,select,textarea{font-size:16px}button{min-height:44px}nav button{min-height:52px}}
+@media(max-width:360px){.header-status{max-width:112px;overflow:hidden;text-overflow:ellipsis}.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(hover:hover) and (pointer:fine){.stat,.account-card,.crypto-summary{transition:border-color .18s ease,background-color .18s ease,transform .18s ease}.account-card:hover,.crypto-summary:hover{border-color:rgba(0,200,120,.34)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+
+<!-- Zero-default amount entry: first keystroke replaces the initial zero. -->
+<script>
+(function(){
+ const numberInput=e=>e.target instanceof HTMLInputElement&&e.target.type==="number"&&!e.target.disabled&&!e.target.readOnly;
+ document.addEventListener("focusin",e=>{if(!numberInput(e)||e.target.value.trim()!=="0")return;e.target.dataset.onyxClearedZero="1";e.target.value="";},true);
+ document.addEventListener("input",e=>{if(numberInput(e)&&e.target.dataset.onyxClearedZero)delete e.target.dataset.onyxClearedZero;},true);
+ document.addEventListener("focusout",e=>{if(!numberInput(e)||!e.target.dataset.onyxClearedZero)return;if(e.target.value.trim()==="")e.target.value="0";delete e.target.dataset.onyxClearedZero;},true);
+})();
+</script>
+
 </body>
 </html>
