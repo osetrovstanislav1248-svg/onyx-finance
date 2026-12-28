@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-test('opens ONYX offline after the first successful online visit', async ({ page, context }) => {
+test('opens OSETR offline after the first successful online visit', async ({ page, context }) => {
   await page.goto('/');
   await expect(page.locator('#home')).toBeVisible();
 
@@ -21,7 +21,7 @@ test('opens ONYX offline after the first successful online visit', async ({ page
       .filter(url => url.origin === location.origin)
       .map(url => url.pathname);
     const required = [...new Set([location.pathname, ...resources])];
-    const cacheNames = (await caches.keys()).filter(name => name.startsWith('onyx-finance-'));
+    const cacheNames = (await caches.keys()).filter(name => name.startsWith('osetr-app-'));
     const missing = [];
     for (const path of required) {
       if (!await caches.match(new URL(path, location.origin).href, { ignoreSearch: true })) missing.push(path);
