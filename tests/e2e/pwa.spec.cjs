@@ -436,7 +436,7 @@ test('keeps the last FX and crypto market quotes after going offline and reloadi
   await page.locator('#assetPanelCrypto > summary').click();
   await expect(page.locator('#cryptoQuoteStatus')).toContainText('Офлайн');
   await expect(page.locator('#cryptoHoldings')).toContainText('$7,000.00');
-  await expect(page.locator('#cryptoMarketQuotesStatus')).toContainText('Офлайн');
+  await expect(page.locator('#cryptoMarketQuotesStatus')).toContainText('офлайн');
   await expect(page.locator('#cryptoMarketQuotes')).toContainText('BTC');
   await expect(page.locator('#cryptoMarketStatus')).toContainText('Офлайн');
   await expect(page.locator('#cryptoMarketCap')).toContainText('2.5T');
