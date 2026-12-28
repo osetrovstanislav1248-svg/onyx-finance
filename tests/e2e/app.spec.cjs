@@ -173,13 +173,10 @@ test('keeps account form values when durable storage cannot confirm a save', asy
   await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
   await page.evaluate(() => {
     window.alert = () => {};
-    const originalSetItem = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, value) {
-      if (key === 'fincontrol_v1' || key === 'fincontrol_v1_saved_at') {
-        throw new DOMException('Simulated storage quota exceeded', 'QuotaExceededError');
-      }
-      return originalSetItem.call(this, key, value);
-    };
+    Object.defineProperty(window.localStorage, 'setItem', {
+      configurable: true,
+      value() { throw new DOMException('Simulated storage quota exceeded', 'QuotaExceededError'); }
+    });
     if (window.ONYXOfflineStore) {
       window.ONYXOfflineStore.persist = async () => { throw new Error('Simulated IndexedDB write failure'); };
     }
@@ -716,6 +713,8 @@ test('exports analytics summary and breakdown to CSV', async ({ page }) => {
   await page.locator('#interfaceMode').selectOption('advanced');
   await page.locator('#bmoney').click();
   await page.locator('#sectionNav button').filter({ hasText: 'Аналітика' }).click();
+  await page.locator('#analyticsPeriod').selectOption('all');
+  await page.locator('#analyticsCurrency').selectOption('UAH');
   await expect(page.locator('#analytics')).toBeVisible();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Експортувати аналітичний звіт CSV' }).click();
