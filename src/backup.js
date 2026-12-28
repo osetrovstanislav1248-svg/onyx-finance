@@ -1,4 +1,4 @@
-/* ONYX Finance — versioned backup envelope with strict SHA-256 integrity checks.
+/* OSETR — versioned backup envelope with strict SHA-256 integrity checks.
  * Legacy v1/raw backups remain importable; new exports require Web Crypto.
  */
 (function(root){
@@ -45,11 +45,11 @@
   const digest=await checksum(copy);
   const timestamp=createdAt||new Date().toISOString();
   if(!Number.isFinite(Date.parse(timestamp)))throw new TypeError('Некоректна дата створення резервної копії.');
-  return {app:'ONYX Finance',backupVersion:2,createdAt:timestamp,checksum:{algorithm:'SHA-256',value:digest},data:copy};
+  return {app:'OSETR',backupVersion:2,createdAt:timestamp,checksum:{algorithm:'SHA-256',value:digest},data:copy};
  }
  async function verify(raw){
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new TypeError('Файл резервної копії має бути JSON-об’єктом.');
-  if(raw.app!=null&&raw.app!=='ONYX Finance')throw new Error('Цей файл не є резервною копією ONYX Finance.');
+  if(raw.app!=null&&!['OSETR','ONYX Finance'].includes(raw.app))throw new Error('Цей файл не є резервною копією OSETR.');
   const version=raw.backupVersion==null?0:Number(raw.backupVersion);
   if(!Number.isInteger(version)||version<0)throw new Error('Некоректна версія формату резервної копії.');
   if(version>2)throw new Error('Ця резервна копія створена новішою версією ONYX. Онови застосунок перед відновленням.');
@@ -61,7 +61,7 @@
    if(actual!==raw.checksum.value)throw new Error('Контрольна сума SHA-256 не збігається. Файл пошкоджений або змінений; відновлення скасовано.');
    return {data,verified:true,algorithm:'SHA-256',version,createdAt:raw.createdAt||null};
   }
-  const legacyData=raw.app==='ONYX Finance'&&raw.data&&typeof raw.data==='object'?raw.data:raw;
+  const legacyData=['OSETR','ONYX Finance'].includes(raw.app)&&raw.data&&typeof raw.data==='object'?raw.data:raw;
   return {data:cloneJson(legacyData),verified:false,legacy:true,version:version||1,createdAt:raw.createdAt||null};
  }
  root.ONYXBackup=Object.freeze({create,verify});
