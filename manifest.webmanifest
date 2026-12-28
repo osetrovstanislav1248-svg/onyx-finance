@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "ONYX Finance",
-  "short_name": "ONYX",
-  "description": "Персональний фінансовий центр",
+  "name": "OSETR — Personal Finance",
+  "short_name": "OSETR",
+  "description": "Особистий фінансовий центр: гроші, капітал і плани",
   "lang": "uk",
   "start_url": "./?source=pwa",
   "scope": "./",
