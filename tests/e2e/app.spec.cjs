@@ -678,7 +678,11 @@ test('exports analytics summary and breakdown to CSV', async ({ page }) => {
   await page.locator('#amount').fill('321.45');
   await page.locator('#categoryPreset').selectOption({ index: 0 });
   await page.locator('#operationForm button[type="submit"]').click();
-  await page.evaluate(() => tab('analytics'));
+  await page.locator('#bmore').click();
+  await page.locator('#interfaceMode').selectOption('advanced');
+  await page.locator('#bmoney').click();
+  await page.locator('#sectionNav button').filter({ hasText: 'Аналітика' }).click();
+  await expect(page.locator('#analytics')).toBeVisible();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Експортувати аналітичний звіт CSV' }).click();
   const download = await downloadPromise;
@@ -710,7 +714,8 @@ test('basic mode saves a bond without asking for a custom name', async ({ page }
   await page.locator('#bassets').click();
   await page.locator('#assetPanelManual summary').click();
   await expect(page.locator('#assetForm')).toBeVisible();
-  await expect(page.locator('#aname')).toHaveClass(/mode-hidden/);
+  await expect(page.locator('#aname')).toBeHidden();
+  await expect(page.locator('#aname').locator('xpath=..')).toHaveClass(/mode-hidden/);
   await page.locator('#assetType').selectOption('bond');
   await page.locator('#acurrency').selectOption('UAH');
   await page.locator('#avalue').fill('10500');
