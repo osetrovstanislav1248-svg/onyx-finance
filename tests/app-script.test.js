@@ -40,3 +40,45 @@ test('Financial Health can return derived fields to automatic ONYX data without 
   assert.equal(rendered, 1);
   assert.match(status.textContent, /Автоматичні дані ONYX активовано/);
 });
+
+test('debt save rolls back in-memory changes when neither local storage nor IndexedDB confirms persistence', async () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const match = html.match(/async function persistDebtState\(previousDebts\)\{[\s\S]*?\n\}\nasync function submitDebt\(/);
+  assert.ok(match, 'expected verified debt persistence helper');
+  const source = match[0].replace(/\nasync function submitDebt\($/, '');
+  const original = [{ id: 'old', party: 'Existing lender', amount: 100, payments: [] }];
+  const context = {
+    debts: JSON.parse(JSON.stringify(original)),
+    KEY: 'fincontrol_v1',
+    currentData: () => ({ debts: context.debts }),
+    localStorage: { setItem() { throw new Error('quota exceeded'); }, getItem() { return null; } },
+    window: { ONYXOfflineStore: { persist: async () => { throw new Error('IndexedDB unavailable'); } } },
+    setStorageStatus() {},
+    console: { error() {} }
+  };
+  vm.runInNewContext(source, context);
+  context.debts.unshift({ id: 'new', party: 'New loan', amount: 500, payments: [] });
+  const ok = await context.persistDebtState(original);
+  assert.equal(ok, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.debts)), original);
+});
+
+test('debt save confirms the exact snapshot in local storage before reporting success', async () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const match = html.match(/async function persistDebtState\(previousDebts\)\{[\s\S]*?\n\}\nasync function submitDebt\(/);
+  assert.ok(match, 'expected verified debt persistence helper');
+  const source = match[0].replace(/\nasync function submitDebt\($/, '');
+  let stored = null;
+  const context = {
+    debts: [{ id: 'loan-1', party: 'Bank', amount: 1000, payments: [] }],
+    KEY: 'fincontrol_v1',
+    currentData: () => ({ debts: context.debts }),
+    localStorage: { setItem(key, value) { if (key === 'fincontrol_v1') stored = value; }, getItem(key) { return key === 'fincontrol_v1' ? stored : null; } },
+    window: {},
+    setStorageStatus() {}
+  };
+  vm.runInNewContext(source, context);
+  const ok = await context.persistDebtState([]);
+  assert.equal(ok, true);
+  assert.deepEqual(JSON.parse(stored).debts, context.debts);
+});

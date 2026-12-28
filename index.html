@@ -1127,14 +1127,66 @@ function makeId(){return Date.now().toString(36)+Math.random().toString(36).slic
 function debtToday(){return new Date().toISOString().slice(0,10)}
 function resetDebtForm(){editingDebtId=null;$('debtForm').reset();$('debtCurrency').disabled=false;$('debtDate').value=debtToday();$('debtFormTitle').textContent='＋ Додати борг або позику';$('debtSubmit').textContent='Зберегти запис';$('debtCancelEdit').classList.add('hidden');$('debtFormStatus').textContent=''}
 function cancelDebtEdit(){resetDebtForm()}
-function submitDebt(){
- const id=editingDebtId,old=id?debts.find(x=>String(x.id)===String(id)):null;
- const input={id:id||makeId(),direction:$('debtDirection').value,party:$('debtParty').value,title:$('debtTitle').value,amount:Number($('debtAmount').value),currency:$('debtCurrency').value,date:$('debtDate').value,dueDate:$('debtDueDate').value,note:$('debtNote').value,payments:old?old.payments:[]};
- try{const record=window.ONYXDebts.validateDebt(input);if(old){const paid=old.payments.reduce((sum,p)=>sum+Number(p.amount||0),0);if(record.amount<paid)throw new Error('Початкова сума не може бути меншою за вже зафіксовані погашення.');if(record.currency!==old.currency&&paid>0)throw new Error('Валюту не можна змінити після внесення погашень.');Object.assign(old,record)}else debts.unshift(record);if(!save()){if(!old)debts.shift();return}resetDebtForm();render();$('debtFormStatus').textContent=old?'Запис оновлено.':'Борг або позику додано.'}catch(error){$('debtFormStatus').textContent=error.message||'Перевір введені дані.'}
+let debtSubmissionLocked=false;
+async function persistDebtState(previousDebts){
+ const snapshot=currentData(),json=JSON.stringify(snapshot);
+ let localError=null,idbError=null;
+ try{
+  localStorage.setItem(KEY,json);
+  const verified=localStorage.getItem(KEY);
+  if(verified!==json)throw new Error('Локальне сховище не підтвердило запис.');
+  let savedAt=Date.now();try{savedAt=Math.max(savedAt,(Number(localStorage.getItem(KEY+'_saved_at'))||0)+1);localStorage.setItem(KEY+'_saved_at',String(savedAt))}catch(e){}
+  setStorageStatus('local','● LOCAL · ЗБЕРЕЖЕНО');
+  if(window.ONYXOfflineStore){
+   window.ONYXOfflineStore.persist(snapshot,{savedAt}).then(async()=>{
+    const record=await window.ONYXOfflineStore.readLatest();
+    if(!record||JSON.stringify(record.payload)!==json)throw new Error('Контрольна перевірка IndexedDB не пройдена.');
+    setStorageStatus('ready','● OFFLINE · ПЕРЕВІРЕНО');
+   }).catch(error=>{console.warn('ONYX debt IndexedDB mirror:',error);setStorageStatus('fallback','● LOCAL ONLY · IDB НЕДОСТУПНА')});
+  }
+  return true;
+ }catch(error){localError=error}
+ try{
+  if(!window.ONYXOfflineStore)throw new Error('Локальне сховище та IndexedDB недоступні.');
+  const savedAt=Date.now(),written=await window.ONYXOfflineStore.persist(snapshot,{savedAt});
+  const record=await window.ONYXOfflineStore.readLatest();
+  if(!written||!record||JSON.stringify(record.payload)!==json)throw new Error('Не вдалося підтвердити запис у IndexedDB.');
+  setStorageStatus('ready','● IDB · ПЕРЕВІРЕНО');
+  return true;
+ }catch(error){idbError=error}
+ debts=previousDebts;
+ setStorageStatus('error','● SAVE ERROR');
+ const detail=(localError&&localError.message?localError.message:'LocalStorage недоступний')+'; '+(idbError&&idbError.message?idbError.message:'IndexedDB недоступна');
+ console.error('ONYX debt save failed:',detail);
+ return false;
+}
+async function submitDebt(){
+ if(debtSubmissionLocked)return;
+ debtSubmissionLocked=true;
+ const button=$('debtSubmit'),previousDebts=JSON.parse(JSON.stringify(debts));
+ button.disabled=true;
+ const originalLabel=button.textContent;
+ button.textContent='Зберігаємо…';
+ try{
+  const id=editingDebtId,old=id?debts.find(x=>String(x.id)===String(id)):null;
+  const input={id:id||makeId(),direction:$('debtDirection').value,party:$('debtParty').value,title:$('debtTitle').value,amount:Number($('debtAmount').value),currency:$('debtCurrency').value,date:$('debtDate').value,dueDate:$('debtDueDate').value,note:$('debtNote').value,payments:old?old.payments:[]};
+  const record=window.ONYXDebts.validateDebt(input);
+  if(old){const paid=old.payments.reduce((sum,p)=>sum+Number(p.amount||0),0);if(record.amount<paid)throw new Error('Початкова сума не може бути меншою за вже зафіксовані погашення.');if(record.currency!==old.currency&&paid>0)throw new Error('Валюту не можна змінити після внесення погашень.');Object.assign(old,record)}else debts.unshift(record);
+  if(!await persistDebtState(previousDebts)){
+   $('debtFormStatus').textContent='Не вдалося підтвердити збереження. Дані залишилися у формі — скопіюй їх або спробуй ще раз.';
+   return;
+  }
+  resetDebtForm();render();$('debtFormStatus').textContent=old?'Запис оновлено та збережено.':'Позика / борг збережені на цьому пристрої.';
+ }catch(error){
+  debts=previousDebts;
+  $('debtFormStatus').textContent=error.message||'Перевір введені дані.';
+ }finally{
+  button.disabled=false;button.textContent=originalLabel;debtSubmissionLocked=false;
+ }
 }
 function editDebt(id){const d=debts.find(x=>String(x.id)===String(id));if(!d)return;editingDebtId=d.id;$('debtDirection').value=d.direction;$('debtParty').value=d.party;$('debtTitle').value=d.title||'';$('debtAmount').value=d.amount;$('debtCurrency').value=d.currency||'UAH';$('debtCurrency').disabled=(d.payments||[]).length>0;$('debtDate').value=d.date;$('debtDueDate').value=d.dueDate||'';$('debtNote').value=d.note||'';$('debtFormTitle').textContent='Редагувати борг або позику';$('debtSubmit').textContent='Зберегти зміни';$('debtCancelEdit').classList.remove('hidden');$('debtForm').scrollIntoView({behavior:'smooth',block:'start'})}
-function addDebtPayment(id){const d=debts.find(x=>String(x.id)===String(id));if(!d)return;const remaining=window.ONYXDebts.outstanding(d);if(!remaining)return;const raw=prompt('Сума погашення, '+(d.currency||'UAH')+' (залишок '+money(remaining,d.currency||'UAH')+')');if(raw===null)return;const amount=Number(raw.replace(',','.'));const date=prompt('Дата платежу (РРРР-ММ-ДД)',debtToday());if(date===null)return;try{const updated=window.ONYXDebts.addPayment(d,{id:makeId(),amount,date,note:''});Object.assign(d,updated);if(save())render()}catch(error){alert(error.message||'Не вдалося додати платіж.')}}
-function deleteDebt(id){const d=debts.find(x=>String(x.id)===String(id));if(!d||!confirm('Видалити запис «'+d.party+'» разом з історією погашень?'))return;debts=debts.filter(x=>String(x.id)!==String(id));if(save())render()}
+async function addDebtPayment(id){const d=debts.find(x=>String(x.id)===String(id));if(!d||debtSubmissionLocked)return;const remaining=window.ONYXDebts.outstanding(d);if(!remaining)return;const raw=prompt('Сума погашення, '+(d.currency||'UAH')+' (залишок '+money(remaining,d.currency||'UAH')+')');if(raw===null)return;const amount=Number(raw.replace(',','.'));const date=prompt('Дата платежу (РРРР-ММ-ДД)',debtToday());if(date===null)return;const previousDebts=JSON.parse(JSON.stringify(debts));try{const updated=window.ONYXDebts.addPayment(d,{id:makeId(),amount,date,note:''});Object.assign(d,updated);if(await persistDebtState(previousDebts))render();else alert('Погашення не збережено. Попередні дані відновлено.')}catch(error){alert(error.message||'Не вдалося додати платіж.')}}
+async function deleteDebt(id){const d=debts.find(x=>String(x.id)===String(id));if(!d||debtSubmissionLocked||!confirm('Видалити запис «'+d.party+'» разом з історією погашень?'))return;const previousDebts=JSON.parse(JSON.stringify(debts));debts=debts.filter(x=>String(x.id)!==String(id));if(await persistDebtState(previousDebts))render();else alert('Видалення не збережено. Запис відновлено.')}
 function renderDebts(){const list=$('debtList'),summary=$('debtSummary');if(!list||!summary)return;const totals=window.ONYXDebts.summarize(debts);summary.innerHTML=Object.entries(totals).map(([currency,v])=>'<div class="stat"><small>'+esc(currency)+' · МЕНІ ВИННІ</small><strong class="green">'+money(v.receivable,currency)+'</strong><small>Я винен: '+money(v.payable,currency)+'</small></div>').join('')||'<div class="stat"><small>БОРГИ ТА ПОЗИКИ</small><strong>0</strong><small>Поки немає активних записів</small></div>';const today=debtToday();list.innerHTML=[...debts].sort((a,b)=>(a.dueDate||'9999-12-31').localeCompare(b.dueDate||'9999-12-31')).map(d=>{const remaining=window.ONYXDebts.outstanding(d),paid=Math.max(0,Number(d.amount)-remaining),closed=remaining<=0,overdue=!closed&&d.dueDate&&d.dueDate<today;const payments=[...(d.payments||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));return '<article class="debt-card"><div class="debt-card-head"><div><span class="pill">'+(d.direction==='receivable'?'МЕНІ ВИННІ':'Я ВИНЕН')+'</span><h3>'+esc(d.party)+'</h3><div class="hint">'+esc(d.title||'Позика')+' · від '+esc(d.date||'—')+'</div></div><strong class="'+(d.direction==='receivable'?'green':'red')+'">'+money(remaining,d.currency||'UAH')+'</strong></div><div class="debt-progress"><span style="width:'+Math.min(100,Math.max(0,paid/Math.max(1,Number(d.amount))*100))+'%"></span></div><div class="hint">Початкова сума: '+money(d.amount,d.currency||'UAH')+' · погашено: '+money(paid,d.currency||'UAH')+(d.dueDate?' · строк: '+esc(d.dueDate):'')+'</div>'+(overdue?'<p class="red hint">Строк повернення минув</p>':closed?'<p class="green hint">Повністю погашено</p>':'')+(d.note?'<p class="hint">'+esc(d.note)+'</p>':'')+(payments.length?'<details class="debt-history"><summary>Історія погашень · '+payments.length+'</summary>'+payments.map(p=>'<div class="line"><span>'+esc(p.date)+'</span><strong>'+money(p.amount,d.currency||'UAH')+'</strong></div>').join('')+'</details>':'<p class="hint">Погашень ще не зафіксовано.</p>')+'<div class="debt-actions">'+(!closed?'<button type="button" class="secondary" onclick="addDebtPayment(\''+esc(d.id)+'\')">＋ Погашення</button>':'')+'<button type="button" class="secondary" onclick="editDebt(\''+esc(d.id)+'\')">Редагувати</button><button type="button" class="danger" onclick="deleteDebt(\''+esc(d.id)+'\')">Видалити</button></div></article>'}).join('')||'<div class="empty">Додай першу позику або борг. Тут можна вести як власні зобов’язання, так і кошти, які мають повернути тобі.</div>'}
 function netWorthBreakdown(){
  const result={cashUSD:0,manualUSD:0,cryptoUSD:0,receivableUSD:0,payableUSD:0,netWorthUSD:null,missing:[],linkedAssets:0};

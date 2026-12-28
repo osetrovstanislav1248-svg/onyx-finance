@@ -130,6 +130,13 @@ test('loan entry form stays responsive while entering and saving a payable debt'
   await page.locator('#debtForm button[type="submit"]').click();
   await expect(page.locator('#debtList')).toContainText('ONYX Test Bank');
   await expect(page.locator('#debtList')).toContainText('12 500');
+  await expect(page.locator('#debtFormStatus')).toContainText('збережені');
+  await page.reload();
+  await page.locator('#bassets').click();
+  const restoredPanel = page.locator('#assetPanelDebts');
+  await restoredPanel.locator('summary').click();
+  await expect(page.locator('#debtList')).toContainText('ONYX Test Bank');
+  await expect(page.locator('#debtList')).toContainText('Споживча позика');
 });
 
 test('creates an additional account and keeps it after reload', async ({ page }) => {
