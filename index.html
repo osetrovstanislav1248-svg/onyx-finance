@@ -721,6 +721,36 @@ function save(){
   return false;
  }
 }
+async function persistVerifiedSnapshot(collection,recordId){
+ const snapshot=currentData(),savedAt=Date.now();
+ let localVerified=false;
+ try{
+  localStorage.setItem(KEY,JSON.stringify(snapshot));
+  localStorage.setItem(KEY+'_saved_at',String(savedAt));
+  const stored=JSON.parse(localStorage.getItem(KEY)||'null');
+  localVerified=Array.isArray(stored?.[collection])&&stored[collection].some(x=>String(x.id)===String(recordId));
+ }catch(error){localVerified=false}
+ if(localVerified){
+  setStorageStatus('local','● LOCAL · OK');
+  if(window.ONYXOfflineStore){
+   window.ONYXOfflineStore.persist(snapshot,{savedAt}).then(async()=>{
+    const pending=await window.ONYXOfflineStore.listPending();
+    setStorageStatus('ready','● OFFLINE · '+pending.length+' У ЧЕРЗІ');
+   }).catch(error=>{console.warn('ONYX IndexedDB mirror:',error);setStorageStatus('fallback','● LOCAL ONLY')});
+  }
+  return true;
+ }
+ if(window.ONYXOfflineStore){
+  try{
+   const written=await window.ONYXOfflineStore.persist(snapshot,{savedAt});
+   const latest=await window.ONYXOfflineStore.readLatest();
+   const verified=!!written&&!!latest&&Array.isArray(latest.payload?.[collection])&&latest.payload[collection].some(x=>String(x.id)===String(recordId));
+   if(verified){setStorageStatus('ready','● IDB · VERIFIED');return true}
+  }catch(error){console.error('ONYX verified persistence failed:',error)}
+ }
+ setStorageStatus('error','● SAVE ERROR');
+ return false;
+}
 function hydrateRuntimeFromSnapshot(snapshot){
  const restored=window.ONYXFinanceCore?window.ONYXFinanceCore.migrate(snapshot):snapshot;
  if(!restored||typeof restored!=='object')throw new Error('Некоректна резервна копія IndexedDB');
@@ -998,16 +1028,7 @@ async function submitOperation(){
   const candidate={id:makeId(),n,kind,k:kind,c:category,sc:subcategory||'',accountId,currency:account.currency||'UAH',amountMinor:window.ONYXFinanceCore?window.ONYXFinanceCore.toMinorUnits(n):Math.round(n*100),date:new Date().toISOString()};
   if(!confirmPossibleDuplicate(candidate))return;
   ops.unshift(candidate);
-  let durable=false;
-  try{
-   const localOK=save();
-   if(localOK){try{const stored=JSON.parse(localStorage.getItem(KEY)||'null');durable=Array.isArray(stored?.ops)&&stored.ops.some(x=>String(x.id)===String(candidate.id));}catch(e){}}
-   if(!durable&&localOK&&window.ONYXOfflineStore){
-    const savedAt=Date.now(),written=await window.ONYXOfflineStore.persist(currentData(),{savedAt});
-    const snapshot=await window.ONYXOfflineStore.readLatest();
-    durable=!!written&&!!snapshot&&Array.isArray(snapshot.payload?.ops)&&snapshot.payload.ops.some(x=>String(x.id)===String(candidate.id));
-   }
-  }catch(e){durable=false;}
+  const durable=await persistVerifiedSnapshot('ops',candidate.id);
   if(!durable){const index=ops.indexOf(candidate);if(index>=0)ops.splice(index,1);alert('Операцію не підтверджено у сховищі. Чернетка залишилася. Спробуй ще раз або створи резервну копію.');return}
   window.onyxOperationDraft?.clear();$('operationForm').reset();updateOperationCategory();render();refreshAccountSelects();tab('home');
  }finally{operationSubmissionLocked=false}
@@ -1115,16 +1136,7 @@ async function createAccount(){
   const account={id:makeId(),name,type,opening,currency,openingBalanceMinor:Math.round(opening*100)};
   accounts.push(account);
   button.disabled=true;button.textContent='Зберігаємо…';status.textContent='Перевіряємо збереження рахунку…';
-  let durable=false;
-  try{
-   const localOK=save();
-   if(localOK){try{const stored=JSON.parse(localStorage.getItem(KEY)||'null');durable=Array.isArray(stored?.accounts)&&stored.accounts.some(x=>String(x.id)===String(account.id))}catch(e){}}
-   if(!durable&&window.ONYXOfflineStore){
-    const savedAt=Date.now(),written=await window.ONYXOfflineStore.persist(currentData(),{savedAt});
-    const snapshot=await window.ONYXOfflineStore.readLatest();
-    durable=!!written&&!!snapshot&&Array.isArray(snapshot.payload?.accounts)&&snapshot.payload.accounts.some(x=>String(x.id)===String(account.id));
-   }
-  }catch(error){durable=false}
+  const durable=await persistVerifiedSnapshot('accounts',account.id);
   if(!durable){
    const index=accounts.indexOf(account);if(index>=0)accounts.splice(index,1);
    status.textContent='Не вдалося підтвердити збереження. Рахунок не додано; введені поля залишилися — спробуй ще раз або створи резервну копію.';
