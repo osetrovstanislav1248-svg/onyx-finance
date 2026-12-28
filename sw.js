@@ -1,5 +1,5 @@
 /* ONYX Finance — installable, local-first offline application shell. */
-const CACHE_NAME = 'onyx-finance-v168';
+const CACHE_NAME = 'onyx-finance-v169';
 const BASE_PATH = new URL('./', self.location).pathname;
 const APP_SHELL = [
   BASE_PATH,
@@ -8,6 +8,7 @@ const APP_SHELL = [
   BASE_PATH + 'icon.svg',
   BASE_PATH + 'apple-touch-icon-v2.png',
   BASE_PATH + 'src/offline-store.js',
+  BASE_PATH + 'src/cloud-backup.js',
   BASE_PATH + 'src/backup.js',
   BASE_PATH + 'src/goals.js',
   BASE_PATH + 'src/goal-planning.js',
