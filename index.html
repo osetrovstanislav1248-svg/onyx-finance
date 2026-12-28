@@ -2061,6 +2061,31 @@ function wSave(){const cfg=wCfg(),old=settings.wealth;['wsPReturn','wsPFlow','ws
 
 
 // Keep iOS keyboard focus from triggering expensive sticky/blur effects while scrolling.
+// Numeric fields with a zero default should be ready for typing immediately.
+// Clear the placeholder zero on focus; restore it only if the field is left empty.
+(function(){
+ document.addEventListener('focusin',e=>{
+  const el=e.target;
+  if(!(el instanceof HTMLInputElement)||el.type!=='number'||el.disabled||el.readOnly)return;
+  if(el.value.trim()==='0'){
+   el.dataset.onyxClearedZero='1';
+   el.value='';
+  }
+ },true);
+ document.addEventListener('input',e=>{
+  if(e.target instanceof HTMLInputElement&&e.target.type==='number'&&e.target.dataset.onyxClearedZero){
+   delete e.target.dataset.onyxClearedZero;
+  }
+ },true);
+ document.addEventListener('focusout',e=>{
+  const el=e.target;
+  if(el instanceof HTMLInputElement&&el.type==='number'&&el.dataset.onyxClearedZero){
+   if(el.value.trim()==='')el.value='0';
+   delete el.dataset.onyxClearedZero;
+  }
+ },true);
+})();
+
 (function(){const selector='input,select,textarea,[contenteditable="true"]';let blurTimer;document.addEventListener('focusin',e=>{if(e.target.matches?.(selector)){clearTimeout(blurTimer);document.body.classList.add('onyx-input-active')}},true);document.addEventListener('focusout',()=>{clearTimeout(blurTimer);blurTimer=setTimeout(()=>{if(!document.activeElement?.matches?.(selector))document.body.classList.remove('onyx-input-active')},140)},true)})();
 
 // Browser back + iPhone edge-swipe navigation. Form controls and horizontal carousels are ignored.

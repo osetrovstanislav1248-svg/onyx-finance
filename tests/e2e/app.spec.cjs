@@ -942,3 +942,22 @@ test('adds money directly from the selected account card and persists the new ba
   await page.locator('#sectionNav button').filter({ hasText: 'Рахунки' }).click();
   await expect(page.locator('#accountList .account-card').filter({ hasText: 'ONYX Direct Credit Test' })).toContainText('8 100');
 });
+
+
+test('zero-default amount fields clear on focus and restore zero when left blank', async ({ page }) => {
+  await page.goto('/');
+  const balance = page.locator('#newAccountBalance');
+  await expect(balance).toHaveValue('0');
+  await balance.focus();
+  await expect(balance).toHaveValue('');
+  await balance.pressSequentially('8100');
+  await expect(balance).toHaveValue('8100');
+  await page.locator('#newAccountName').focus();
+  await expect(balance).toHaveValue('8100');
+
+  await balance.fill('0');
+  await balance.focus();
+  await expect(balance).toHaveValue('');
+  await page.locator('#newAccountName').focus();
+  await expect(balance).toHaveValue('0');
+});
