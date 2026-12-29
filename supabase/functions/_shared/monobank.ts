@@ -52,7 +52,13 @@ export function normalizeStatementRows(items: unknown[], account: { id: string; 
       currencyExponent: info.exponent,
       description,
       counterpartyName: String(item.counterName || "").trim().slice(0, 200),
-      reference: String(item.receiptId || "").trim().slice(0, 200)
+      reference: String(item.receiptId || "").trim().slice(0, 200),
+      mcc: Number.isInteger(Number(item.mcc)) ? Number(item.mcc) : null,
+      originalMcc: Number.isInteger(Number(item.originalMcc)) ? Number(item.originalMcc) : null,
+      counterIban: String(item.counterIban || "").trim().slice(0, 34),
+      counterEdrpou: String(item.counterEdrpou || "").trim().slice(0, 20),
+      operationAmount: Number.isSafeInteger(Number(item.operationAmount)) ? Number(item.operationAmount) : null,
+      commissionRate: Number.isFinite(Number(item.commissionRate)) ? Number(item.commissionRate) : null
     };
   });
 }
