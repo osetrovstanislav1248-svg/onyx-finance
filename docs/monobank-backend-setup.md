@@ -11,8 +11,11 @@ This Edge Function implements the first secure server-side step for the Monobank
 - Encrypts the token and bank account identifiers with AES-256-GCM before storing them.
 - Stores encrypted payloads in a table with RLS enabled and no client policies; only the server service role can access it.
 - Supports connection status and disconnect/delete.
-- Never returns the token, full account IDs, balances, or raw bank response.
-- Does not implement statement sync yet; no payment or transfer endpoints exist.
+- Supports user-initiated read-only statement retrieval for one selected account and a bounded date range.
+- Enforces a server-side atomic 60-second request slot per user's Monobank token.
+- Normalizes signed minor-unit transactions, pending/held status, transaction IDs, dates, counterparty and reference fields.
+- Never returns the token, full account IDs outside the authenticated sync response, balances, or raw bank response.
+- Does not initiate payments or transfers, and does not persist statement rows on the server; the response is intended for local review/import.
 
 The GitHub Pages PWA must not store bank tokens in localStorage, IndexedDB, backups, URLs, logs, or GitHub. The browser should send a token directly to this function only after Supabase authentication is enabled and the function is deployed.
 
@@ -34,12 +37,14 @@ Supabase's service-role key and the encryption key are server-only. Never put th
 3. Deploy monobank-connection with JWT verification enabled.
 4. Configure Supabase Auth and an approved sign-in method for the owner.
 5. Only then add the PWA connection form that posts the token directly to the function; do not persist the input.
-6. Verify connect, status, disconnect, invalid token, wrong origin, unauthenticated request, and rate-limit responses before enabling statement sync.
+6. Verify connect, status, disconnect, invalid token, wrong origin, unauthenticated request, statement date-window validation, rate limiting, currency mapping and pending-to-booked deduplication before enabling the PWA flow.
 
 ## Important limitations
 
 - This is not a live bank integration until the function is deployed and the owner authorizes a token.
-- The function currently validates and stores an encrypted token/account snapshot only; it does not fetch statements or balances.
-- Monobank personal API rate limits still apply. Statement synchronization must enforce the documented request interval, date-window and pagination limits and deduplicate by account plus transaction ID.
+- The function validates and stores an encrypted token/account snapshot and can fetch a read-only statement for a selected account. It does not fetch balances.
+- Statement rows are returned to the authenticated client for local review; the backend does not write to the OSETR ledger.
+- The endpoint allows one statement request per token every 60 seconds, validates the maximum 31-day-plus-one-hour window and flags 500-row responses for an earlier time slice.
+- Currency normalization currently recognizes UAH, USD, EUR, PLN, GBP, JPY and KWD numeric ISO codes. The current OSETR ledger stores two decimal places; values requiring additional precision are rejected by the ledger adapter instead of rounded.
 - Account identifiers and the token are stored together only inside the encrypted payload. The public table contains ciphertext, nonce, key version and minimal timestamps/counts.
 - Disconnect deletes the encrypted server record. If the user also wants historical imported transactions deleted, that must be a separate explicit action and must not silently delete manually entered records.

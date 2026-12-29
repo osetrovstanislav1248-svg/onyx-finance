@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+import { normalizeStatementRows, validateStatementWindow } from "../_shared/monobank.ts";
 
 const PROVIDER = "monobank";
 const API_URL = "https://api.monobank.ua/personal/client-info";
@@ -46,6 +47,29 @@ async function encryptPayload(payload: unknown, userId: string) {
   );
   return { ciphertext: b64(new Uint8Array(ciphertext)), nonce: b64(nonce), keyVersion: 1 };
 }
+async function decryptPayload(ciphertext: string, nonceValue: string, keyVersion: number, userId: string) {
+  if (keyVersion !== 1) throw new Error("Unsupported encryption key version");
+  const rawKey = fromB64(Deno.env.get("BANK_TOKEN_ENCRYPTION_KEY") || "");
+  if (rawKey.length !== 32) throw new Error("Encryption key is not configured");
+  const keyBuffer = new ArrayBuffer(32);
+  new Uint8Array(keyBuffer).set(rawKey);
+  const key = await crypto.subtle.importKey("raw", keyBuffer, "AES-GCM", false, ["decrypt"]);
+  const nonce = fromB64(nonceValue);
+  if (nonce.length !== 12) throw new Error("Invalid encrypted payload nonce");
+  const ciphertextBuffer = new ArrayBuffer(fromB64(ciphertext).length);
+  const ciphertextBytes = fromB64(ciphertext);
+  new Uint8Array(ciphertextBuffer).set(ciphertextBytes);
+  const nonceBuffer = new ArrayBuffer(12);
+  new Uint8Array(nonceBuffer).set(nonce);
+  const additionalData = encoder.encode(userId + ":" + PROVIDER + ":v1");
+  const plaintext = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: nonceBuffer, additionalData },
+    key,
+    ciphertextBuffer
+  );
+  return JSON.parse(new TextDecoder().decode(plaintext));
+}
+
 function safeAccountSummary(accounts: unknown[]) {
   return accounts.filter((item: any) => item && typeof item.id === "string")
     .map((item: any) => ({
@@ -99,6 +123,55 @@ Deno.serve(async (req: Request) => {
       .delete().eq("user_id", user.id).eq("provider_id", PROVIDER);
     if (error) return response({ error: "Could not remove bank connection" }, 500, configuredOrigin);
     return response({ connected: false, provider: PROVIDER }, 200, configuredOrigin);
+  }
+  if (action === "sync") {
+    const accountRef = typeof body?.accountRef === "string" ? body.accountRef : "";
+    const from = Number(body?.from);
+    const to = Number(body?.to);
+    try { validateStatementWindow(from, to); }
+    catch { return response({ error: "Invalid statement date range; maximum window is 31 days plus one hour" }, 400, configuredOrigin); }
+    if (!accountRef || accountRef.length > 160) return response({ error: "Select a valid bank account" }, 400, configuredOrigin);
+    const { data: connection, error: connectionError } = await admin.from("bank_provider_connections")
+      .select("encrypted_payload, nonce, key_version")
+      .eq("user_id", user.id).eq("provider_id", PROVIDER).maybeSingle();
+    if (connectionError) return response({ error: "Could not read secure bank connection" }, 500, configuredOrigin);
+    if (!connection) return response({ error: "Monobank is not connected" }, 404, configuredOrigin);
+    let payload: any;
+    try {
+      payload = await decryptPayload(connection.encrypted_payload, connection.nonce, connection.key_version, user.id);
+    } catch {
+      return response({ error: "Could not decrypt the stored bank connection; reconnect securely" }, 503, configuredOrigin);
+    }
+    const account = Array.isArray(payload?.accounts) ? payload.accounts.find((item: any) => item?.id === accountRef) : null;
+    const token = typeof payload?.token === "string" ? payload.token : "";
+    if (!account || !token) return response({ error: "The selected bank account is not available" }, 404, configuredOrigin);
+    const { data: slot, error: slotError } = await admin.rpc("claim_monobank_statement_slot", { p_user_id: user.id });
+    if (slotError) return response({ error: "Could not reserve the bank API request slot" }, 500, configuredOrigin);
+    if (slot !== true) return response({ error: "Monobank allows one statement request per token every 60 seconds" }, 429, configuredOrigin);
+    let statementResponse: Response;
+    try {
+      const url = "https://api.monobank.ua/personal/statement/" +
+        encodeURIComponent(accountRef) + "/" + String(from) + "/" + String(to);
+      statementResponse = await fetch(url, {
+        method: "GET", headers: { "X-Token": token }, signal: AbortSignal.timeout(15000)
+      });
+    } catch { return response({ error: "Bank service is temporarily unavailable" }, 502, configuredOrigin); }
+    if (statementResponse.status === 429) return response({ error: "Monobank API rate limit reached; wait before retrying" }, 429, configuredOrigin);
+    if (!statementResponse.ok) return response({ error: "Monobank rejected the statement request" }, 502, configuredOrigin);
+    let items: any;
+    try { items = await statementResponse.json(); }
+    catch { return response({ error: "Monobank returned an invalid statement response" }, 502, configuredOrigin); }
+    if (!Array.isArray(items) || items.length > 500) return response({ error: "Monobank statement response is invalid" }, 502, configuredOrigin);
+    let transactions;
+    try { transactions = normalizeStatementRows(items, account); }
+    catch { return response({ error: "Statement contains unsupported currency or invalid transaction data" }, 422, configuredOrigin); }
+    const earliest = items.length ? Math.min(...items.map((item: any) => Number(item.time)).filter(Number.isSafeInteger)) : null;
+    const nextTo = items.length === 500 && earliest !== null && Number.isSafeInteger(earliest) && earliest - 1 > from
+      ? earliest - 1 : null;
+    return response({
+      provider: PROVIDER, accountRef, requestedFrom: from, requestedTo: to,
+      transactions, truncated: nextTo !== null, nextTo
+    }, 200, configuredOrigin);
   }
   if (action !== "connect") return response({ error: "Unsupported action" }, 400, configuredOrigin);
   const token = typeof body?.token === "string" ? body.token.trim() : "";

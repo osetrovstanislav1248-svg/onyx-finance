@@ -23,3 +23,5 @@ jobs:
           deno-version: v2.x
       - name: Type-check Monobank Edge Function
         run: deno check --no-lock --node-modules-dir=auto supabase/functions/monobank-connection/index.ts
+      - name: Test Monobank statement normalization
+        run: deno test --no-lock --node-modules-dir=auto supabase/functions/_shared/monobank_test.ts
