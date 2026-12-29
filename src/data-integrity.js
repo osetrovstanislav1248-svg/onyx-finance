@@ -3,7 +3,7 @@
  'use strict';
  const validDate=v=>{
   if(v==null||v==='')return false;
-  if(typeof v==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(v)){
+  if(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)){
    const [year,month,day]=v.split('-').map(Number);
    const date=new Date(Date.UTC(year,month-1,day));
    return date.getUTCFullYear()===year&&date.getUTCMonth()===month-1&&date.getUTCDate()===day;
