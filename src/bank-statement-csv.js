@@ -41,7 +41,7 @@
   if(!/^[A-Z]{3}$/.test(currency))throw new TypeError('Вкажи буквений код валюти ISO 4217.');
   if(!Number.isInteger(exponent)||exponent<0||exponent>4)throw new TypeError('Вкажи точність валюти від 0 до 4.');
   const idI=m.externalId?idx(m.externalId):-1,accountI=m.externalAccount?idx(m.externalAccount):-1;
-  const result=parsed.rows.map((r,i)=>{
+  const seen=new Map();\n  const result=parsed.rows.map((r,i)=>{
    const date=parseDate(r[dateI]),amount=parseAmount(r[amountI]),description=String(r[descriptionI]||'').trim();
    if(!description)throw new TypeError('Рядок '+(i+2)+': відсутній опис операції.');
    const factor=10**exponent,minor=Math.round(Math.abs(amount)*factor)*(amount<0?-1:1);
