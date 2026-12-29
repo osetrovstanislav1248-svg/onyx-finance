@@ -109,6 +109,14 @@ async function refreshStatus() {
     state.accounts=Array.isArray(state.connection.accounts)?state.connection.accounts:[];
     renderAuth();
     renderBankAccounts();
+    const diagnostics=state.connection.diagnostics||{};
+    if(diagnostics.encryptionKey==="missing"){
+      status("Підключення OSETR і база доступні, але серверний ключ шифрування Monobank не налаштований. Токен поки не вводь.",true);
+    }else if(state.connection.connected){
+      status("Monobank підключено. Авторизація, база та серверне шифрування перевірені.");
+    }else{
+      status("Сервер OSETR готовий: авторизація, база та шифрування доступні. Можна підключати Monobank.");
+    }
   }catch(error){status(error.message,true)}
 }
 function renderBankAccounts() {
