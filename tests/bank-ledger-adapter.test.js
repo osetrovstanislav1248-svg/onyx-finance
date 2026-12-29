@@ -22,7 +22,7 @@ test('rejects currency mismatch, income, pending, invalid account and missing ca
  assert.throws(()=>adapter.toLedgerOperation({...tx,amountMinor:100},{account,category:'Їжа'}),/від’ємна сума/);
  assert.throws(()=>adapter.toLedgerOperation({...tx,status:'pending'},{account,category:'Їжа'}),/проведені/);
  assert.throws(()=>adapter.toLedgerOperation(tx,{account:{},category:'Їжа'}),/чинний рахунок/);
- assert.throws(()=>adapter.toLedgerOperation(tx,{account,category:''}),/категорію/);
+ assert.throws(()=>adapter.toLedgerOperation(tx,{account,category:''}),/категорія/);
 });
 test('rejects malformed dates and unsafe minor-unit amounts',()=>{
  assert.throws(()=>adapter.toLedgerOperation({...tx,bookingDate:'bad'},{account,category:'Їжа'}),/дата/);
