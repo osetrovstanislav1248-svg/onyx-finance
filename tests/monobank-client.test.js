@@ -34,7 +34,7 @@ test('A truncated statement cannot be imported partially', () => {
 test('The PWA exposes a review-first Monobank flow without enabling payment actions', () => {
   assert.match(html, /id="monoAuthForm"/);
   assert.match(html, /id="monoConnectForm"/);
-  assert.match(html, /data-mono-category=/);
+  assert.match(client, /data-mono-category=/);
   assert.match(html, /Познач лише ті проведені операції/);
   assert.match(html, /лише читання/);
   assert.doesNotMatch(client, /personal\/payment|personal\/statement\/.*POST/i);
