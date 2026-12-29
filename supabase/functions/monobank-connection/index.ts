@@ -166,10 +166,10 @@ Deno.serve(async (req: Request) => {
     try { transactions = normalizeStatementRows(items, account); }
     catch { return response({ error: "Statement contains unsupported currency or invalid transaction data" }, 422, configuredOrigin); }
     const earliest = items.length ? Math.min(...items.map((item: any) => Number(item.time)).filter(Number.isSafeInteger)) : null;
+    const truncated = items.length === 500 && Number.isSafeInteger(earliest) && earliest - 1 > from;
     return response({
       provider: PROVIDER, accountRef, requestedFrom: from, requestedTo: to,
-      transactions, truncated: items.length === 500,
-      nextTo: items.length === 500 && Number.isSafeInteger(earliest) ? Math.max(from, earliest - 1) : null
+      transactions, truncated, nextTo: truncated ? earliest - 1 : null
     }, 200, configuredOrigin);
   }
   if (action !== "connect") return response({ error: "Unsupported action" }, 400, configuredOrigin);
