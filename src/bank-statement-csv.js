@@ -22,8 +22,22 @@
  }
  function parseDate(value){
   const s=String(value||'').trim();let m;
-  if((m=/^(\d{2})[.\/-](\d{2})[.\/-](\d{4})$/.exec(s)))return new Date(Date.UTC(+m[3],+m[2]-1,+m[1],12)).toISOString();
-  const d=new Date(s);if(!Number.isFinite(d.getTime()))throw new TypeError('Некоректна дата: '+s);
+  const validParts=(year,month,day)=>{
+   const d=new Date(Date.UTC(year,month-1,day,12));
+   return d.getUTCFullYear()===year&&d.getUTCMonth()===month-1&&d.getUTCDate()===day;
+  };
+  if((m=/^(\d{2})[.\/-](\d{2})[.\/-](\d{4})$/.exec(s))){
+   const day=+m[1],month=+m[2],year=+m[3];
+   if(!validParts(year,month,day))throw new TypeError('Некоректна календарна дата: '+s);
+   return new Date(Date.UTC(year,month-1,day,12)).toISOString();
+  }
+  if((m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s))){
+   const year=+m[1],month=+m[2],day=+m[3];
+   if(!validParts(year,month,day))throw new TypeError('Некоректна календарна дата: '+s);
+   return new Date(Date.UTC(year,month-1,day,12)).toISOString();
+  }
+  const d=new Date(s);
+  if(!Number.isFinite(d.getTime()))throw new TypeError('Некоректна дата: '+s);
   return d.toISOString();
  }
  function parseAmount(value){
