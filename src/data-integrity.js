@@ -16,6 +16,8 @@
   const issues=[];
   const guidance={
    'invalid-data':'Перевір резервну копію та переконайся, що файл даних не пошкоджений.',
+   'invalid-collection':'Перевір структуру цього розділу в резервній копії; не перезаписуй дані до створення копії.',
+   'invalid-crypto-date':'Перевір дату криптооперації та її порядок в історії.',
    'invalid-account':'Відкрий рахунки й перевір запис; не видаляй його, доки не з’ясуєш, чи є пов’язані операції.',
    'missing-account-id':'Перевір рахунок і його ідентифікатор у даних резервної копії.',
    'duplicate-account-id':'Знайди обидва рахунки з цим ID. Перевір пов’язані операції перед будь-яким виправленням.',
@@ -54,6 +56,11 @@
   };
   const add=(severity,code,message,entity,index)=>issues.push({severity,code,message,entity,index,recommendation:guidance[code]||'Перевір відповідний запис у застосунку та звір його з першоджерелом.'});
   if(!data||typeof data!=='object'){return {checkedAt:new Date().toISOString(),summary:{errors:1,warnings:0,info:0},issues:[{severity:'error',code:'invalid-data',message:'Дані застосунку не є коректним об’єктом.'}]};}
+  for(const field of ['accounts','ops','assets','reconciliations','investmentTransactions','debts','cryptoTransactions']){
+   if(Object.prototype.hasOwnProperty.call(data,field)&&data[field]!=null&&!Array.isArray(data[field]))add('error','invalid-collection','Поле '+field+' має бути масивом записів.',field,null);
+  }
+  if(data.settings!=null&&(typeof data.settings!=='object'||Array.isArray(data.settings)))add('error','invalid-collection','Налаштування мають бути об’єктом.','settings',null);
+  if(data.settings&&data.settings.financialGoals!=null&&!Array.isArray(data.settings.financialGoals))add('error','invalid-collection','Фінансові цілі мають бути масивом записів.','goal',null);
   const accounts=Array.isArray(data.accounts)?data.accounts:[];
   const ops=Array.isArray(data.ops)?data.ops:[];
   const assets=Array.isArray(data.assets)?data.assets:[];
@@ -179,6 +186,9 @@
    }
   });
   const cryptoTransactions=Array.isArray(data.cryptoTransactions)?data.cryptoTransactions:[];
+  cryptoTransactions.forEach((trade,i)=>{
+   if(trade&&typeof trade==='object'&&trade.date!=null&&!validDate(trade.date))add('warning','invalid-crypto-date','У криптооперації вказана некоректна дата.','crypto',i);
+  });
   if(cryptoTransactions.length){
    try{
     const core=root.ONYXFinanceCore;
