@@ -28,6 +28,10 @@ function fromB64(value: string): Uint8Array {
   const binary = atob(value);
   return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
+function encryptionKeyConfigured(): boolean {
+  try { return fromB64(Deno.env.get("BANK_TOKEN_ENCRYPTION_KEY") || "").length === 32; }
+  catch { return false; }
+}
 async function encryptPayload(payload: unknown, userId: string) {
   const encodedKey = Deno.env.get("BANK_TOKEN_ENCRYPTION_KEY") || "";
   const rawKey = fromB64(encodedKey);
@@ -132,7 +136,7 @@ Deno.serve(async (req: Request) => {
       .select("id, encrypted_payload, nonce, key_version, account_count, last_validated_at, created_at")
       .eq("user_id", user.id).eq("provider_id", PROVIDER).maybeSingle();
     if (error) return response({ error: "Could not read connection status" }, 500, configuredOrigin);
-    if (!data) return response({ connected: false, provider: PROVIDER, connectionId: null, accountCount: 0, accounts: [] }, 200, configuredOrigin);
+    if (!data) return response({ connected: false, provider: PROVIDER, connectionId: null, accountCount: 0, accounts: [], diagnostics: { authenticated: true, database: "ok", appOrigin: "ok", encryptionKey: encryptionKeyConfigured() ? "ok" : "missing" } }, 200, configuredOrigin);
     let payload: any;
     try {
       payload = await decryptPayload(data.encrypted_payload, data.nonce, data.key_version, user.id);
@@ -142,7 +146,8 @@ Deno.serve(async (req: Request) => {
     return response({
       connected: true, provider: PROVIDER, connectionId: data.id,
       accountCount: data.account_count || 0, lastValidatedAt: data.last_validated_at || null,
-      accounts: safeAccountSummary(Array.isArray(payload?.accounts) ? payload.accounts : [])
+      accounts: safeAccountSummary(Array.isArray(payload?.accounts) ? payload.accounts : []),
+      diagnostics: { authenticated: true, database: "ok", appOrigin: "ok", encryptionKey: encryptionKeyConfigured() ? "ok" : "missing" }
     }, 200, configuredOrigin);
   }
   if (action === "disconnect") {
