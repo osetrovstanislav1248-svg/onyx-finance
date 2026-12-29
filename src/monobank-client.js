@@ -214,7 +214,10 @@ async function loadStatement(range=null){
     state.truncated=result.truncated===true;
     state.loadedRange={accountRef:ext.ref,from,to};
     renderPreview();
-    if(!state.preview.length&&!state.truncated)markReviewedThrough();
+    if(!state.preview.length&&!state.truncated){
+      markReviewedThrough();
+      if(Math.floor(Date.now()/1000)-to>60)setTimeout(()=>catchUpMissed(),65000);
+    }
     status(state.truncated?"Завантажено 500 операцій із довшої виписки. Звузь період — імпорт часткового результату заблоковано.":"Виписку завантажено. Переглянь кожне списання й класифікуй його; жодну операцію ще не додано.");
   }catch(error){status(error.message||"Не вдалося отримати виписку.",true)}
   finally{busy(false)}
@@ -245,6 +248,7 @@ async function importSelected(){
     if(!confirm("Усі списання позначено як «Не імпортувати». Зафіксувати перевірку цього періоду, щоб OSETR не запитував його повторно?"))return;
     markReviewedThrough();
     status("Період перевірено. Жодної операції не додано.");
+    if(state.loadedRange&&Math.floor(Date.now()/1000)-state.loadedRange.to>60)setTimeout(()=>catchUpMissed(),65000);
     return;
   }
   if(!confirm("Створити резервну копію та додати "+selected.length+" перевірених операцій? Власні перекази змінять залишки двох рахунків, але не витрати. Дублікати буде пропущено."))return;
