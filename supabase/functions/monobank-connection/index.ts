@@ -4,17 +4,18 @@ const PROVIDER = "monobank";
 const API_URL = "https://api.monobank.ua/personal/client-info";
 const encoder = new TextEncoder();
 
+function corsHeaders(origin: string) {
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin"
+  };
+}
 function response(body: unknown, status: number, origin: string) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Vary": "Origin"
-    }
+    headers: { ...corsHeaders(origin), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
   });
 }
 function b64(bytes: Uint8Array): string {
@@ -56,7 +57,7 @@ Deno.serve(async (req: Request) => {
   if (!configuredOrigin || requestOrigin !== configuredOrigin) {
     return new Response("Forbidden", { status: 403, headers: { "Cache-Control": "no-store" } });
   }
-  if (req.method === "OPTIONS") return response({}, 204, configuredOrigin);
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(configuredOrigin) });
   if (req.method !== "POST") return response({ error: "Method not allowed" }, 405, configuredOrigin);
   const authorization = req.headers.get("authorization") || "";
   if (!authorization.startsWith("Bearer ")) return response({ error: "Authentication required" }, 401, configuredOrigin);
@@ -68,7 +69,7 @@ Deno.serve(async (req: Request) => {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false }
   });
-  const { data: authData, error: authError } = await authClient.auth.getUser();
+  const { data: authData, error: authError } = await authClient.auth.getUser(authorization.slice(7));
   const user = authData?.user;
   if (authError || !user) return response({ error: "Authentication required" }, 401, configuredOrigin);
   const admin = createClient(supabaseUrl, serviceRoleKey, {
