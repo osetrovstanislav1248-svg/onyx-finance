@@ -1,7 +1,7 @@
 # ONYX Finance — Open Banking integration plan
 
 Status: discovery / architecture phase  
-First target bank: Raiffeisen Bank Ukraine  
+First feasibility tracks: Monobank personal API and Raiffeisen Open Banking AIS  
 Scope: AIS only (read account balances and transaction history). No payment initiation.
 
 ## Product goal
@@ -22,13 +22,32 @@ A public GitHub Pages PWA is not, by itself, an authorised Open Banking third-pa
 
 For the first release, do not collect bank passwords, PINs, OTP codes, card numbers, CVVs, private keys or bank-app credentials. Authentication and consent must happen only on the bank/provider's trusted pages/apps. Do not store provider client secrets or private certificates in this repository or browser code.
 
-## First integration: Raiffeisen
+## Integration priority and verified bank capabilities
 
-Raiffeisen's Open Banking service supports access to account information by a third-party provider with the customer's consent. The customer can review and revoke consents in MyRaif. The bank documents account-information access for current, card and deposit accounts. We will start with read-only AIS.
+### Monobank — first personal-account feasibility track
+
+Monobank publishes a personal Open API for the account owner. The owner obtains a personal token in the bank's API cabinet; the API exposes client/account information and statements. This is distinct from the corporate/provider API: provider access to customers' data is limited to companies authorised by the bank.
+
+Implementation constraints from the official documentation:
+- Client/account information and statement endpoints are rate-limited to one request per 60 seconds.
+- A statement request covers at most 31 days plus one hour and returns at most 500 entries.
+- If exactly 500 entries are returned, fetch earlier time slices and deduplicate by the bank's transaction id.
+- Amounts and balances are represented in minor currency units; convert using the currency's exponent, never assume every currency has two decimals.
+- Treat pending/held entries separately from booked transactions and reconcile changes without duplicating posted records.
+
+A personal token must never be committed to GitHub, embedded in the public PWA bundle, placed in a URL, or written to logs. The public GitHub Pages frontend is not a safe secret-holding backend. Before live sync, select a secure deployment path for the user's own integration and verify the bank's CORS/network requirements. Do not ask the user to paste a token into chat.
+
+Official documentation: https://api.monobank.ua/docs/index.html
+
+### Raiffeisen — Open Banking AIS track
+
+Raiffeisen's Open Banking service supports account-information access by a third-party provider with the customer's consent. The customer can review and revoke consents in MyRaif. Production access depends on the applicable TPP/provider authorisation, certificates, onboarding and consent flow; a PWA button alone cannot grant access.
 
 Official starting points:
 - https://raiffeisen.ua/uk/aem/pryvatnym-osobam/onlain-servisy/open-banking.html
 - https://www.openbanking.com.ua/ecosystem/providers/raiffeisen/
+
+**Delivery priority:** build the provider-neutral import/reconciliation contract first; pursue Monobank personal-account feasibility in parallel with Raiffeisen AIS provider onboarding. Do not advertise either bank as connected until a real authorised connection has been tested end-to-end.
 
 ## Architecture target
 
@@ -62,7 +81,7 @@ Official starting points:
 - Added an ONYX Assets sub-panel named "Підключені банки".
 - The panel is an honest, non-connected UI scaffold: all bank statuses remain "Не підключено".
 - It explains the agreed read-only AIS scope, expense-first presentation, income import, own-account transfer handling, consent and revoke flow.
-- Raiffeisen is shown as the first feasibility candidate; monobank is a later candidate. These are not live integrations or confirmed production availability.
+- Raiffeisen is shown as the first feasibility candidate; monobank is also a feasibility candidate through its personal API. These are not live integrations or confirmed production availability.
 - No bank credentials, tokens, account data or consent records are collected or stored by this UI.
 - The PWA cache was bumped to `onyx-finance-v15` so installed copies can receive the updated app shell.
 - Next technical gate: choose an authorised AIS provider/partner and obtain sandbox onboarding details. Only then can we implement the backend consent flow and real synchronisation.
