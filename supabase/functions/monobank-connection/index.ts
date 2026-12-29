@@ -52,8 +52,13 @@ async function opaqueAccountRef(accountId: string, userId: string) {
   if (rawKey.length !== 32) throw new Error("Encryption key is not configured");
   const keyBuffer = new ArrayBuffer(32);
   new Uint8Array(keyBuffer).set(rawKey);
-  const key = await crypto.subtle.importKey("raw", keyBuffer, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(userId + ":" + PROVIDER + ":" + accountId));
+  const masterKey = await crypto.subtle.importKey("raw", keyBuffer, "HKDF", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({
+    name: "HKDF", hash: "SHA-256",
+    salt: encoder.encode("OSETR:Monobank:account-ref:v1"),
+    info: encoder.encode(userId + ":" + PROVIDER)
+  }, masterKey, { name: "HMAC", hash: "SHA-256", length: 256 }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(accountId));
   const hex = Array.from(new Uint8Array(signature).slice(0, 16))
     .map(byte => byte.toString(16).padStart(2, "0")).join("");
   return "acct_" + hex;
