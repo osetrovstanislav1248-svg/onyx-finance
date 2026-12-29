@@ -528,6 +528,17 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
  <div class="bank-provider-row"><div><strong>monobank</strong><small>Наступний кандидат після перевірки умов API</small></div><span class="pill">Не підключено</span></div>
  <div class="bank-provider-row"><div><strong>Інші банки</strong><small>Додаватимемо через сумісного AIS-провайдера</small></div><span class="pill">Пізніше</span></div>
 </section>
+<section id="bankCsvImport">
+<h3>Імпорт банківської виписки · CSV</h3>
+<p class="hint">Поки офіційне API-підключення не активоване, можна завантажити CSV-виписку. Файл обробляється локально на пристрої та не надсилається на сервер.</p>
+<label for="bankCsvFile">Файл виписки CSV</label><input id="bankCsvFile" type="file" accept=".csv,text/csv">
+<div id="bankCsvMapping" class="hidden">
+<div class="grid"><div><label>Валюта</label><select id="bankCsvCurrency"><option value="UAH">UAH</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="PLN">PLN</option><option value="GBP">GBP</option><option value="JPY">JPY</option><option value="KWD">KWD</option></select></div><div><label>Банк / джерело</label><select id="bankCsvProvider"><option value="monobank">monobank</option><option value="raiffeisen">Raiffeisen</option><option value="other">Інший банк</option></select></div></div>
+<div class="grid"><div><label>Рахунок OSETR</label><select id="bankCsvAccount"></select></div><div><label>Категорія витрат</label><input id="bankCsvCategory" maxlength="60" placeholder="Вкажи категорію"></div></div>
+<div id="bankCsvColumnMap" class="grid"></div><button type="button" id="bankCsvPreviewButton" class="secondary">Побудувати попередній перегляд</button>
+</div><div id="bankCsvPreview" class="hint" aria-live="polite">Вибери CSV-файл. Банківські паролі й токени не потрібні.</div>
+<div id="bankCsvCommitArea" class="hidden"><label><input id="bankCsvConfirm" type="checkbox" style="width:auto;margin-right:8px">Я перевірив виписку, рахунок, валюту та категорію. Імпортувати лише витрати.</label><button type="button" id="bankCsvCommitButton" disabled>Створити резервну копію та імпортувати</button></div>
+</section>
 <section>
  <h3>Як це працюватиме</h3>
  <ol class="bank-steps">
@@ -677,6 +688,8 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 <script src="./src/wishlist.js"></script>
 <script src="./src/investments.js"></script>
 <script src="./src/reconciliation.js"></script>
+<script src="./src/bank-import.js"></script>
+<script src="./src/bank-statement-csv.js"></script>
 <script src="./src/simulator.js"></script>
 <script src="./src/mobile-editing.js"></script>
 <script src="./src/preview-scheduler.js"></script>
@@ -2282,6 +2295,23 @@ nav[aria-label="Головна навігація"] button:focus-visible {
   background: rgba(0, 112, 64, .22);
 }
 </style>
+
+<script>
+/* Local-only, review-first bank CSV import. */
+(function(){
+ const $=id=>document.getElementById(id),file=$('bankCsvFile'),map=$('bankCsvMapping'),box=$('bankCsvColumnMap'),preview=$('bankCsvPreview'),area=$('bankCsvCommitArea'),check=$('bankCsvConfirm'),button=$('bankCsvCommitButton');
+ if(!file||!window.OSETRBankCsv||!window.OSETRBankImport)return;
+ let parsed=null,stage=null;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const fields=[['date','Дата'],['amount','Сума'],['description','Опис'],['externalId','ID операції (необов’язково)'],['externalAccount','ID рахунку (необов’язково)']];
+ const guess=(hs,terms)=>hs.find(h=>terms.some(t=>h.toLowerCase().includes(t)))||hs[0];
+ const clear=()=>{stage=null;area.classList.add('hidden');check.checked=false;button.disabled=true};
+ file.addEventListener('change',async()=>{clear();parsed=null;map.classList.add('hidden');const f=file.files?.[0];if(!f)return;if(f.size>5*1024*1024){preview.textContent='Максимальний розмір CSV — 5 МБ.';file.value='';return}try{parsed=OSETRBankCsv.parseCsv(await f.text());box.innerHTML=fields.map(([k,l])=>'<div><label>'+l+'</label><select id="bankCsvCol_'+k+'">'+((k==='externalId'||k==='externalAccount')?'<option value="">Не використовувати</option>':'')+parsed.headers.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join('')+'</select></div>').join('');$('bankCsvCol_date').value=guess(parsed.headers,['дата','date','time']);$('bankCsvCol_amount').value=guess(parsed.headers,['сума','amount','uah']);$('bankCsvCol_description').value=guess(parsed.headers,['опис','description','деталі','призначення','merchant']);const id=parsed.headers.find(h=>/id|reference|референс/i.test(h));if(id)$('bankCsvCol_externalId').value=id;const ac=parsed.headers.find(h=>/account|рахунок|card/i.test(h));if(ac)$('bankCsvCol_externalAccount').value=ac;$('bankCsvAccount').innerHTML=accounts.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+' · '+esc(a.currency||'UAH')+'</option>').join('');map.classList.remove('hidden');preview.textContent='Рядків: '+parsed.rows.length+'. Перевір колонки та побудуй перегляд.'}catch(e){preview.textContent='Помилка читання CSV: '+e.message}});
+ $('bankCsvPreviewButton').addEventListener('click',()=>{clear();try{const currency=$('bankCsvCurrency').value,rows=OSETRBankCsv.mapRows(parsed,{date:$('bankCsvCol_date').value,amount:$('bankCsvCol_amount').value,description:$('bankCsvCol_description').value,externalId:$('bankCsvCol_externalId').value,externalAccount:$('bankCsvCol_externalAccount').value},{currency,currencyExponent:({JPY:0,KWD:3})[currency]??2});const expenses=rows.filter(x=>x.amountMinor<0);stage={rows:expenses,provider:$('bankCsvProvider').value,accountId:$('bankCsvAccount').value,category:$('bankCsvCategory').value.trim()};if(!stage.accountId||!stage.category||!expenses.length)throw new Error('Обери рахунок, вкажи категорію та переконайся, що є витрати.');preview.innerHTML='<p><strong>Витрат: '+expenses.length+' · надходжень пропущено: '+(rows.length-expenses.length)+'</strong></p><p class="hint">Перевір перекази між власними рахунками, повернення та дублікати вручну. До імпорту показано перші 10 рядків.</p>'+expenses.slice(0,10).map(x=>'<div class="line"><span>'+esc(new Date(x.bookingDate).toLocaleDateString('uk-UA'))+' · '+esc(x.description)+'</span><strong class="red">'+(Math.abs(x.amountMinor)/10**x.currencyExponent).toFixed(x.currencyExponent)+' '+currency+'</strong></div>').join('');area.classList.remove('hidden')}catch(e){preview.textContent='Перевір колонки й дані: '+e.message}});
+ check.addEventListener('change',()=>button.disabled=!check.checked||!stage);
+ button.addEventListener('click',async()=>{if(!stage||!check.checked)return;button.disabled=true;const old=ops.slice();try{const backup=await ONYXBackup.create(currentData());downloadJson(backup,'osetr-before-bank-import-'+new Date().toISOString().slice(0,10)+'.json');const context={providerId:'csv-'+stage.provider,connectionId:'local-statement-import'},incoming=stage.rows.map(x=>({...x,status:'booked'})),existing=ops.filter(x=>x.source==='bank-import'),plan=OSETRBankImport.prepareImport(existing,incoming,context),account=accounts.find(a=>String(a.id)===String(stage.accountId));if(!account)throw new Error('Рахунок не знайдено');const added=[];for(const r of plan.additions){const n=Math.abs(r.amountMinor)/10**r.currencyExponent,op={...r,n,kind:'expense',k:'expense',c:stage.category,sc:'',accountId:account.id,currency:r.currency,amountMinor:Math.abs(r.amountMinor),date:r.bookingDate,note:r.description,source:'bank-import'};ops.unshift(op);added.push(op)}if(added.length&&!await persistVerifiedSnapshot('ops',added[0].id)){ops.splice(0,ops.length,...old);throw new Error('Збереження не підтверджено; дані відновлено')}render();renderHistory();preview.textContent='Готово: додано '+added.length+' витрат, дублікатів пропущено '+plan.counts.duplicates+'. Резервну копію завантажено.';stage=null;area.classList.add('hidden');map.classList.add('hidden');file.value=''}catch(e){ops.splice(0,ops.length,...old);preview.textContent='Імпорт скасовано: '+e.message}finally{check.checked=false;button.disabled=true}});
+})();
+</script>
 
 </body>
 </html>
