@@ -208,16 +208,17 @@ Deno.serve(async (req: Request) => {
     item && typeof item.id === "string" && item.id.length > 0 && Number.isInteger(Number(item.currencyCode))
   );
   if (!accounts.length) return response({ error: "No usable bank accounts were returned" }, 422, configuredOrigin);
+  const storedAccounts = accounts.map((item: any) => ({
+    id: item.id, ref: crypto.randomUUID(), currencyCode: Number(item.currencyCode),
+    type: typeof item.type === "string" ? item.type : "",
+    maskedPan: Array.isArray(item.maskedPan) ? item.maskedPan : []
+  }));
   let encrypted;
   try {
     encrypted = await encryptPayload({
       token,
       clientId: typeof bankData.clientId === "string" ? bankData.clientId : "",
-      accounts: accounts.map((item: any) => ({
-        id: item.id, ref: crypto.randomUUID(), currencyCode: Number(item.currencyCode),
-        type: typeof item.type === "string" ? item.type : "",
-        maskedPan: Array.isArray(item.maskedPan) ? item.maskedPan : []
-      }))
+      accounts: storedAccounts
     }, user.id);
   } catch { return response({ error: "Server-side token encryption is not configured" }, 503, configuredOrigin); }
   const now = new Date().toISOString();
@@ -233,6 +234,6 @@ Deno.serve(async (req: Request) => {
   return response({
     connected: true, provider: PROVIDER, connectionId: saved.id,
     accountCount: saved.account_count, lastValidatedAt: saved.last_validated_at,
-    accounts: safeAccountSummary(accounts)
+    accounts: safeAccountSummary(storedAccounts)
   }, 200, configuredOrigin);
 });
