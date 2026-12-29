@@ -10,7 +10,7 @@ Status: secure backend deployed (Edge Function version 4); PWA sign-in, connecti
 - The browser never writes the Monobank token to localStorage, IndexedDB, backups, URLs, or logs. The token input is cleared after the request.
 - The encrypted connection table has RLS enabled and no client policies. Only the server service role can access it.
 - The PWA receives stable HMAC-derived opaque account references, not the bank's full account IDs. The server resolves those references after decrypting the stored connection.
-- Statement retrieval is read-only, limited to a maximum 31-day window and one request per token every 60 seconds.
+- Statement retrieval is read-only, limited to a maximum 31-day window, 500 rows per response and one request per token every 60 seconds. The PWA blocks import when a response is truncated, requiring a narrower date range.
 - Transactions are previewed before import. The owner selects an OSETR account of the same currency and a category for each selected transaction.
 - Only selected, booked transactions with supported two-decimal precision are imported. Pending rows and currencies requiring more than two decimal places are excluded.
 - The import creates a local backup first, uses a stable HMAC-derived account reference plus the bank transaction ID for duplicate detection, including after disconnect/reconnect, and preserves the existing OSETR ledger format.
