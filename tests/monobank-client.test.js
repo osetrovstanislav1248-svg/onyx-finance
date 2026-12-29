@@ -44,3 +44,13 @@ test('Sign-out clears bank statement data from the active interface', () => {
   assert.match(client, /state\.preview=\[\];state\.truncated=false;renderBankAccounts\(\);renderPreview\(\)/);
   assert.match(client, /KWD має 3 знаки після коми/);
 });
+
+
+test('Monobank first-stage import is strictly expense-only while preserving later income support', () => {
+  assert.match(client, /const income=tx\.amountMinor>0,kind="expense"/);
+  assert.match(client, /canImport=!income&&tx\.status==="booked"/);
+  assert.match(client, /state\.preview\[i\]\.amountMinor>=0/);
+  assert.match(html, /Number\(x\.amountMinor\)>=0\)throw new Error\('На цьому етапі Monobank дозволено імпортувати лише витрати/);
+  assert.match(html, /Надходження, депозити й облігації залишаємо для наступних етапів/);
+  assert.match(html, /kind=minor<0\?'expense':'income'/);
+});
