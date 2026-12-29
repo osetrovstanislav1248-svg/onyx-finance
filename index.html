@@ -526,8 +526,15 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 <details class="asset-panel" id="assetPanelBanks"><summary><span><strong>Підключені банки</strong><small>Monobank · покупки, комісії та власні перекази</small></span><span class="panel-chevron">⌄</span></summary><div class="asset-panel-content">
 <section class="bank-connect-hero">
  <div class="eyebrow">OSETR BANK CONNECTION · READ ONLY</div>
- <div class="bank-connect-status"><span class="bank-status-dot"></span><strong>Потрібен вхід до OSETR</strong></div>
- <p class="hint">Monobank підключається через персональний API-токен. OSETR отримує лише інформацію про рахунки та виписки — не може переказувати кошти або керувати картками.</p>
+ <h3>Підключення Monobank — два прості кроки</h3>
+ <div class="bank-connect-status"><span class="bank-status-dot"></span><strong>Крок 1: увійди в OSETR</strong></div>
+ <p class="hint">Спочатку підтверди свою електронну пошту для захищеного облікового запису OSETR. Після входу тут автоматично з’явиться форма підключення Monobank.</p>
+ <ol class="hint" style="padding-left:22px;display:grid;gap:8px">
+  <li><strong>Увійди в OSETR</strong> — введи email нижче та відкрий лист-посилання на цьому пристрої.</li>
+  <li><strong>Отримай токен Monobank</strong> — відкрий <a href="https://api.monobank.ua/" target="_blank" rel="noopener noreferrer">офіційний кабінет персонального API Monobank</a>, авторизуйся та активуй персональний токен.</li>
+  <li><strong>Підключи банк</strong> — повернись в OSETR, встав токен у поле, яке з’явиться після входу, і натисни «Захищено підключити Monobank».</li>
+ </ol>
+ <p class="hint">OSETR використовує токен лише для читання рахунків і виписок. Переказувати гроші або керувати картками застосунок не може. Не надсилай токен у чат чи стороннім людям.</p>
  <div class="bank-security-grid">
   <div class="bank-security-item"><strong>01 · Токен</strong><small>Передається напряму захищеному серверу</small></div>
   <div class="bank-security-item"><strong>02 · Шифрування</strong><small>Зберігається на сервері в AES-GCM</small></div>
@@ -536,23 +543,23 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
  </div>
 </section>
 <section>
- <h3>Обліковий запис OSETR</h3>
+ <h3>Крок 1 з 2 — вхід в OSETR</h3>
  <form id="monoAuthForm">
   <label for="monoEmail">Електронна пошта</label><input id="monoEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
-  <button type="submit" data-mono-action>Надіслати посилання для входу</button>
-  <p class="hint">На пошту прийде одноразове посилання. Відкрий його на цьому пристрої, щоб підтвердити вхід.</p>
+  <button type="submit" data-mono-action>Надіслати мені посилання для входу</button>
+  <p class="hint">Це вхід саме в OSETR, не в Monobank. Відкрий лист на цьому пристрої та натисни посилання. Після повернення в застосунок з’явиться другий крок.</p>
  </form>
  <div id="monoSignedIn" class="hidden"><p class="hint">Ви увійшли як <strong id="monoSignedEmail"></strong>.</p><button type="button" class="secondary" id="monoSignOut" data-mono-action>Вийти з OSETR</button></div>
 </section>
 <div id="monoBankTools" class="hidden">
  <section>
-  <h3>Підключення Monobank</h3>
+  <h3>Крок 2 з 2 — підключення Monobank</h3>
   <form id="monoConnectForm">
    <label for="monoApiToken">Персональний API-токен Monobank</label>
    <input id="monoApiToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="Встав токен Monobank" required>
    <button type="submit" data-mono-action>Захищено підключити Monobank</button>
   </form>
-  <p class="hint">Токен надсилається лише на захищений сервер, шифрується там і не записується в пам’ять браузера. Після надсилання поле очищується.</p>
+  <p class="hint">Встав сюди персональний API-токен, отриманий в офіційному кабінеті Monobank. Токен передається захищеному серверу, зберігається зашифрованим і не залишається в браузері. Після надсилання поле очищується.</p>
   <div class="bank-provider-row"><div><strong>monobank</strong><small>Персональний API · лише читання</small></div><span class="pill" id="monoProviderStatus">Не підключено</span></div>
   <button type="button" class="danger" id="monoDisconnect" data-mono-action>Від’єднати Monobank</button>
  </section>
