@@ -196,3 +196,22 @@ test('migration trusts explicit legacy income type over a conflicting stale kind
   assert.equal(migrated.ops[0].kind, 'income');
   assert.equal(core.fromMinorUnits(core.calculateAccountBalanceMinor(migrated.accounts[0], migrated.ops)), 8100);
 });
+
+test('normalizes transfer amounts to minor units before validating same-currency equality', () => {
+  const transfer = core.createTransfer({
+    from: 'cash', to: 'card', sourceAmount: 10.004, destinationAmount: 10,
+    sourceCurrency: 'UAH', destinationCurrency: 'UAH'
+  });
+  assert.equal(transfer.sourceAmountMinor, 1000);
+  assert.equal(transfer.destinationAmountMinor, 1000);
+  assert.equal(transfer.sourceAmount, 10);
+  assert.equal(transfer.destinationAmount, 10);
+});
+
+test('rejects transfers with invalid accounts, sub-minor amounts, or invalid dates', () => {
+  const base = { from: 'cash', to: 'card', sourceAmount: 1, destinationAmount: 1, sourceCurrency: 'UAH', destinationCurrency: 'UAH' };
+  assert.throws(() => core.createTransfer({ ...base, to: 'cash' }), /different valid accounts/);
+  assert.throws(() => core.createTransfer({ ...base, from: '' }), /different valid accounts/);
+  assert.throws(() => core.createTransfer({ ...base, sourceAmount: 0.001 }), /at least one minor/);
+  assert.throws(() => core.createTransfer({ ...base, date: '2026-02-30' }), /date must be valid/);
+});
