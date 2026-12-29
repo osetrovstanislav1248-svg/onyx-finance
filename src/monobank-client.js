@@ -108,20 +108,27 @@ function renderPreview() {
   if(!host)return;
   if(!state.preview.length){host.innerHTML='<div class="empty">Отримай виписку, щоб переглянути операції.</div>';show("monoImportControls",false);return}
   const cats=window.OSETRMonobankBridge?.getCategories?.()||{income:[],expense:[]};
+  const sourceAccountId=$("monoTargetAccount")?.value||"";
+  const sourceCurrency=state.accounts[Number($("monoExternalAccount")?.value||0)]?currencyName(Number(state.accounts[Number($("monoExternalAccount")?.value||0)].currencyCode)):"";
+  const targets=(window.OSETRMonobankBridge?.getAccounts?.()||[]).filter(a=>a.currency===sourceCurrency&&String(a.id)!==String(sourceAccountId));
   host.innerHTML=state.preview.map((tx,index)=>{
-    const income=tx.amountMinor>=0,kind="expense";
+    const incoming=tx.amountMinor>0;
+    const canReview=!incoming&&tx.amountMinor<0&&tx.status==="booked"&&tx.currencyExponent<=2;
     const opts=(cats.expense||[]).map(c=>'<option value="'+esc(c)+'">'+esc(c)+"</option>").join("");
-    const canImport=!income&&tx.status==="booked"&&tx.currencyExponent<=2;
+    const targetOpts=targets.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join("");
     return '<div class="mono-transaction">'+
-      '<label class="mono-transaction-main"><input type="checkbox" data-mono-row="'+index+'" '+(canImport?"":"disabled")+' style="width:auto;margin:0 8px 0 0">'+
-      '<span><strong>'+esc(new Date(tx.bookingDate).toLocaleString("uk-UA"))+'</strong><small>'+esc(tx.description)+(tx.counterpartyName?" · "+esc(tx.counterpartyName):"")+'</small></span>'+
-      '<b class="'+(income?"green":"red")+'">'+(income?"+":"−")+esc(money(Math.abs(tx.amountMinor),tx.currencyExponent,tx.currency))+'</b></label>'+
+      '<div class="mono-transaction-main"><span><strong>'+esc(new Date(tx.bookingDate).toLocaleString("uk-UA"))+'</strong><small>'+esc(tx.description)+(tx.counterpartyName?" · "+esc(tx.counterpartyName):"")+'</small></span>'+
+      '<b class="'+(incoming?"green":"red")+'">'+(incoming?"+":"−")+esc(money(Math.abs(tx.amountMinor),tx.currencyExponent,tx.currency))+'</b></div>'+
       '<div class="mono-transaction-controls"><span class="pill">'+(tx.status==="pending"?"Очікує проведення":"Проведено")+'</span>'+
-      (canImport?'<select data-mono-category="'+index+'" aria-label="Категорія витрат"><option value="">Оберіть категорію витрат</option>'+opts+'</select>':'<small class="hint">'+(income?(tx.amountMinor>0?"Надходження — імпорт буде додано пізніше":"Нульова операція — не імпортується"):tx.status!=="booked"?"Очікує проведення — не імпортується":"Понад 2 знаки після коми — поточний облік не підтримує")+"</small>")+
+      (canReview?'<label>Що це за операція?<select data-mono-kind="'+index+'"><option value="">Оберіть тип — обов’язково</option><option value="purchase">Покупка · витрата</option><option value="fee">Банківська комісія</option><option value="own_transfer">Переказ між моїми рахунками</option><option value="ignore">Не імпортувати · зовнішній переказ / повернення / інше</option></select></label>'+
+       '<label data-mono-category-wrap="'+index+'">Категорія витрати<select data-mono-category="'+index+'"><option value="">Оберіть категорію</option>'+opts+'</select></label>'+
+       '<label data-mono-target-wrap="'+index+'">Куди переказано<select data-mono-target="'+index+'"><option value="">Оберіть рахунок OSETR</option>'+targetOpts+'</select></label>'+
+       '<small class="hint">Невизначені перекази не позначай як покупки. Переказ між власними рахунками змінить обидва залишки, але не витрати.</small>'
+       :'<small class="hint">'+(incoming?"Надходження — поки не імпортується":tx.status!=="booked"?"Очікує проведення — не імпортується":"Понад 2 знаки після коми — поточний облік не підтримує")+"</small>")+
       "</div></div>";
-  }).join("") + (state.truncated ? '<p class="hint red">Monobank повернув максимум 500 операцій за цей запит. Імпорт вимкнено, щоб не пропустити частину виписки. Звузь період і завантаж виписку знову.</p>' : "");
+  }).join('') + (state.truncated ? '<p class="hint red">Monobank повернув максимум 500 операцій за цей запит. Імпорт вимкнено, щоб не пропустити частину виписки. Звузь період і завантаж виписку знову.</p>' : "");
   show("monoImportControls",true);
-  $("monoPreviewSummary").textContent="Отримано: "+state.preview.length+" · витрат: "+state.preview.filter(x=>x.amountMinor<0&&x.status==="booked").length+" · надходження пропущено: "+state.preview.filter(x=>x.amountMinor>0).length+" · очікує: "+state.preview.filter(x=>x.status!=="booked").length;
+  $("monoPreviewSummary").textContent="Отримано: "+state.preview.length+" · проведені списання: "+state.preview.filter(x=>x.amountMinor<0&&x.status==="booked").length+" · надходження пропущено: "+state.preview.filter(x=>x.amountMinor>0).length+" · очікує: "+state.preview.filter(x=>x.status!=="booked").length;
 }
 async function sendMagicLink(event){
   event.preventDefault();if(state.busy)return;
@@ -182,20 +189,26 @@ async function loadStatement(){
 async function importSelected(){
   if(state.busy||!state.preview.length)return;
   if(state.truncated){status("Звузь період виписки: частковий імпорт заблоковано, щоб не втратити операції.",true);return}
-  const targetId=$("monoTargetAccount")?.value;
-  const account=(window.OSETRMonobankBridge?.getAccounts?.()||[]).find(a=>String(a.id)===String(targetId));
+  const sourceId=$("monoTargetAccount")?.value;
+  const account=(window.OSETRMonobankBridge?.getAccounts?.()||[]).find(a=>String(a.id)===String(sourceId));
   if(!account){status("Немає рахунку OSETR відповідної валюти.",true);return}
   const selected=[];
   for(let i=0;i<state.preview.length;i++){
-    const check=document.querySelector('[data-mono-row="'+i+'"]');
-    if(!check||!check.checked)continue;
-    const category=document.querySelector('[data-mono-category="'+i+'"]')?.value||"";
-    if(!category){status("Обери категорію для кожної позначеної операції.",true);return}
-    if(state.preview[i].amountMinor>=0){status("Зараз дозволено імпортувати лише витрати. Надходження будуть додані окремим етапом.",true);return}
-    selected.push({...state.preview[i],category});
+    const tx=state.preview[i];
+    if(!(tx.amountMinor<0&&tx.status==="booked"&&tx.currencyExponent<=2))continue;
+    const reviewType=document.querySelector('[data-mono-kind="'+i+'"]')?.value||"";
+    if(!reviewType){status("Для кожної проведеної витрати обери тип операції або «Не імпортувати».",true);return}
+    if(reviewType==="ignore")continue;
+    if(!["purchase","fee","own_transfer"].includes(reviewType)){status("Невідомий тип банківської операції.",true);return}
+    const category=reviewType==="fee"?"Банківські комісії":document.querySelector('[data-mono-category="'+i+'"]')?.value||"";
+    const targetAccountId=document.querySelector('[data-mono-target="'+i+'"]')?.value||"";
+    if(reviewType==="purchase"&&!category){status("Обери категорію для кожної покупки.",true);return}
+    if(reviewType==="own_transfer"&&!targetAccountId){status("Для власного переказу обери рахунок-одержувач OSETR.",true);return}
+    if(reviewType==="own_transfer"&&String(targetAccountId)===String(account.id)){status("Рахунок відправника й одержувача мають бути різними.",true);return}
+    selected.push({...tx,reviewType,category,targetAccountId});
   }
-  if(!selected.length){status("Познач хоча б одну проведену операцію для імпорту.",true);return}
-  if(!confirm("Створити резервну копію та додати "+selected.length+" перевірених операцій до рахунку «"+account.name+"»? Дублікати будуть пропущені."))return;
+  if(!selected.length){status("Немає операцій, позначених для імпорту. Перевір класифікацію рядків.",true);return}
+  if(!confirm("Створити резервну копію та додати "+selected.length+" перевірених операцій? Власні перекази змінять залишки двох рахунків, але не витрати. Дублікати буде пропущено."))return;
   busy(true);
   try{
     const result=await window.OSETRMonobankBridge.importRows(selected,account,state.connection?.connectionId);
@@ -217,7 +230,17 @@ function bind(){
   $("monoImportButton")?.addEventListener("click",importSelected);
   $("monoDisconnect")?.addEventListener("click",disconnectBank);
   $("monoSignOut")?.addEventListener("click",signOut);
-  $("monoExternalAccount")?.addEventListener("change",updateTargetAccounts);
+  $("monoExternalAccount")?.addEventListener("change",()=>{updateTargetAccounts();renderPreview()});
+  $("monoTargetAccount")?.addEventListener("change",renderPreview);
+  $("monoStatementPreview")?.addEventListener("change",event=>{
+    const kind=event.target.closest("[data-mono-kind]");
+    if(kind){
+      const i=kind.getAttribute("data-mono-kind");
+      const category=$('[data-mono-category-wrap="'+i+'"]'),target=$('[data-mono-target-wrap="'+i+'"]');
+      if(category)category.classList.toggle("hidden",kind.value!=="purchase");
+      if(target)target.classList.toggle("hidden",kind.value!=="own_transfer");
+    }
+  });
   const now=new Date(),to=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const fromDate=new Date(now);fromDate.setDate(fromDate.getDate()-6);
   const from=new Date(fromDate.getTime()-fromDate.getTimezoneOffset()*60000).toISOString().slice(0,10);
