@@ -1,0 +1,4 @@
+project_id = "osetr-finance"
+
+[functions.monobank-connection]
+verify_jwt = true
