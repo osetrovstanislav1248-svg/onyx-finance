@@ -73,8 +73,8 @@ async function decryptPayload(ciphertext: string, nonceValue: string, keyVersion
 function safeAccountSummary(accounts: unknown[]) {
   return accounts.filter((item: any) => item && typeof item.id === "string")
     .map((item: any, index: number) => ({
-      // Opaque positional reference: the bank's full account ID never leaves the server.
-      ref: "account-" + index,
+      // Random opaque reference: the bank's full account ID never leaves the server.
+      ref: item.ref,
       currencyCode: Number(item.currencyCode) || null,
       type: typeof item.type === "string" ? item.type.slice(0, 40) : "",
       maskedPan: Array.isArray(item.maskedPan)
@@ -152,10 +152,8 @@ Deno.serve(async (req: Request) => {
     } catch {
       return response({ error: "Could not decrypt the stored bank connection; reconnect securely" }, 503, configuredOrigin);
     }
-    const accountMatch = /^account-(\d{1,3})$/.exec(accountRef);
-    const accountIndex = accountMatch ? Number(accountMatch[1]) : -1;
-    const account = Array.isArray(payload?.accounts) && Number.isInteger(accountIndex) && accountIndex >= 0
-      ? payload.accounts[accountIndex] : null;
+    const account = Array.isArray(payload?.accounts)
+      ? payload.accounts.find((item: any) => item?.ref === accountRef) : null;
     const token = typeof payload?.token === "string" ? payload.token : "";
     if (!account || !token) return response({ error: "The selected bank account is not available" }, 404, configuredOrigin);
     const { data: slot, error: slotError } = await admin.rpc("claim_monobank_statement_slot", { p_user_id: user.id });
@@ -176,7 +174,10 @@ Deno.serve(async (req: Request) => {
     catch { return response({ error: "Monobank returned an invalid statement response" }, 502, configuredOrigin); }
     if (!Array.isArray(items) || items.length > 500) return response({ error: "Monobank statement response is invalid" }, 502, configuredOrigin);
     let transactions;
-    try { transactions = normalizeStatementRows(items, account); }
+    try {
+      transactions = normalizeStatementRows(items, account)
+        .map((item: any) => ({ ...item, externalAccountId: accountRef }));
+    }
     catch { return response({ error: "Statement contains unsupported currency or invalid transaction data" }, 422, configuredOrigin); }
     const earliest = items.length ? Math.min(...items.map((item: any) => Number(item.time)).filter(Number.isSafeInteger)) : null;
     const nextTo = items.length === 500 && earliest !== null && Number.isSafeInteger(earliest) && earliest - 1 > from
@@ -213,7 +214,7 @@ Deno.serve(async (req: Request) => {
       token,
       clientId: typeof bankData.clientId === "string" ? bankData.clientId : "",
       accounts: accounts.map((item: any) => ({
-        id: item.id, currencyCode: Number(item.currencyCode),
+        id: item.id, ref: crypto.randomUUID(), currencyCode: Number(item.currencyCode),
         type: typeof item.type === "string" ? item.type : "",
         maskedPan: Array.isArray(item.maskedPan) ? item.maskedPan : []
       }))
