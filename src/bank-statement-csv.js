@@ -40,13 +40,24 @@
   if(!Number.isFinite(d.getTime()))throw new TypeError('Некоректна дата: '+s);
   return d.toISOString();
  }
- function parseAmount(value){
+ function parseAmountMinor(value,exponent){
   let s=String(value??'').trim().replace(/[\s\u00a0]/g,'').replace(/[₴$€£]/g,'');
   if(!s)throw new TypeError('Порожня сума.');
-  if(s.includes(',')&&s.includes('.')){if(s.lastIndexOf(',')>s.lastIndexOf('.'))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'')}
-  else if(s.includes(','))s=s.replace(',','.');
-  const n=Number(s);if(!Number.isFinite(n)||n===0)throw new TypeError('Некоректна або нульова сума: '+value);
-  return n;
+  if(s.includes(',')&&s.includes('.')){
+   if(s.lastIndexOf(',')>s.lastIndexOf('.'))s=s.replace(/\./g,'').replace(',','.');
+   else s=s.replace(/,/g,'');
+  }else if(s.includes(',')){
+   if((s.match(/,/g)||[]).length>1&&/^[-+]?\d{1,3}(,\d{3})+$/.test(s))s=s.replace(/,/g,'');
+   else s=s.replace(',','.');
+  }else if((s.match(/\./g)||[]).length>1&&/^[-+]?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
+  const match=/^([+-]?)(\d+)(?:\.(\d+))?$/.exec(s);
+  if(!match)throw new TypeError('Некоректна або нульова сума: '+value);
+  const fraction=match[3]||'';
+  if(fraction.length>exponent&&/[^0]/.test(fraction.slice(exponent)))throw new TypeError('Сума має більше десяткових знаків, ніж підтримує валюта: '+value);
+  const scale=10n**BigInt(exponent),whole=BigInt(match[2]),minor=whole*scale+BigInt((fraction.slice(0,exponent)+'0'.repeat(exponent)).slice(0,exponent)||'0');
+  const signed=match[1]==='-'?-minor:minor;
+  if(signed===0n||signed>BigInt(Number.MAX_SAFE_INTEGER)||signed<BigInt(Number.MIN_SAFE_INTEGER))throw new TypeError('Сума нульова або виходить за безпечний діапазон: '+value);
+  return Number(signed);
  }
  function mapRows(parsed,mapping,options){
   if(!parsed||!Array.isArray(parsed.headers)||!Array.isArray(parsed.rows))throw new TypeError('Некоректна таблиця CSV.');
@@ -56,9 +67,8 @@
   if(!Number.isInteger(exponent)||exponent<0||exponent>4)throw new TypeError('Вкажи точність валюти від 0 до 4.');
   const idI=m.externalId?idx(m.externalId):-1,accountI=m.externalAccount?idx(m.externalAccount):-1,seen=new Map();
   const result=parsed.rows.map((r,i)=>{
-   const date=parseDate(r[dateI]),amount=parseAmount(r[amountI]),description=String(r[descriptionI]||'').trim();
+   const date=parseDate(r[dateI]),minor=parseAmountMinor(r[amountI],exponent),description=String(r[descriptionI]||'').trim();
    if(!description)throw new TypeError('Рядок '+(i+2)+': відсутній опис операції.');
-   const factor=10**exponent,minor=Math.round(Math.abs(amount)*factor)*(amount<0?-1:1);
    if(!Number.isSafeInteger(minor)||minor===0)throw new TypeError('Рядок '+(i+2)+': сума виходить за межі точності.');
    const account=accountI>=0?String(r[accountI]||'').trim():'default',external=idI>=0?String(r[idI]||'').trim():'';
    const fingerprint=[date,minor,currency,description,account].join('|'),occurrence=(seen.get(fingerprint)||0)+1;seen.set(fingerprint,occurrence);
