@@ -19,12 +19,12 @@ test('rejects values with precision beyond the two-decimal OSETR ledger',()=>{
 });
 test('rejects currency mismatch, income, pending, invalid account and missing category',()=>{
  assert.throws(()=>adapter.toLedgerOperation(tx,{account:{id:'usd',currency:'USD'},category:'Їжа'}),/не збігається/);
- assert.throws(()=>adapter.toLedgerOperation({...tx,amountMinor:100},{account,category:'Їжа'}),/від’ємну суму/);
+ assert.throws(()=>adapter.toLedgerOperation({...tx,amountMinor:100},{account,category:'Їжа'}),/від’ємна сума/);
  assert.throws(()=>adapter.toLedgerOperation({...tx,status:'pending'},{account,category:'Їжа'}),/проведені/);
  assert.throws(()=>adapter.toLedgerOperation(tx,{account:{},category:'Їжа'}),/чинний рахунок/);
  assert.throws(()=>adapter.toLedgerOperation(tx,{account,category:''}),/категорію/);
 });
 test('rejects malformed dates and unsafe minor-unit amounts',()=>{
  assert.throws(()=>adapter.toLedgerOperation({...tx,bookingDate:'bad'},{account,category:'Їжа'}),/дата/);
- assert.throws(()=>adapter.toLedgerOperation({...tx,amountMinor:-Number.MAX_SAFE_INTEGER-1},{account,category:'Їжа'}),/від’ємну суму/);
+ assert.throws(()=>adapter.toLedgerOperation({...tx,amountMinor:-Number.MAX_SAFE_INTEGER-1},{account,category:'Їжа'}),/від’ємна сума/);
 });
