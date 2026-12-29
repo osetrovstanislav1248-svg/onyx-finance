@@ -225,3 +225,18 @@ test('core backup validation accepts current OSETR and legacy ONYX envelopes', (
     assert.deepEqual(restored.assets, []);
   }
 });
+
+test('account ledger subtracts an external transfer without treating it as an expense', () => {
+  const migrated = core.migrate({
+    accounts: [{ id: 'cash', name: 'Картка', opening: 100 }],
+    ops: [{
+      id: 'external-transfer-1', type: 'transfer', from: 'cash', to: null,
+      sourceAmount: 1, destinationAmount: null, sourceCurrency: 'UAH',
+      destinationCurrency: null, sourceAmountMinor: 100, destinationAmountMinor: null
+    }]
+  });
+  assert.equal(migrated.ops[0].type, 'transfer');
+  assert.equal(migrated.ops[0].to, null);
+  assert.equal(core.calculateAccountBalanceMinor(migrated.accounts[0], migrated.ops), 9900);
+  assert.equal(migrated.ops[0].kind, undefined);
+});
