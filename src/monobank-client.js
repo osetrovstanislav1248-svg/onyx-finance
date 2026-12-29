@@ -69,7 +69,7 @@ async function callFunction(action, payload={}) {
   return result;
 }
 async function refreshStatus() {
-  if(!state.session){state.connection=null;state.accounts=[];renderAuth();return}
+  if(!state.session){state.connection=null;state.accounts=[];state.preview=[];state.truncated=false;renderAuth();renderBankAccounts();renderPreview();return}
   try{
     state.connection=await callFunction("status");
     state.accounts=Array.isArray(state.connection.accounts)?state.connection.accounts:[];
@@ -97,9 +97,11 @@ function updateTargetAccounts(){
   select.innerHTML=targets.length
     ?targets.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+" · "+esc(currency)+"</option>").join("")
     :'<option value="">Немає рахунку OSETR у валюті '+esc(currency||"—")+"</option>";
-  $("monoTargetHint").textContent=targets.length
-    ?"Операції потраплять лише на вибраний рахунок OSETR тієї самої валюти."
-    :"Створи рахунок OSETR у валюті "+(currency||"банківського рахунку")+" у розділі «Гроші» перед імпортом.";
+  $("monoTargetHint").textContent=Number(ext?.currencyCode)===414
+    ?"KWD має 3 знаки після коми, а поточний облік OSETR підтримує 2. Імпорт цієї валюти вимкнено, щоб не округлювати суми."
+    :targets.length
+      ?"Операції потраплять лише на вибраний рахунок OSETR тієї самої валюти."
+      :"Створи рахунок OSETR у валюті "+(currency||"банківського рахунку")+" у розділі «Гроші» перед імпортом.";
 }
 function renderPreview() {
   const host=$("monoStatementPreview");
@@ -224,7 +226,7 @@ function bind(){
     state.session=session;
     renderAuth();
     if(session)setTimeout(()=>refreshStatus(),0);
-    else{state.connection=null;state.accounts=[];renderBankAccounts()}
+    else{state.connection=null;state.accounts=[];state.preview=[];state.truncated=false;renderBankAccounts();renderPreview()}
   });
   supabase.auth.getSession().then(({data,error})=>{
     if(error)throw error;
