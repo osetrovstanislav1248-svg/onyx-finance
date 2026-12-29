@@ -150,7 +150,7 @@ function renderPreview() {
       '<div class="mono-transaction-main"><span><strong>'+esc(new Date(tx.bookingDate).toLocaleString("uk-UA"))+'</strong><small>'+esc(tx.description)+(tx.counterpartyName?" · "+esc(tx.counterpartyName):"")+'</small></span>'+
       '<b class="'+(incoming?"green":"red")+'">'+(incoming?"+":"−")+esc(money(Math.abs(tx.amountMinor),tx.currencyExponent,tx.currency))+'</b></div>'+
       '<div class="mono-transaction-controls"><span class="pill">'+(tx.status==="pending"?"Очікує проведення":"Проведено")+'</span>'+
-      (canReview?'<label>Що це за операція?<select data-mono-kind="'+index+'"><option value="">Оберіть тип — обов’язково</option><option value="purchase">Покупка · витрата</option><option value="fee">Банківська комісія</option><option value="own_transfer">Переказ між моїми рахунками</option><option value="ignore">Не імпортувати · зовнішній переказ / повернення / інше</option></select></label>'+
+      (canReview?'<label>Що це за операція?<select data-mono-kind="'+index+'"><option value="">Оберіть тип — обов’язково</option><option value="purchase">Покупка · витрата</option><option value="fee">Банківська комісія</option><option value="own_transfer">Переказ між моїми рахунками</option><option value="external_transfer">Переказ іншій людині / на інший банк</option><option value="ignore">Не імпортувати · повернення / інше</option></select></label>'+
        '<label class="hidden" data-mono-category-wrap="'+index+'">Категорія витрати<select data-mono-category="'+index+'"><option value="">Оберіть категорію</option>'+opts+'</select></label>'+
        '<label class="hidden" data-mono-target-wrap="'+index+'">Куди переказано<select data-mono-target="'+index+'"><option value="">Оберіть рахунок OSETR</option>'+targetOpts+'</select></label>'+
        '<small class="hint">Невизначені перекази не позначай як покупки. Переказ між власними рахунками змінить обидва залишки, але не витрати.</small>'
@@ -236,7 +236,7 @@ async function importSelected(){
     const reviewType=document.querySelector('[data-mono-kind="'+i+'"]')?.value||"";
     if(!reviewType){status("Для кожної проведеної витрати обери тип операції або «Не імпортувати».",true);return}
     if(reviewType==="ignore")continue;
-    if(!["purchase","fee","own_transfer"].includes(reviewType)){status("Невідомий тип банківської операції.",true);return}
+    if(!["purchase","fee","own_transfer","external_transfer"].includes(reviewType)){status("Невідомий тип банківської операції.",true);return}
     const category=reviewType==="fee"?"Банківські комісії":document.querySelector('[data-mono-category="'+i+'"]')?.value||"";
     const targetAccountId=document.querySelector('[data-mono-target="'+i+'"]')?.value||"";
     if(reviewType==="purchase"&&!category){status("Обери категорію для кожної покупки.",true);return}
