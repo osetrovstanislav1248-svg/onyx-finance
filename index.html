@@ -528,6 +528,37 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
  <div class="bank-provider-row"><div><strong>monobank</strong><small>Наступний кандидат після перевірки умов API</small></div><span class="pill">Не підключено</span></div>
  <div class="bank-provider-row"><div><strong>Інші банки</strong><small>Додаватимемо через сумісного AIS-провайдера</small></div><span class="pill">Пізніше</span></div>
 </section>
+<section id="monobankLive" aria-labelledby="monobankLiveTitle">
+ <h3 id="monobankLiveTitle">Підключення monobank</h3>
+ <p class="hint">Захищене підключення через офіційний API monobank. OSETR не отримує PIN-код чи пароль від банку. Токен передається напряму захищеному серверу й не зберігається в браузері.</p>
+ <div id="monoAuthPanel">
+  <label for="monoEmail">Твоя електронна пошта</label>
+  <input id="monoEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="name@example.com">
+  <button type="button" id="monoSendLink">Надіслати посилання для входу</button>
+  <p class="hint" id="monoAuthMessage" role="status" aria-live="polite">Увійди до OSETR, щоб прив’язати власний банківський рахунок.</p>
+ </div>
+ <div id="monoSignedPanel" class="hidden">
+  <div class="line"><span class="detail"><strong>Обліковий запис OSETR</strong><small id="monoUserEmail" class="muted"></small></span><button type="button" class="secondary" id="monoSignOut">Вийти</button></div>
+  <div id="monoConnectionPanel">
+   <label for="monoToken">Особистий API-токен monobank</label>
+   <input id="monoToken" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="Встав токен із застосунку monobank">
+   <button type="button" id="monoConnect">Безпечно підключити monobank</button>
+   <p class="hint">Токен не записується у сховище браузера, резервні копії чи URL. Після відправлення поле очищується.</p>
+  </div>
+  <div id="monoConnectedPanel" class="hidden">
+   <div class="bank-connect-status"><span class="bank-status-dot" style="background:#00C878"></span><strong id="monoConnectedLabel">monobank підключено</strong></div>
+   <label for="monoAccount">Рахунок monobank</label><select id="monoAccount"></select>
+   <div class="grid">
+    <div><label for="monoFrom">Від дати</label><input id="monoFrom" type="date"></div>
+    <div><label for="monoTo">До дати</label><input id="monoTo" type="date"></div>
+   </div>
+   <button type="button" id="monoSync">Отримати виписку для перегляду</button>
+   <button type="button" class="secondary" id="monoDisconnect">Від’єднати monobank</button>
+   <div id="monoStatement" class="hint" role="status" aria-live="polite">Виписка ще не завантажувалась.</div>
+  </div>
+ </div>
+ <p class="hint" id="monoSystemMessage" role="status" aria-live="polite"></p>
+</section>
 <section id="bankCsvImport">
 <h3>Імпорт банківської виписки · CSV</h3>
 <p class="hint">Поки офіційне API-підключення не активоване, можна завантажити CSV-виписку. Файл обробляється локально на пристрої та не надсилається на сервер.</p>
@@ -2314,5 +2345,6 @@ nav[aria-label="Головна навігація"] button:focus-visible {
 })();
 </script>
 
+<script type="module" src="./src/monobank.js"></script>
 </body>
 </html>
