@@ -109,7 +109,7 @@ function renderPreview() {
   if(!state.preview.length){host.innerHTML='<div class="empty">Отримай виписку, щоб переглянути операції.</div>';show("monoImportControls",false);return}
   const cats=window.OSETRMonobankBridge?.getCategories?.()||{income:[],expense:[]};
   host.innerHTML=state.preview.map((tx,index)=>{
-    const income=tx.amountMinor>0,kind="expense";
+    const income=tx.amountMinor>=0,kind="expense";
     const opts=(cats.expense||[]).map(c=>'<option value="'+esc(c)+'">'+esc(c)+"</option>").join("");
     const canImport=!income&&tx.status==="booked"&&tx.currencyExponent<=2;
     return '<div class="mono-transaction">'+
@@ -117,7 +117,7 @@ function renderPreview() {
       '<span><strong>'+esc(new Date(tx.bookingDate).toLocaleString("uk-UA"))+'</strong><small>'+esc(tx.description)+(tx.counterpartyName?" · "+esc(tx.counterpartyName):"")+'</small></span>'+
       '<b class="'+(income?"green":"red")+'">'+(income?"+":"−")+esc(money(Math.abs(tx.amountMinor),tx.currencyExponent,tx.currency))+'</b></label>'+
       '<div class="mono-transaction-controls"><span class="pill">'+(tx.status==="pending"?"Очікує проведення":"Проведено")+'</span>'+
-      (canImport?'<select data-mono-category="'+index+'" aria-label="Категорія витрат"><option value="">Оберіть категорію витрат</option>'+opts+'</select>':'<small class="hint">'+(income?"Надходження — імпорт буде додано пізніше":tx.status!=="booked"?"Очікує проведення — не імпортується":"Понад 2 знаки після коми — поточний облік не підтримує")+"</small>")+
+      (canImport?'<select data-mono-category="'+index+'" aria-label="Категорія витрат"><option value="">Оберіть категорію витрат</option>'+opts+'</select>':'<small class="hint">'+(income?(tx.amountMinor>0?"Надходження — імпорт буде додано пізніше":"Нульова операція — не імпортується"):tx.status!=="booked"?"Очікує проведення — не імпортується":"Понад 2 знаки після коми — поточний облік не підтримує")+"</small>")+
       "</div></div>";
   }).join("") + (state.truncated ? '<p class="hint red">Monobank повернув максимум 500 операцій за цей запит. Імпорт вимкнено, щоб не пропустити частину виписки. Звузь період і завантаж виписку знову.</p>' : "");
   show("monoImportControls",true);
