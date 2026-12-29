@@ -19,7 +19,7 @@
   if(!validDate(x.bookingDate||x.valueDate))throw new TypeError('Потрібна коректна дата операції.');
   const description=String(x.description||'').trim().slice(0,500);
   if(!description)throw new TypeError('Опис банківської операції відсутній.');
-  return {id:[providerId,connectionId,externalTransactionId].join(':'),providerId,connectionId,externalAccountId,externalTransactionId,status,
+  return {id:[providerId,connectionId,externalAccountId,externalTransactionId].join(':'),providerId,connectionId,externalAccountId,externalTransactionId,status,
    bookingDate:x.bookingDate?new Date(x.bookingDate).toISOString():null,valueDate:x.valueDate?new Date(x.valueDate).toISOString():null,
    amountMinor,currency,currencyExponent:exponent,description,counterpartyName:String(x.counterpartyName||'').trim().slice(0,200),
    reference:String(x.reference||'').trim().slice(0,200),importedAt:new Date(ctx.importedAt||Date.now()).toISOString(),
@@ -27,15 +27,15 @@
  }
  function prepareImport(existing,incoming,context){
   if(!Array.isArray(existing)||!Array.isArray(incoming))throw new TypeError('Очікуються масиви банківських операцій.');
-  const known=new Map();
-  for(const row of existing){if(row&&row.providerId&&row.connectionId&&row.externalTransactionId)known.set([row.providerId,row.connectionId,row.externalTransactionId].join(':'),row)}
+  const known=new Map(),keyOf=row=>[row.providerId,row.connectionId,row.externalAccountId==='default'&&row.accountId!=null?'local-'+row.accountId:row.externalAccountId,row.externalTransactionId].join(':');
+  for(const row of existing){if(row&&row.providerId&&row.connectionId&&row.externalTransactionId&&row.externalAccountId)known.set(keyOf(row),row)}
   const additions=[],updates=[],duplicates=[];
   for(const raw of incoming){
-   const next=normalizeTransaction(raw,context),old=known.get(next.id);
-   if(!old){known.set(next.id,next);additions.push(next);continue}
+   const next=normalizeTransaction(raw,context),key=keyOf(next),old=known.get(key);
+   if(!old){known.set(key,next);additions.push(next);continue}
    if(old.status==='pending'&&next.status==='booked'){
     const merged={...old,...next,linkedAccountId:old.linkedAccountId||null,categoryId:old.categoryId||null,userReviewed:old.userReviewed===true,reviewedAt:old.reviewedAt||null};
-    updates.push(merged);known.set(next.id,merged);
+    updates.push(merged);known.set(key,merged);
    }else duplicates.push(next.id);
   }
   return {additions,updates,duplicates,counts:{received:incoming.length,added:additions.length,updated:updates.length,duplicates:duplicates.length}};
