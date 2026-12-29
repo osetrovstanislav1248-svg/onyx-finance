@@ -36,7 +36,7 @@ test('The PWA exposes a review-first Monobank flow without enabling payment acti
   assert.match(html, /id="monoAuthForm"/);
   assert.match(html, /id="monoConnectForm"/);
   assert.match(client, /data-mono-category=/);
-  assert.match(html, /На першому етапі імпортуються лише проведені витрати/);
+  assert.match(html, /На першому етапі імпортуються проведені покупки, банківські комісії та перекази між власними рахунками/);
   assert.match(html, /лише читання/);
   assert.doesNotMatch(client, /personal\/payment|personal\/statement\/.*POST/i);
 });
