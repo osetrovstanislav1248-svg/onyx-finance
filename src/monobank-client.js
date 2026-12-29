@@ -275,7 +275,7 @@ function bind(){
   $("monoImportButton")?.addEventListener("click",importSelected);
   $("monoDisconnect")?.addEventListener("click",disconnectBank);
   $("monoSignOut")?.addEventListener("click",signOut);
-  $("monoExternalAccount")?.addEventListener("change",()=>{updateTargetAccounts();renderPreview()});
+  $("monoExternalAccount")?.addEventListener("change",()=>{state.preview=[];state.loadedRange=null;state.truncated=false;updateTargetAccounts();renderPreview()});
   $("monoTargetAccount")?.addEventListener("change",renderPreview);
   $("monoStatementPreview")?.addEventListener("change",event=>{
     const kind=event.target.closest("[data-mono-kind]");
