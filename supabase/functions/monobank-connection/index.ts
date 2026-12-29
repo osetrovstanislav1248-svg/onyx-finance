@@ -72,7 +72,9 @@ async function decryptPayload(ciphertext: string, nonceValue: string, keyVersion
 
 function safeAccountSummary(accounts: unknown[]) {
   return accounts.filter((item: any) => item && typeof item.id === "string")
-    .map((item: any) => ({
+    .map((item: any, index: number) => ({
+      // Opaque positional reference: the bank's full account ID never leaves the server.
+      ref: "account-" + index,
       currencyCode: Number(item.currencyCode) || null,
       type: typeof item.type === "string" ? item.type.slice(0, 40) : "",
       maskedPan: Array.isArray(item.maskedPan)
@@ -110,12 +112,20 @@ Deno.serve(async (req: Request) => {
   const action = String(body?.action || "");
   if (action === "status") {
     const { data, error } = await admin.from("bank_provider_connections")
-      .select("id, account_count, last_validated_at, created_at")
+      .select("id, encrypted_payload, nonce, key_version, account_count, last_validated_at, created_at")
       .eq("user_id", user.id).eq("provider_id", PROVIDER).maybeSingle();
     if (error) return response({ error: "Could not read connection status" }, 500, configuredOrigin);
+    if (!data) return response({ connected: false, provider: PROVIDER, connectionId: null, accountCount: 0, accounts: [] }, 200, configuredOrigin);
+    let payload: any;
+    try {
+      payload = await decryptPayload(data.encrypted_payload, data.nonce, data.key_version, user.id);
+    } catch {
+      return response({ error: "Could not decrypt the stored bank connection; reconnect securely" }, 503, configuredOrigin);
+    }
     return response({
-      connected: !!data, provider: PROVIDER, connectionId: data?.id || null,
-      accountCount: data?.account_count || 0, lastValidatedAt: data?.last_validated_at || null
+      connected: true, provider: PROVIDER, connectionId: data.id,
+      accountCount: data.account_count || 0, lastValidatedAt: data.last_validated_at || null,
+      accounts: safeAccountSummary(Array.isArray(payload?.accounts) ? payload.accounts : [])
     }, 200, configuredOrigin);
   }
   if (action === "disconnect") {
@@ -142,7 +152,10 @@ Deno.serve(async (req: Request) => {
     } catch {
       return response({ error: "Could not decrypt the stored bank connection; reconnect securely" }, 503, configuredOrigin);
     }
-    const account = Array.isArray(payload?.accounts) ? payload.accounts.find((item: any) => item?.id === accountRef) : null;
+    const accountMatch = /^account-(\\d{1,3})$/.exec(accountRef);
+    const accountIndex = accountMatch ? Number(accountMatch[1]) : -1;
+    const account = Array.isArray(payload?.accounts) && Number.isInteger(accountIndex) && accountIndex >= 0
+      ? payload.accounts[accountIndex] : null;
     const token = typeof payload?.token === "string" ? payload.token : "";
     if (!account || !token) return response({ error: "The selected bank account is not available" }, 404, configuredOrigin);
     const { data: slot, error: slotError } = await admin.rpc("claim_monobank_statement_slot", { p_user_id: user.id });
