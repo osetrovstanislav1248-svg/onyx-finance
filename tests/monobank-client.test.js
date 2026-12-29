@@ -54,3 +54,24 @@ test('Monobank first-stage import is strictly expense-only while preserving late
   assert.match(html, /Надходження, депозити й облігації залишаємо для наступних етапів/);
   assert.match(html, /kind=minor<0\?'expense':'income'/);
 });
+
+test('Monobank statement review requires explicit classification and supports own-account transfers', () => {
+  assert.match(client, /data-mono-kind=/);
+  assert.match(client, /value="own_transfer">Переказ між моїми рахунками/);
+  assert.match(client, /value="fee">Банківська комісія/);
+  assert.match(client, /Для кожної проведеної витрати обери тип операції/);
+  assert.match(html, /createTransfer\(\{id:row\.id,from:account\.id,to:destination\.id/);
+  assert.match(html, /source:'bank-import',providerId:row\.providerId/);
+  assert.match(client, /Власні перекази змінять залишки двох рахунків/);
+});
+
+test('Monobank normalized statement preserves counterparty and MCC metadata for human review', () => {
+  assert.match(shared, /mcc: Number\.isInteger/);
+  assert.match(shared, /counterIban:/);
+  assert.match(shared, /counterEdrpou:/);
+});
+
+test('Historical Monobank statement ranges are documented and API-window bounded', () => {
+  assert.match(html, /Можна вибрати й минулі дати/);
+  assert.match(client, /to-from>31\*86400\+3600/);
+});
