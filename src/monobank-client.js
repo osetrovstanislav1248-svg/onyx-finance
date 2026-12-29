@@ -12,7 +12,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 
 const $ = id => document.getElementById(id);
-const state = { session: null, connection: null, accounts: [], preview: [], truncated: false, busy: false };
+const state = { session: null, connection: null, accounts: [], preview: [], truncated: false, busy: false, loadedRange: null, catchupAttemptAt: 0 };
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[ch]));
@@ -28,6 +28,33 @@ function busy(value) {
   document.querySelectorAll("[data-mono-action]").forEach(el=>{el.disabled=value||(el.id==="monoImportButton"&&state.truncated)});
 }
 function show(id, yes=true){const el=$(id);if(el)el.classList.toggle("hidden",!yes)}
+function cursorKey(ref){return "osetr-monobank-reviewed-through:"+ref}
+function requestKey(ref){return "osetr-monobank-last-request:"+ref}
+function markReviewedThrough(){
+  if(!state.loadedRange)return;
+  try{localStorage.setItem(cursorKey(state.loadedRange.accountRef),String(state.loadedRange.to))}catch{}
+}
+function localDateInput(seconds){
+  const d=new Date(seconds*1000),local=new Date(d.getTime()-d.getTimezoneOffset()*60000);
+  return local.toISOString().slice(0,10);
+}
+async function catchUpMissed(){
+  if(!navigator.onLine||state.busy||!state.session?.user||!state.connection?.connected)return;
+  const ext=state.accounts[Number($("monoExternalAccount")?.value||0)];
+  if(!ext)return;
+  let last=0,lastRequest=0;
+  try{last=Number(localStorage.getItem(cursorKey(ext.ref))||0);lastRequest=Number(localStorage.getItem(requestKey(ext.ref))||0)}catch{}
+  const now=Math.floor(Date.now()/1000);
+  if(!Number.isSafeInteger(last)||last<=0||now-last<=60)return;
+  if(Date.now()-lastRequest<65000){status("Є пропущений період. Monobank дозволяє запит виписки раз на 60 секунд — повторна перевірка буде доступна трохи пізніше.");return}
+  const from=last+1,to=Math.min(now,from+31*86400+3600);
+  if(to<=from)return;
+  $("monoFrom").value=localDateInput(from);
+  $("monoTo").value=localDateInput(to);
+  state.catchupAttemptAt=Date.now();
+  status("Інтернет відновився. Завантажую пропущені операції з "+new Date(from*1000).toLocaleDateString("uk-UA")+" — перевір їх перед імпортом.");
+  await loadStatement({from,to});
+}
 function renderAuth() {
   const signed=!!state.session?.user;
   show("monoAuthForm",!signed);
@@ -167,25 +194,29 @@ async function disconnectBank(){
   catch(error){status(error.message,true)}
   finally{busy(false)}
 }
-async function loadStatement(){
+async function loadStatement(range=null){
   if(state.busy)return;
   const ext=state.accounts[Number($("monoExternalAccount")?.value||0)];
   if(!ext){status("Спочатку підключи Monobank.",true);return}
   const fromValue=$("monoFrom").value,toValue=$("monoTo").value;
-  if(!fromValue||!toValue){status("Вкажи початок і кінець періоду.",true);return}
-  const from=Math.floor(new Date(fromValue+"T00:00:00").getTime()/1000);
-  const to=Math.floor(new Date(toValue+"T23:59:59").getTime()/1000);
-  if(!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||to<=from||to-from>31*86400+3600){status("Період має бути коректним і не перевищувати 31 день.",true);return}
-  busy(true);status("Завантажуємо виписку лише для читання…");state.preview=[];state.truncated=false;renderPreview();
+  if(!range&&(!fromValue||!toValue)){status("Вкажи початок і кінець періоду.",true);return}
+  const from=range?Number(range.from):Math.floor(new Date(fromValue+"T00:00:00").getTime()/1000);
+  const to=range?Number(range.to):Math.floor(new Date(toValue+"T23:59:59").getTime()/1000);
+  if(!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||to<=from||to-from>31*86400+3600){status("Період має бути коректним і не перевищувати 31 день + 1 годину.",true);return}
+  busy(true);status("Завантажуємо виписку лише для читання…");state.preview=[];state.truncated=false;state.loadedRange=null;renderPreview();
   try{
+    try{localStorage.setItem(requestKey(ext.ref),String(Date.now()))}catch{}
     const result=await callFunction("sync",{accountRef:ext.ref,from,to});
     state.preview=Array.isArray(result.transactions)?result.transactions:[];
     state.truncated=result.truncated===true;
+    state.loadedRange={accountRef:ext.ref,from,to};
     renderPreview();
-    status(state.truncated?"Завантажено 500 операцій із довшої виписки. Звузь період — імпорт часткового результату заблоковано.":"Виписку завантажено. Переглянь рядки й категорії; жодну операцію ще не додано.");
+    if(!state.preview.length&&!state.truncated)markReviewedThrough();
+    status(state.truncated?"Завантажено 500 операцій із довшої виписки. Звузь період — імпорт часткового результату заблоковано.":"Виписку завантажено. Переглянь кожне списання й класифікуй його; жодну операцію ще не додано.");
   }catch(error){status(error.message||"Не вдалося отримати виписку.",true)}
   finally{busy(false)}
 }
+
 async function importSelected(){
   if(state.busy||!state.preview.length)return;
   if(state.truncated){status("Звузь період виписки: частковий імпорт заблоковано, щоб не втратити операції.",true);return}
@@ -207,12 +238,19 @@ async function importSelected(){
     if(reviewType==="own_transfer"&&String(targetAccountId)===String(account.id)){status("Рахунок відправника й одержувача мають бути різними.",true);return}
     selected.push({...tx,reviewType,category,targetAccountId});
   }
-  if(!selected.length){status("Немає операцій, позначених для імпорту. Перевір класифікацію рядків.",true);return}
+  if(!selected.length){
+    if(!confirm("Усі списання позначено як «Не імпортувати». Зафіксувати перевірку цього періоду, щоб OSETR не запитував його повторно?"))return;
+    markReviewedThrough();
+    status("Період перевірено. Жодної операції не додано.");
+    return;
+  }
   if(!confirm("Створити резервну копію та додати "+selected.length+" перевірених операцій? Власні перекази змінять залишки двох рахунків, але не витрати. Дублікати буде пропущено."))return;
   busy(true);
   try{
     const result=await window.OSETRMonobankBridge.importRows(selected,account,state.connection?.connectionId);
+    markReviewedThrough();
     status(result.added ? "Імпорт завершено: додано "+result.added+", дублікатів пропущено "+result.duplicates+". Резервну копію створено." : "Нових операцій немає: усі вибрані записи вже імпортовано раніше.");
+    if(state.loadedRange&&Math.floor(Date.now()/1000)-state.loadedRange.to>60)setTimeout(()=>catchUpMissed(),65000);
   }catch(error){status("Імпорт скасовано: "+(error.message||"невідома помилка"),true)}
   finally{busy(false)}
 }
@@ -249,14 +287,15 @@ function bind(){
   supabase.auth.onAuthStateChange((_event,session)=>{
     state.session=session;
     renderAuth();
-    if(session)setTimeout(()=>refreshStatus(),0);
+    if(session)setTimeout(async()=>{await refreshStatus();await catchUpMissed()},0);
     else{state.connection=null;state.accounts=[];state.preview=[];state.truncated=false;renderBankAccounts();renderPreview()}
   });
   supabase.auth.getSession().then(({data,error})=>{
     if(error)throw error;
     state.session=data.session;renderAuth();
-    if(state.session)refreshStatus();
+    if(state.session){await refreshStatus();await catchUpMissed()}
   }).catch(error=>status(error.message,true));
+  window.addEventListener("online",()=>{if(Date.now()-state.catchupAttemptAt>65000)setTimeout(()=>catchUpMissed(),1000)});
   renderAuth();
 }
 document.addEventListener("DOMContentLoaded",bind,{once:true});
