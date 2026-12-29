@@ -39,3 +39,8 @@ test('The PWA exposes a review-first Monobank flow without enabling payment acti
   assert.match(html, /лише читання/);
   assert.doesNotMatch(client, /personal\/payment|personal\/statement\/.*POST/i);
 });
+
+test('Sign-out clears bank statement data from the active interface', () => {
+  assert.match(client, /state\.preview=\[\];state\.truncated=false;renderBankAccounts\(\);renderPreview\(\)/);
+  assert.match(client, /KWD має 3 знаки після коми/);
+});
