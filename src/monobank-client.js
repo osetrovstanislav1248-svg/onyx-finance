@@ -297,7 +297,7 @@ function bind(){
     if(session)setTimeout(async()=>{await refreshStatus();await catchUpMissed()},0);
     else{state.connection=null;state.accounts=[];state.preview=[];state.truncated=false;renderBankAccounts();renderPreview()}
   });
-  supabase.auth.getSession().then(({data,error})=>{
+  supabase.auth.getSession().then(async ({data,error})=>{
     if(error)throw error;
     state.session=data.session;renderAuth();
     if(state.session){await refreshStatus();await catchUpMissed()}
