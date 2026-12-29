@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('service worker cache version is bumped for each offline shell change', () => {
+test('service worker cache version uses a monotonically increasing numeric suffix', () => {
   const source = fs.readFileSync('sw.js', 'utf8');
   const match = source.match(/const CACHE_NAME = '([^']+)'/);
   assert.ok(match, 'cache version must be declared');
