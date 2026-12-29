@@ -182,9 +182,14 @@
     const sourceAmount = fromMinorUnits(sourceAmountMinor);
     const destinationAmount = fromMinorUnits(destinationAmountMinor);
     const date = data.date || new Date().toISOString();
-    if (!Number.isFinite(new Date(date).getTime())) {
-      throw new TypeError('Transfer date must be valid');
+    let validTransferDate = Number.isFinite(new Date(date).getTime());
+    if (typeof date === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+      const [year, month, day] = date.split('-').map(Number);
+      const parsed = new Date(Date.UTC(year, month - 1, day));
+      validTransferDate = parsed.getUTCFullYear() === year &&
+        parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
     }
+    if (!validTransferDate) throw new TypeError('Transfer date must be valid');
     return {
       id: data.id || null,
       type: 'transfer',
