@@ -41,16 +41,16 @@
   return d.toISOString();
  }
  function parseAmountMinor(value,exponent){
-  let s=String(value??'').trim().replace(/[\\s\\u00a0]/g,'').replace(/[₴$€£]/g,'');
+  let s=String(value??'').trim().replace(/[\s\u00a0]/g,'').replace(/[₴$€£]/g,'');
   if(!s)throw new TypeError('Порожня сума.');
   if(s.includes(',')&&s.includes('.')){
-   if(s.lastIndexOf(',')>s.lastIndexOf('.'))s=s.replace(/\\./g,'').replace(',','.');
+   if(s.lastIndexOf(',')>s.lastIndexOf('.'))s=s.replace(/\./g,'').replace(',','.');
    else s=s.replace(/,/g,'');
   }else if(s.includes(',')){
-   if((s.match(/,/g)||[]).length>1&&/^[-+]?\\d{1,3}(,\\d{3})+$/.test(s))s=s.replace(/,/g,'');
+   if((s.match(/,/g)||[]).length>1&&/^[-+]?\d{1,3}(,\d{3})+$/.test(s))s=s.replace(/,/g,'');
    else s=s.replace(',','.');
-  }else if((s.match(/\\./g)||[]).length>1&&/^[-+]?\\d{1,3}(\\.\\d{3})+$/.test(s))s=s.replace(/\\./g,'');
-  const match=/^([+-]?)(\\d+)(?:\\.(\\d+))?$/.exec(s);
+  }else if((s.match(/\./g)||[]).length>1&&/^[-+]?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
+  const match=/^([+-]?)(\d+)(?:\.(\d+))?$/.exec(s);
   if(!match)throw new TypeError('Некоректна або нульова сума: '+value);
   const fraction=match[3]||'';
   if(fraction.length>exponent&&/[^0]/.test(fraction.slice(exponent)))throw new TypeError('Сума має більше десяткових знаків, ніж підтримує валюта: '+value);
