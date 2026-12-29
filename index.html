@@ -318,7 +318,21 @@ html.onyx-editing{scroll-behavior:auto!important}
     touch-action: manipulation;
   }
 }
-</style>
+<style>
+#monoAuthForm,#monoConnectForm{display:grid;gap:8px}
+#monoAuthForm button,#monoConnectForm button{width:100%;margin-top:8px}
+#monoBankTools{display:grid;gap:12px}
+#monoDisconnect{margin-top:10px}
+.bank-connect-status.is-connected .bank-status-dot{background:#00C878;box-shadow:0 0 0 5px rgba(0,200,120,.12)}
+.mono-transaction{padding:12px 0;border-bottom:1px solid rgba(130,175,144,.15)}
+.mono-transaction-main{display:flex;align-items:center;gap:8px;margin:0;color:var(--light);font-size:13px}
+.mono-transaction-main>span{min-width:0;flex:1}
+.mono-transaction-main small{display:block;margin-top:4px;overflow-wrap:anywhere;line-height:1.4}
+.mono-transaction-main b{white-space:nowrap;font-size:13px}
+.mono-transaction-controls{display:flex;align-items:center;gap:8px;margin:9px 0 0 25px}
+.mono-transaction-controls select{margin:0;min-width:0;flex:1;padding:9px;font-size:12px}
+.mono-transaction-controls .pill{flex:none}
+</style></style>
 <style>.wh{background:linear-gradient(145deg,#103a29,#0b1710);border-color:#00683e}.wc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wc label{display:block;font-size:12px;color:var(--muted)}.wc input,.wc select{width:100%;margin:4px 0}.wm{display:flex;gap:6px}.wm button{flex:1;font-size:11px;padding:10px 4px}.wm .active{background:var(--royal);border-color:var(--green)}.wn{font-size:12px;line-height:1.6;color:var(--muted)}.wg{border-left:3px solid var(--green);padding:12px;background:#004d2d22;border-radius:8px}.wchart{width:100%;display:block}.scenario-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}.scenario-card{border:1px solid var(--border);border-radius:10px;padding:10px;min-width:0}.scenario-card strong{display:block;margin-bottom:8px}.scenario-card label{font-size:11px!important;margin-top:8px}.scenario-card input{font-size:13px;padding:8px 5px}.scenario-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.scenario-result{border:1px solid var(--border);border-radius:9px;padding:10px;min-width:0}.scenario-result strong{display:block;font-size:12px}.scenario-result b{display:block;font-size:15px;margin-top:6px;overflow-wrap:anywhere}.scenario-chart{width:100%;display:block;margin-top:12px}@media(max-width:520px){.scenario-grid{grid-template-columns:1fr}.scenario-results{grid-template-columns:1fr}}.wc .wide{grid-column:1/-1}.period-option{display:flex!important;align-items:center;gap:7px;padding:7px 8px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:12px!important;color:var(--text)!important}.wc .period-option input{width:auto!important;margin:0;accent-color:var(--green)}#wPeriods{margin-top:8px}</style>
 <style>/* LIFE WHEEL — editorial dashboard refinement */
 .life-wheel{position:relative;padding:clamp(17px,3vw,27px)!important;background:radial-gradient(ellipse at 50% -8%,rgba(0,111,65,.28),transparent 48%),linear-gradient(150deg,#121d16 0%,#0b110d 78%);border-color:rgba(0,200,120,.24)}
@@ -512,21 +526,59 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 <button type="submit" id="debtSubmit">Зберегти запис</button><button type="button" class="secondary hidden" id="debtCancelEdit" onclick="cancelDebtEdit()">Скасувати редагування</button><p id="debtFormStatus" class="hint" role="status"></p></form></section></div></details>
 <details class="asset-panel" id="assetPanelBanks"><summary><span><strong>Підключені банки</strong><small>Автоматичний імпорт витрат і надходжень</small></span><span class="panel-chevron">⌄</span></summary><div class="asset-panel-content">
 <section class="bank-connect-hero">
- <div class="eyebrow">OSETR OPEN BANKING · AIS</div>
- <div class="bank-connect-status"><span class="bank-status-dot"></span><strong>Банки ще не підключені</strong></div>
- <p class="hint">Це безпечний режим лише для читання. Після підключення через офіційний банківський дозвіл OSETR зможе отримувати дозволені залишки та операції — але не зможе переказувати чи витрачати гроші.</p>
+ <div class="eyebrow">OSETR BANK CONNECTION · READ ONLY</div>
+ <div class="bank-connect-status"><span class="bank-status-dot"></span><strong>Потрібен вхід до OSETR</strong></div>
+ <p class="hint">Monobank підключається через персональний API-токен. OSETR отримує лише інформацію про рахунки та виписки — не може переказувати кошти або керувати картками.</p>
  <div class="bank-security-grid">
-  <div class="bank-security-item"><strong>01 · Витрати</strong><small>Автоматичний імпорт і категоризація</small></div>
-  <div class="bank-security-item"><strong>02 · Надходження</strong><small>Зарплата та інші зарахування</small></div>
-  <div class="bank-security-item"><strong>03 · Приватність</strong><small>Без банківських паролів і PIN-кодів в OSETR</small></div>
-  <div class="bank-security-item"><strong>04 · Контроль</strong><small>Дозвіл можна відкликати в банку</small></div>
+  <div class="bank-security-item"><strong>01 · Токен</strong><small>Передається напряму захищеному серверу</small></div>
+  <div class="bank-security-item"><strong>02 · Шифрування</strong><small>Зберігається на сервері в AES-GCM</small></div>
+  <div class="bank-security-item"><strong>03 · Приватність</strong><small>Токен не зберігається у браузері чи резервній копії</small></div>
+  <div class="bank-security-item"><strong>04 · Контроль</strong><small>Можна будь-коли від’єднати</small></div>
  </div>
 </section>
 <section>
- <h3>Банки для першого етапу</h3>
- <div class="bank-provider-row"><div><strong>Raiffeisen Bank</strong><small>Перший кандидат для технічної перевірки</small></div><span class="pill">Не підключено</span></div>
- <div class="bank-provider-row"><div><strong>monobank</strong><small>Наступний кандидат після перевірки умов API</small></div><span class="pill">Не підключено</span></div>
- <div class="bank-provider-row"><div><strong>Інші банки</strong><small>Додаватимемо через сумісного AIS-провайдера</small></div><span class="pill">Пізніше</span></div>
+ <h3>Обліковий запис OSETR</h3>
+ <form id="monoAuthForm">
+  <label for="monoEmail">Електронна пошта</label><input id="monoEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
+  <button type="submit" data-mono-action>Надіслати посилання для входу</button>
+  <p class="hint">На пошту прийде одноразове посилання. Відкрий його на цьому пристрої, щоб підтвердити вхід.</p>
+ </form>
+ <div id="monoSignedIn" class="hidden"><p class="hint">Ви увійшли як <strong id="monoSignedEmail"></strong>.</p><button type="button" class="secondary" id="monoSignOut" data-mono-action>Вийти з OSETR</button></div>
+</section>
+<div id="monoBankTools" class="hidden">
+ <section>
+  <h3>Підключення Monobank</h3>
+  <form id="monoConnectForm">
+   <label for="monoApiToken">Персональний API-токен Monobank</label>
+   <input id="monoApiToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="Встав токен Monobank" required>
+   <button type="submit" data-mono-action>Захищено підключити Monobank</button>
+  </form>
+  <p class="hint">Токен надсилається лише на захищений сервер, шифрується там і не записується в пам’ять браузера. Після надсилання поле очищується.</p>
+  <div class="bank-provider-row"><div><strong>monobank</strong><small>Персональний API · лише читання</small></div><span class="pill" id="monoProviderStatus">Не підключено</span></div>
+  <button type="button" class="danger" id="monoDisconnect" data-mono-action>Від’єднати Monobank</button>
+ </section>
+ <section>
+  <h3>Отримати виписку</h3>
+  <label for="monoExternalAccount">Рахунок Monobank</label><select id="monoExternalAccount"></select>
+  <div class="grid"><div><label for="monoFrom">Від дати</label><input id="monoFrom" type="date"></div><div><label for="monoTo">До дати</label><input id="monoTo" type="date"></div></div>
+  <button type="button" class="secondary" id="monoLoadStatement" data-mono-action>Завантажити виписку</button>
+  <p class="hint">Максимум 31 день за один запит. Через обмеження API Monobank повторний запит можливий не частіше одного разу на 60 секунд.</p>
+ </section>
+ <section id="monoImportControls" class="hidden">
+  <h3>Перевірка та імпорт</h3>
+  <p id="monoPreviewSummary" class="hint"></p>
+  <label for="monoTargetAccount">Рахунок OSETR для імпорту</label><select id="monoTargetAccount"></select>
+  <p id="monoTargetHint" class="hint"></p>
+  <div id="monoStatementPreview"></div>
+  <button type="button" id="monoImportButton" data-mono-action>Створити резервну копію та імпортувати вибране</button>
+  <p class="hint">До обліку потраплять лише позначені проведені операції. Категорію потрібно вибрати вручну. Очікувані операції та суми з точністю понад 2 знаки не імпортуються.</p>
+ </section>
+</div>
+<p id="monoStatus" class="hint" role="status" aria-live="polite">Підключення захищеного банківського сервісу…</p>
+<section>
+ <h3>Інші банки</h3>
+ <div class="bank-provider-row"><div><strong>Raiffeisen Bank</strong><small>Підключення буде додано після перевірки офіційного API та умов доступу</small></div><span class="pill">Пізніше</span></div>
+ <div class="bank-provider-row"><div><strong>Інші банки</strong><small>Додаватимемо лише після перевірки безпеки та сумісності</small></div><span class="pill">Пізніше</span></div>
 </section>
 <section id="bankCsvImport">
 <h3>Імпорт банківської виписки · CSV</h3>
@@ -2314,5 +2366,54 @@ nav[aria-label="Головна навігація"] button:focus-visible {
 })();
 </script>
 
+<script>
+/* Narrow bridge from the isolated bank client to OSETR's existing local ledger. */
+window.OSETRMonobankBridge={
+ getAccounts:()=>accounts.map(a=>({id:a.id,name:a.name,currency:a.currency||'UAH'})),
+ getCategories:()=>({expense:operationCategoryList('expense'),income:operationCategoryList('income')}),
+ async importRows(rows,account,connectionId){
+  if(!Array.isArray(rows)||!rows.length)throw new Error('Немає операцій для імпорту.');
+  if(!account||!accounts.some(a=>String(a.id)===String(account.id)))throw new Error('Рахунок OSETR більше не доступний.');
+  if(!connectionId)throw new Error('Немає ідентифікатора захищеного підключення.');
+  const old=ops.slice(),currency=String(account.currency||'UAH').toUpperCase();
+  const incoming=rows.map(x=>({...x,status:'booked'}));
+  const plan=OSETRBankImport.prepareImport(ops.filter(x=>x.source==='bank-import'),incoming,{providerId:'monobank',connectionId});
+  if(!plan.additions.length)return {added:0,duplicates:plan.counts.duplicates};
+  const backup=await ONYXBackup.create(currentData());
+  downloadJson(backup,'osetr-before-monobank-import-'+new Date().toISOString().slice(0,10)+'.json');
+  const additions=[];
+  try{
+   for(const row of plan.additions){
+    const source=rows.find(x=>String(x.externalTransactionId)===String(row.externalTransactionId));
+    if(!source)throw new Error('Не вдалося зіставити рядок виписки.');
+    const exponent=Number(row.currencyExponent),minor=Number(row.amountMinor),category=String(source.category||'').trim();
+    if(row.status!=='booked')continue;
+    if(row.currency!==currency)throw new Error('Валюта операції не збігається з рахунком OSETR.');
+    if(!Number.isSafeInteger(minor)||!Number.isInteger(exponent)||exponent<0||exponent>2)throw new Error('Операція має непідтримувану точність суми.');
+    const amount=Math.abs(minor)/Math.pow(10,exponent),scaled=amount*100,ledgerMinor=Math.round(scaled);
+    if(!Number.isSafeInteger(ledgerMinor)||Math.abs(scaled-ledgerMinor)>1e-7)throw new Error('Операція не може бути збережена без округлення.');
+    const kind=minor<0?'expense':'income';
+    if(!operationCategoryList(kind).includes(category))throw new Error('Обери чинну категорію для кожної операції.');
+    const mapped=kind==='expense'
+      ?OSETRBankLedgerAdapter.toLedgerOperation({...row,userReviewed:true,reviewedAt:new Date().toISOString()},{account,category})
+      :({...row,id:row.id,n:amount,kind:'income',k:'income',c:category,sc:'',accountId:account.id,currency:row.currency,amountMinor:ledgerMinor,
+        bankAmountMinor:minor,bankCurrencyExponent:exponent,date:new Date(row.bookingDate||row.valueDate).toISOString(),
+        note:String(row.description||'').trim(),source:'bank-import',linkedAccountId:account.id,categoryId:category,
+        userReviewed:true,reviewedAt:new Date().toISOString()});
+    additions.push(mapped);
+   }
+   if(!additions.length)return {added:0,duplicates:plan.counts.duplicates};
+   ops.unshift(...additions);
+   if(!await persistVerifiedSnapshot('ops',additions[0].id)){
+    ops.splice(0,ops.length,...old);
+    throw new Error('Не вдалося підтвердити збереження; початковий журнал відновлено.');
+   }
+   render();renderHistory();
+   return {added:additions.length,duplicates:plan.counts.duplicates};
+  }catch(error){ops.splice(0,ops.length,...old);throw error}
+ }
+};
+</script>
+<script type="module" src="./src/monobank-client.js"></script>
 </body>
 </html>
