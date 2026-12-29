@@ -99,3 +99,18 @@ test('External bank transfers are visible in history search and CSV without a fa
   assert.match(html, /x\.to\?\(x\.destinationAmount\?\?x\.amount\):''/);
   assert.match(client, /value="external_transfer"/);
 });
+
+
+test('Server readiness diagnostics never invite token entry when encryption is unavailable', () => {
+  assert.match(client, /diagnostics\.encryptionKey===\"missing\"/);
+  assert.match(client, /серверний ключ шифрування Monobank не налаштований\. Токен поки не вводь/);
+  assert.match(client, /Сервер OSETR готовий: авторизація, база та шифрування доступні\. Можна підключати Monobank/);
+  assert.match(edge, /function encryptionKeyConfigured\(\): boolean/);
+  assert.match(edge, /encryptionKey: encryptionKeyConfigured\(\) \? \"ok\" : \"missing\"/);
+});
+
+test('Connected-state diagnostics are reported only after authenticated database checks', () => {
+  assert.match(edge, /auth\.getUser\(token\)/);
+  assert.match(edge, /diagnostics: \{ authenticated: true, database: \"ok\", appOrigin: \"ok\", encryptionKey:/);
+  assert.match(client, /Monobank підключено\. Авторизація, база та серверне шифрування перевірені/);
+});
