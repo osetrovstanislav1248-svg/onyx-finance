@@ -39,7 +39,7 @@ The PWA sends the current app URL as `emailRedirectTo`. Keep email magic-link si
 
 - Migration `20261229000100_bank_provider_connections.sql` creates the encrypted connection table with RLS and no client policies.
 - Migration `20261229000200_monobank_sync_throttle.sql` creates the atomic per-user statement request throttle.
-- Edge Function `monobank-connection` is deployed with JWT verification enabled (JWT verification enabled).
+- Edge Function `monobank-connection` is deployed with JWT verification enabled.
 - Function actions: `connect`, `status`, `disconnect`, `sync`.
 
 ## Verification still required
