@@ -8,7 +8,7 @@ test('service worker cache version uses a monotonically increasing numeric suffi
   const match = source.match(/const CACHE_NAME = '([^']+)'/);
   assert.ok(match, 'cache version must be declared');
   assert.match(match[1], /^osetr-app-v\d+$/);
-  assert.equal(Number(match[1].match(/v(\d+)$/)[1]), 178);
+  assert.ok(Number(match[1].match(/v(\d+)$/)[1]) > 177, 'cache version must be newer than the previous shell');
 });
 
 test('every precached application shell resource exists', () => {
