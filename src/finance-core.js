@@ -158,22 +158,38 @@
 
   function createTransfer(input) {
     const data = input && typeof input === 'object' ? input : {};
-    const sourceAmount = Number(data.sourceAmount);
-    const destinationAmount = Number(data.destinationAmount);
+    const rawSourceAmount = Number(data.sourceAmount);
+    const rawDestinationAmount = Number(data.destinationAmount);
     const sourceCurrency = normalizeCurrency(data.sourceCurrency);
     const destinationCurrency = normalizeCurrency(data.destinationCurrency);
-    if (!Number.isFinite(sourceAmount) || sourceAmount <= 0 ||
-        !Number.isFinite(destinationAmount) || destinationAmount <= 0) {
+    const from = data.from == null ? '' : String(data.from).trim();
+    const to = data.to == null ? '' : String(data.to).trim();
+    if (!from || !to || from === to) {
+      throw new TypeError('Transfer requires two different valid accounts');
+    }
+    if (!Number.isFinite(rawSourceAmount) || rawSourceAmount <= 0 ||
+        !Number.isFinite(rawDestinationAmount) || rawDestinationAmount <= 0) {
       throw new TypeError('Transfer amounts must be positive finite numbers');
     }
-    if (sourceCurrency === destinationCurrency && sourceAmount !== destinationAmount) {
+    const sourceAmountMinor = toMinorUnits(rawSourceAmount);
+    const destinationAmountMinor = toMinorUnits(rawDestinationAmount);
+    if (sourceAmountMinor <= 0 || destinationAmountMinor <= 0) {
+      throw new TypeError('Transfer amounts must be at least one minor currency unit');
+    }
+    if (sourceCurrency === destinationCurrency && sourceAmountMinor !== destinationAmountMinor) {
       throw new TypeError('Same-currency transfers must preserve the amount');
+    }
+    const sourceAmount = fromMinorUnits(sourceAmountMinor);
+    const destinationAmount = fromMinorUnits(destinationAmountMinor);
+    const date = data.date || new Date().toISOString();
+    if (!Number.isFinite(new Date(date).getTime())) {
+      throw new TypeError('Transfer date must be valid');
     }
     return {
       id: data.id || null,
       type: 'transfer',
-      from: String(data.from || ''),
-      to: String(data.to || ''),
+      from,
+      to,
       amount: sourceAmount,
       n: sourceAmount,
       sourceAmount,
@@ -182,10 +198,10 @@
       sourceCurrency,
       destinationCurrency,
       exchangeRate: destinationAmount / sourceAmount,
-      sourceAmountMinor: toMinorUnits(sourceAmount),
-      destinationAmountMinor: toMinorUnits(destinationAmount),
+      sourceAmountMinor,
+      destinationAmountMinor,
       note: String(data.note || ''),
-      date: data.date || new Date().toISOString(),
+      date,
       rateToUSD: null,
       rateTimestamp: null,
       rateSource: 'manual-exchange-confirmation'
