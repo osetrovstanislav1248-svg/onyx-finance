@@ -53,7 +53,7 @@ test('Monobank first-stage expense review supports manual classification and fut
   assert.match(client, /data-mono-kind=/);
   assert.match(client, /reviewType==="ignore"/);
   assert.match(html, /createTransfer\(\{id:row\.id,from:account\.id,to:destination\.id/);
-  assert.match(html, /Надходження, депозити й облігації залишаємо для наступних етапів/);
+  assert.match(html, /Надходження, депозити й облігації — наступним етапом/);
 });
 
 test('Monobank statement review requires explicit classification and supports own-account transfers', () => {
