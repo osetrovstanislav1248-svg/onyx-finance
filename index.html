@@ -527,10 +527,10 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 <section class="bank-connect-hero">
  <div class="eyebrow">OSETR BANK CONNECTION · READ ONLY</div>
  <h3>Підключення Monobank — два прості кроки</h3>
- <div class="bank-connect-status"><span class="bank-status-dot"></span><strong>Крок 1: увійди в OSETR</strong></div>
- <p class="hint">Спочатку підтверди свою електронну пошту для захищеного облікового запису OSETR. Після входу тут автоматично з’явиться форма підключення Monobank.</p>
+ <div class="bank-connect-status"><span class="bank-status-dot"></span><strong id="monoConnectHeadline">Крок 1 із 2 — увійди в OSETR</strong></div>
+ <p class="hint">Monobank ще не підключений. Спочатку підтверди вхід до OSETR через лист на електронній пошті. Це потрібно, щоб банківський токен зберігався тільки у твоєму захищеному обліковому записі.</p>
  <ol class="hint" style="padding-left:22px;display:grid;gap:8px">
-  <li><strong>Увійди в OSETR</strong> — введи email нижче та відкрий лист-посилання на цьому пристрої.</li>
+  <li><strong>Вхід в OSETR:</strong> введи email нижче, натисни кнопку та відкрий лист-посилання на цьому ж пристрої й у тому самому браузері.</li>
   <li><strong>Отримай токен Monobank</strong> — відкрий <a href="https://api.monobank.ua/" target="_blank" rel="noopener noreferrer">офіційний кабінет персонального API Monobank</a>, авторизуйся та активуй персональний токен.</li>
   <li><strong>Підключи банк</strong> — повернись в OSETR, встав токен у поле, яке з’явиться після входу, і натисни «Захищено підключити Monobank».</li>
  </ol>
@@ -546,8 +546,9 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
  <h3>Крок 1 з 2 — вхід в OSETR</h3>
  <form id="monoAuthForm">
   <label for="monoEmail">Електронна пошта</label><input id="monoEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
-  <button type="submit" data-mono-action>Надіслати мені посилання для входу</button>
-  <p class="hint">Це вхід саме в OSETR, не в Monobank. Відкрий лист на цьому пристрої та натисни посилання. Після повернення в застосунок з’явиться другий крок.</p>
+  <button type="submit" data-mono-action>1. Надіслати посилання для входу</button>
+  <p class="hint">Перевір «Вхідні» та «Спам». Відкрий посилання на цьому ж пристрої й у тому самому браузері, де відкритий OSETR. Після підтвердження повернися сюди.</p>
+  <button type="button" class="secondary" id="monoCheckSession" data-mono-action>Я вже відкрив лист — перевірити вхід</button>
  </form>
  <div id="monoSignedIn" class="hidden"><p class="hint">Ви увійшли як <strong id="monoSignedEmail"></strong>.</p><button type="button" class="secondary" id="monoSignOut" data-mono-action>Вийти з OSETR</button></div>
 </section>
@@ -580,7 +581,7 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
   <p class="hint">На першому етапі імпортуються проведені покупки, банківські комісії та перекази між власними рахунками. Надходження, депозити й облігації — наступним етапом. Перекази іншим людям можна імпортувати окремо: вони зменшують залишок рахунку, але не враховуються як витрати. Повернення поки пропускай. Очікувані операції та суми з точністю понад 2 знаки не імпортуються.</p>
  </section>
 </div>
-<p id="monoStatus" class="hint" role="status" aria-live="polite">Підключення захищеного банківського сервісу…</p>
+<p id="monoStatus" class="hint" role="status" aria-live="polite">Крок 1: увійди в OSETR за посиланням із листа. Після входу відкриється форма підключення Monobank.</p>
 <section>
  <h3>Інші банки</h3>
  <div class="bank-provider-row"><div><strong>Raiffeisen Bank</strong><small>Підключення буде додано після перевірки офіційного API та умов доступу</small></div><span class="pill">Пізніше</span></div>
