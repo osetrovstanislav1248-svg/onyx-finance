@@ -85,7 +85,7 @@ async function decryptPayload(ciphertext: string, nonceValue: string, keyVersion
 function safeAccountSummary(accounts: unknown[]) {
   return accounts.filter((item: any) => item && typeof item.id === "string")
     .map((item: any, index: number) => ({
-      // Random opaque reference: the bank's full account ID never leaves the server.
+      // Stable HMAC-derived opaque reference: the bank's full account ID never leaves the server.
       ref: item.ref,
       currencyCode: Number(item.currencyCode) || null,
       type: typeof item.type === "string" ? item.type.slice(0, 40) : "",
