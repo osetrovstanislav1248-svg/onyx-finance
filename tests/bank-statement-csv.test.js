@@ -12,16 +12,16 @@ test('rejects impossible calendar dates and accepts leap days',()=>{const p=csv.
 test('rejects impossible ISO calendar dates',()=>{const p=csv.parseCsv('date,amount,description\n2026-02-30,-1,Invalid');assert.throws(()=>csv.mapRows(p,{date:'date',amount:'amount',description:'description'},{currency:'UAH',currencyExponent:2}),/календарна дата/)});
 
 test('converts decimal text to minor units without floating-point rounding',()=>{
- const p=csv.parseCsv('date,amount,description\\n2026-12-29,0.29,Exact\\n2026-12-29,-1234.56,Grouped');
+ const p=csv.parseCsv('date,amount,description\n2026-12-29,0.29,Exact\n2026-12-29,-1234.56,Grouped');
  const rows=csv.mapRows(p,{date:'date',amount:'amount',description:'description'},{currency:'UAH',currencyExponent:2});
  assert.equal(rows[0].amountMinor,29);assert.equal(rows[1].amountMinor,-123456);
 });
 test('rejects non-zero precision beyond currency exponent instead of rounding',()=>{
- const p=csv.parseCsv('date,amount,description\\n2026-12-29,1.005,Too precise');
+ const p=csv.parseCsv('date,amount,description\n2026-12-29,1.005,Too precise');
  assert.throws(()=>csv.mapRows(p,{date:'date',amount:'amount',description:'description'},{currency:'UAH',currencyExponent:2}),/більше десяткових знаків/);
 });
 test('allows redundant trailing zeroes and exact zero-decimal currency amounts',()=>{
- const p=csv.parseCsv('date,amount,description\\n2026-12-29,12.3400,Trailing zeros\\n2026-12-29,1500,JPY');
+ const p=csv.parseCsv('date,amount,description\n2026-12-29,12.3400,Trailing zeros\n2026-12-29,1500,JPY');
  const uah=csv.mapRows({headers:p.headers,rows:[p.rows[0]]},{date:'date',amount:'amount',description:'description'},{currency:'UAH',currencyExponent:2});
  const jpy=csv.mapRows({headers:p.headers,rows:[p.rows[1]]},{date:'date',amount:'amount',description:'description'},{currency:'JPY',currencyExponent:0});
  assert.equal(uah[0].amountMinor,1234);assert.equal(jpy[0].amountMinor,1500);
