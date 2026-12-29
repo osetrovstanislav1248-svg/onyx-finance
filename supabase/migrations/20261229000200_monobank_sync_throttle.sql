@@ -6,7 +6,7 @@ create or replace function public.claim_monobank_statement_slot(p_user_id uuid)
 returns boolean
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, public
 as $$
 declare
   claimed boolean;
