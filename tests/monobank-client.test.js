@@ -117,14 +117,18 @@ test('Connected-state diagnostics are reported only after authenticated database
 
 test('Monobank review cursor advances only across contiguous ranges', () => {
   const vm = require('node:vm');
+  const keyFn = client.match(/function cursorKey\(ref\)\{[^\n]*\}/)?.[0];
   const fn = client.match(/function markReviewedThrough\(\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(keyFn);
   assert.ok(fn);
   const store = new Map();
   const state = { loadedRange: null };
   const ctx = {state, localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}};
-  vm.runInNewContext(fn + '\nthis.advance=markReviewedThrough;',ctx);
+  vm.runInNewContext(keyFn + '\n' + fn + '\nthis.advance=markReviewedThrough;',ctx);
   const review=(from,to)=>{state.loadedRange={accountRef:'a',from,to};ctx.advance();return store.get('osetr-monobank-reviewed-through:a');};
+  assert.equal(review(0,900),undefined);
   assert.equal(review(100,200),'200');
+  assert.equal(review(300,250),'200');
   assert.equal(review(400,500),'200');
   assert.equal(review(150,250),'250');
   assert.equal(review(251,300),'300');
