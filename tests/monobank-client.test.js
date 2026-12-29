@@ -76,3 +76,12 @@ test('Historical Monobank statement ranges are documented and API-window bounded
   assert.match(html, /Можна вибрати й минулі дати/);
   assert.match(client, /to-from>31\*86400\+3600/);
 });
+
+test('Monobank remembers the reviewed cursor and checks for missed transactions after reconnect', () => {
+  assert.match(client, /function cursorKey\(ref\)/);
+  assert.match(client, /function markReviewedThrough\(\)/);
+  assert.match(client, /async function catchUpMissed\(\)/);
+  assert.match(client, /window\.addEventListener\("online"/);
+  assert.match(client, /localStorage\.setItem\(requestKey\(ext\.ref\)/);
+  assert.match(client, /last-7\*86400/);
+});
