@@ -163,3 +163,24 @@ test('rejects impossible calendar dates while accepting leap days and full times
  assert.equal(r.issues.filter(x=>x.code==='invalid-debt-date').length,1);
  assert.equal(invalidDates.some(x=>x.index===3||x.index===4),false);
 });
+
+test('detects malformed local collections instead of silently treating them as empty',()=>{
+ const r=integrity.auditData({accounts:{cash:100},ops:[],assets:[],debts:{},settings:{financialGoals:{}}});
+ const findings=r.issues.filter(x=>x.code==='invalid-collection');
+ assert.equal(findings.length,3);
+ assert.ok(findings.some(x=>x.entity==='accounts'));
+ assert.ok(findings.some(x=>x.entity==='debts'));
+ assert.ok(findings.some(x=>x.entity==='goal'));
+});
+
+test('flags invalid crypto dates without mutating transaction history',()=>{
+ const input={accounts:[],ops:[],assets:[],cryptoTransactions:[
+  {type:'buy',symbol:'BTC',quantity:1,priceUSD:100,date:'2026-02-30'},
+  {type:'buy',symbol:'ETH',quantity:1,priceUSD:100,date:'2026-02-28'}
+ ],cryptoQuotes:{}};
+ const before=JSON.stringify(input);
+ const r=integrity.auditData(input);
+ assert.equal(r.issues.filter(x=>x.code==='invalid-crypto-date').length,1);
+ assert.equal(r.issues.find(x=>x.code==='invalid-crypto-date').index,0);
+ assert.equal(JSON.stringify(input),before);
+});
