@@ -93,3 +93,9 @@ test('Monobank can record outgoing transfers to other people without counting th
   assert.match(html, /external=!x\.to/);
   assert.match(html, /ops\.filter\(x=>x\.type!=='transfer'&&\(x\.kind\|\|x\.k\)==='expense'\)/);
 });
+
+test('External bank transfers are visible in history search and CSV without a fake destination balance', () => {
+  assert.match(html, /x\.externalRecipientName\|\|''/);
+  assert.match(html, /x\.to\?\(x\.destinationAmount\?\?x\.amount\):''/);
+  assert.match(client, /value="external_transfer"/);
+});
