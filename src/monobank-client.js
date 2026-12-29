@@ -104,7 +104,7 @@ function updateTargetAccounts(){
 function renderPreview() {
   const host=$("monoStatementPreview");
   if(!host)return;
-  if(!state.preview.length){host.innerHTML='<div class="empty">Отримай виписку, щоб переглянути операції.</div>';return}
+  if(!state.preview.length){host.innerHTML='<div class="empty">Отримай виписку, щоб переглянути операції.</div>';show("monoImportControls",false);return}
   const cats=window.OSETRMonobankBridge?.getCategories?.()||{income:[],expense:[]};
   host.innerHTML=state.preview.map((tx,index)=>{
     const income=tx.amountMinor>0,kind=income?"income":"expense";
@@ -167,7 +167,7 @@ async function loadStatement(){
   const from=Math.floor(new Date(fromValue+"T00:00:00").getTime()/1000);
   const to=Math.floor(new Date(toValue+"T23:59:59").getTime()/1000);
   if(!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||to<=from||to-from>31*86400+3600){status("Період має бути коректним і не перевищувати 31 день.",true);return}
-  busy(true);status("Завантажуємо виписку лише для читання…");state.preview=[];
+  busy(true);status("Завантажуємо виписку лише для читання…");state.preview=[];renderPreview();
   try{
     const result=await callFunction("sync",{accountRef:ext.ref,from,to});
     state.preview=Array.isArray(result.transactions)?result.transactions:[];
