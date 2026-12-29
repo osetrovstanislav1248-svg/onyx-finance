@@ -1,4 +1,4 @@
-# Rebuild GitHub Pages after the Monobank onboarding usability fixes.
+# Rebuild GitHub Pages after the Monobank onboarding usability fixes and feedback.
 name: Deploy OSETR from main
 on:
   push:
