@@ -70,15 +70,20 @@ async function decryptPayload(ciphertext: string, nonceValue: string, keyVersion
   return JSON.parse(new TextDecoder().decode(plaintext));
 }
 
-function safeAccountSummary(accounts: unknown[]) {
-  return accounts.filter((item: any) => item && typeof item.id === "string")
-    .map((item: any) => ({
-      currencyCode: Number(item.currencyCode) || null,
-      type: typeof item.type === "string" ? item.type.slice(0, 40) : "",
-      maskedPan: Array.isArray(item.maskedPan)
-        ? item.maskedPan.filter((v: unknown) => typeof v === "string").map((v: string) => v.slice(0, 32)).slice(0, 4)
-        : []
-    }));
+async function accountReference(accountId: string, userId: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(userId + ":" + accountId));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+async function safeAccountSummary(accounts: unknown[], userId: string) {
+  const valid = accounts.filter((item: any) => item && typeof item.id === "string");
+  return Promise.all(valid.map(async (item: any) => ({
+    accountRef: await accountReference(item.id, userId),
+    currencyCode: Number(item.currencyCode) || null,
+    type: typeof item.type === "string" ? item.type.slice(0, 40) : "",
+    maskedPan: Array.isArray(item.maskedPan)
+      ? item.maskedPan.filter((v: unknown) => typeof v === "string").map((v: string) => v.slice(0, 32)).slice(0, 4)
+      : []
+  })));
 }
 Deno.serve(async (req: Request) => {
   const configuredOrigin = Deno.env.get("APP_ORIGIN") || "";
@@ -142,7 +147,7 @@ Deno.serve(async (req: Request) => {
     } catch {
       return response({ error: "Could not decrypt the stored bank connection; reconnect securely" }, 503, configuredOrigin);
     }
-    const account = Array.isArray(payload?.accounts) ? payload.accounts.find((item: any) => item?.id === accountRef) : null;
+    const account = Array.isArray(payload?.accounts) ? (await Promise.all(payload.accounts.map(async (item: any) => ({ item, ref: await accountReference(String(item?.id || ""), user.id) })))).find((entry: any) => entry.ref === accountRef)?.item || null : null;
     const token = typeof payload?.token === "string" ? payload.token : "";
     if (!account || !token) return response({ error: "The selected bank account is not available" }, 404, configuredOrigin);
     const { data: slot, error: slotError } = await admin.rpc("claim_monobank_statement_slot", { p_user_id: user.id });
@@ -219,6 +224,6 @@ Deno.serve(async (req: Request) => {
   return response({
     connected: true, provider: PROVIDER, connectionId: saved.id,
     accountCount: saved.account_count, lastValidatedAt: saved.last_validated_at,
-    accounts: safeAccountSummary(accounts)
+    accounts: await safeAccountSummary(accounts, user.id)
   }, 200, configuredOrigin);
 });
