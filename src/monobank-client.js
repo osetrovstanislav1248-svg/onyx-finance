@@ -65,6 +65,10 @@ function renderAuth() {
   show("monoBankTools",signed);
   const who=$("monoSignedEmail");
   if(who)who.textContent=state.session?.user?.email||"Авторизовано";
+  const headline=$("monoConnectHeadline");
+  if(headline)headline.textContent=state.connection?.connected
+    ?"Monobank підключено — можна завантажити виписку"
+    :signed?"Крок 2 із 2 — додай токен Monobank":"Крок 1 із 2 — увійди в OSETR";
   const dot=document.querySelector(".bank-connect-status");
   if(dot){
     const connected=!!state.connection?.connected;
@@ -175,6 +179,25 @@ async function sendMagicLink(event){
   }catch(error){status(error.message||"Не вдалося надіслати лист.",true)}
   finally{busy(false)}
 }
+async function checkAuthSession(){
+  if(state.busy)return;
+  busy(true);
+  try{
+    const {data,error}=await supabase.auth.getSession();
+    if(error)throw error;
+    state.session=data.session;
+    renderAuth();
+    if(state.session){
+      await refreshStatus();
+      status(state.connection?.connected
+        ?"Вхід підтверджено. Monobank уже підключений."
+        :"Вхід підтверджено. Тепер встав персональний API-токен Monobank у кроці 2.");
+    }else{
+      status("Вхід ще не підтверджено. Відкрий найновіший лист OSETR на цьому пристрої й у тому самому браузері. Якщо посилання вже використане або прострочене — надішли нове.",true);
+    }
+  }catch(error){status("Не вдалося перевірити вхід: "+(error.message||"невідома помилка"),true)}
+  finally{busy(false)}
+}
 async function connectBank(event){
   event.preventDefault();if(state.busy)return;
   const input=$("monoApiToken"),token=input?.value.trim()||"";
@@ -275,6 +298,7 @@ function bind(){
   $("monoImportButton")?.addEventListener("click",importSelected);
   $("monoDisconnect")?.addEventListener("click",disconnectBank);
   $("monoSignOut")?.addEventListener("click",signOut);
+  $("monoCheckSession")?.addEventListener("click",checkAuthSession);
   $("monoExternalAccount")?.addEventListener("change",()=>{state.preview=[];state.loadedRange=null;state.truncated=false;updateTargetAccounts();renderPreview()});
   $("monoTargetAccount")?.addEventListener("change",renderPreview);
   $("monoStatementPreview")?.addEventListener("change",event=>{
@@ -291,10 +315,14 @@ function bind(){
   const from=new Date(fromDate.getTime()-fromDate.getTimezoneOffset()*60000).toISOString().slice(0,10);
   if($("monoFrom"))$("monoFrom").value=from;
   if($("monoTo"))$("monoTo").value=to;
-  supabase.auth.onAuthStateChange((_event,session)=>{
+  supabase.auth.onAuthStateChange((event,session)=>{
     state.session=session;
     renderAuth();
-    if(session)setTimeout(async()=>{await refreshStatus();await catchUpMissed()},0);
+    if(session)setTimeout(async()=>{
+      await refreshStatus();
+      if(event==="SIGNED_IN")status("Вхід до OSETR підтверджено. Тепер можна підключити Monobank.");
+      await catchUpMissed();
+    },0);
     else{state.connection=null;state.accounts=[];state.preview=[];state.truncated=false;renderBankAccounts();renderPreview()}
   });
   supabase.auth.getSession().then(async ({data,error})=>{
