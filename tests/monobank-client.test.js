@@ -47,7 +47,7 @@ test('Sign-out clears bank statement data from the active interface', () => {
 
 
 test('Monobank first-stage import is strictly expense-only while preserving later income support', () => {
-  assert.match(client, /const income=tx\.amountMinor>0,kind="expense"/);
+  assert.match(client, /const income=tx\\.amountMinor>=0,kind="expense"/);
   assert.match(client, /canImport=!income&&tx\.status==="booked"/);
   assert.match(client, /state\.preview\[i\]\.amountMinor>=0/);
   assert.match(html, /Number\(x\.amountMinor\)>=0\)\)throw new Error\('На цьому етапі Monobank дозволено імпортувати лише витрати/);
