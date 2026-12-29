@@ -109,19 +109,19 @@ function renderPreview() {
   if(!state.preview.length){host.innerHTML='<div class="empty">Отримай виписку, щоб переглянути операції.</div>';show("monoImportControls",false);return}
   const cats=window.OSETRMonobankBridge?.getCategories?.()||{income:[],expense:[]};
   host.innerHTML=state.preview.map((tx,index)=>{
-    const income=tx.amountMinor>0,kind=income?"income":"expense";
-    const opts=(cats[kind]||[]).map(c=>'<option value="'+esc(c)+'">'+esc(c)+"</option>").join("");
-    const canImport=tx.status==="booked"&&tx.currencyExponent<=2;
+    const income=tx.amountMinor>0,kind="expense";
+    const opts=(cats.expense||[]).map(c=>'<option value="'+esc(c)+'">'+esc(c)+"</option>").join("");
+    const canImport=!income&&tx.status==="booked"&&tx.currencyExponent<=2;
     return '<div class="mono-transaction">'+
       '<label class="mono-transaction-main"><input type="checkbox" data-mono-row="'+index+'" '+(canImport?"":"disabled")+' style="width:auto;margin:0 8px 0 0">'+
       '<span><strong>'+esc(new Date(tx.bookingDate).toLocaleString("uk-UA"))+'</strong><small>'+esc(tx.description)+(tx.counterpartyName?" · "+esc(tx.counterpartyName):"")+'</small></span>'+
       '<b class="'+(income?"green":"red")+'">'+(income?"+":"−")+esc(money(Math.abs(tx.amountMinor),tx.currencyExponent,tx.currency))+'</b></label>'+
       '<div class="mono-transaction-controls"><span class="pill">'+(tx.status==="pending"?"Очікує проведення":"Проведено")+'</span>'+
-      (canImport?'<select data-mono-category="'+index+'" aria-label="Категорія операції"><option value="">Оберіть категорію</option>'+opts+'</select>':'<small class="hint">'+(tx.status!=="booked"?"Очікує проведення — не імпортується": "Понад 2 знаки після коми — поточний облік не підтримує")+"</small>")+
+      (canImport?'<select data-mono-category="'+index+'" aria-label="Категорія витрат"><option value="">Оберіть категорію витрат</option>'+opts+'</select>':'<small class="hint">'+(income?"Надходження — імпорт буде додано пізніше":tx.status!=="booked"?"Очікує проведення — не імпортується":"Понад 2 знаки після коми — поточний облік не підтримує")+"</small>")+
       "</div></div>";
   }).join("") + (state.truncated ? '<p class="hint red">Monobank повернув максимум 500 операцій за цей запит. Імпорт вимкнено, щоб не пропустити частину виписки. Звузь період і завантаж виписку знову.</p>' : "");
   show("monoImportControls",true);
-  $("monoPreviewSummary").textContent="Отримано: "+state.preview.length+" · проведено: "+state.preview.filter(x=>x.status==="booked").length+" · очікує: "+state.preview.filter(x=>x.status!=="booked").length;
+  $("monoPreviewSummary").textContent="Отримано: "+state.preview.length+" · витрат: "+state.preview.filter(x=>x.amountMinor<0&&x.status==="booked").length+" · надходження пропущено: "+state.preview.filter(x=>x.amountMinor>0).length+" · очікує: "+state.preview.filter(x=>x.status!=="booked").length;
 }
 async function sendMagicLink(event){
   event.preventDefault();if(state.busy)return;
@@ -191,6 +191,7 @@ async function importSelected(){
     if(!check||!check.checked)continue;
     const category=document.querySelector('[data-mono-category="'+i+'"]')?.value||"";
     if(!category){status("Обери категорію для кожної позначеної операції.",true);return}
+    if(state.preview[i].amountMinor>=0){status("Зараз дозволено імпортувати лише витрати. Надходження будуть додані окремим етапом.",true);return}
     selected.push({...state.preview[i],category});
   }
   if(!selected.length){status("Познач хоча б одну проведену операцію для імпорту.",true);return}
