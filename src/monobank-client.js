@@ -109,7 +109,7 @@ function renderPreview() {
     const opts=(cats[kind]||[]).map(c=>'<option value="'+esc(c)+'">'+esc(c)+"</option>").join("");
     const canImport=tx.status==="booked"&&tx.currencyExponent<=2;
     return '<div class="mono-transaction">'+
-      '<label class="mono-transaction-main"><input type="checkbox" data-mono-row="'+index+'" '+(canImport?"checked disabled":"disabled")+' style="width:auto;margin:0 8px 0 0">'+
+      '<label class="mono-transaction-main"><input type="checkbox" data-mono-row="'+index+'" '+(canImport?"checked":"disabled")+' style="width:auto;margin:0 8px 0 0">'+
       '<span><strong>'+esc(new Date(tx.bookingDate).toLocaleString("uk-UA"))+'</strong><small>'+esc(tx.description)+(tx.counterpartyName?" · "+esc(tx.counterpartyName):"")+'</small></span>'+
       '<b class="'+(income?"green":"red")+'">'+(income?"+":"−")+esc(money(Math.abs(tx.amountMinor),tx.currencyExponent,tx.currency))+'</b></label>'+
       '<div class="mono-transaction-controls"><span class="pill">'+(tx.status==="pending"?"Очікує проведення":"Проведено")+'</span>'+
@@ -167,7 +167,7 @@ async function loadStatement(){
   if(!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||to<=from||to-from>31*86400+3600){status("Період має бути коректним і не перевищувати 31 день.",true);return}
   busy(true);status("Завантажуємо виписку лише для читання…");state.preview=[];
   try{
-    const result=await callFunction("sync",{accountRef:ext.id,from,to});
+    const result=await callFunction("sync",{accountRef:ext.ref,from,to});
     state.preview=Array.isArray(result.transactions)?result.transactions:[];
     renderPreview();
     status("Виписку завантажено. Переглянь кожен рядок і категорію; жодну операцію ще не додано.");
@@ -191,7 +191,7 @@ async function importSelected(){
   if(!confirm("Створити резервну копію та додати "+selected.length+" перевірених операцій до рахунку «"+account.name+"»? Дублікати будуть пропущені."))return;
   busy(true);
   try{
-    const result=await window.OSETRMonobankBridge.importRows(selected,account);
+    const result=await window.OSETRMonobankBridge.importRows(selected,account,state.connection?.connectionId);
     status("Імпорт завершено: додано "+result.added+", дублікатів пропущено "+result.duplicates+". Резервну копію створено.");
   }catch(error){status("Імпорт скасовано: "+(error.message||"невідома помилка"),true)}
   finally{busy(false)}
