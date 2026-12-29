@@ -187,7 +187,7 @@
   });
   const cryptoTransactions=Array.isArray(data.cryptoTransactions)?data.cryptoTransactions:[];
   cryptoTransactions.forEach((trade,i)=>{
-   if(trade&&typeof trade==='object'&&trade.date!=null&&!validDate(trade.date))add('warning','invalid-crypto-date','У криптооперації вказана некоректна дата.','crypto',i);
+   if(trade&&typeof trade==='object'&&!validDate(trade.date))add('warning','invalid-crypto-date','У криптооперації вказана некоректна дата.','crypto',i);
   });
   if(cryptoTransactions.length){
    try{
