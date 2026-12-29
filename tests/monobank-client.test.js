@@ -85,3 +85,11 @@ test('Monobank remembers the reviewed cursor and checks for missed transactions 
   assert.match(client, /localStorage\.setItem\(requestKey\(ext\.ref\)/);
   assert.match(client, /last-7\*86400/);
 });
+
+test('Monobank can record outgoing transfers to other people without counting them as expenses', () => {
+  assert.match(client, /value="external_transfer">Переказ іншій людині \/ на інший банк/);
+  assert.match(html, /type:'transfer',from:account\.id,to:null/);
+  assert.match(html, /externalRecipientName:String\(row\.counterpartyName/);
+  assert.match(html, /external=!x\.to/);
+  assert.match(html, /ops\.filter\(x=>x\.type!=='transfer'&&\(x\.kind\|\|x\.k\)==='expense'\)/);
+});
