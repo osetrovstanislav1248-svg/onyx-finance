@@ -121,8 +121,8 @@ function renderPreview() {
       '<b class="'+(incoming?"green":"red")+'">'+(incoming?"+":"−")+esc(money(Math.abs(tx.amountMinor),tx.currencyExponent,tx.currency))+'</b></div>'+
       '<div class="mono-transaction-controls"><span class="pill">'+(tx.status==="pending"?"Очікує проведення":"Проведено")+'</span>'+
       (canReview?'<label>Що це за операція?<select data-mono-kind="'+index+'"><option value="">Оберіть тип — обов’язково</option><option value="purchase">Покупка · витрата</option><option value="fee">Банківська комісія</option><option value="own_transfer">Переказ між моїми рахунками</option><option value="ignore">Не імпортувати · зовнішній переказ / повернення / інше</option></select></label>'+
-       '<label data-mono-category-wrap="'+index+'">Категорія витрати<select data-mono-category="'+index+'"><option value="">Оберіть категорію</option>'+opts+'</select></label>'+
-       '<label data-mono-target-wrap="'+index+'">Куди переказано<select data-mono-target="'+index+'"><option value="">Оберіть рахунок OSETR</option>'+targetOpts+'</select></label>'+
+       '<label class="hidden" data-mono-category-wrap="'+index+'">Категорія витрати<select data-mono-category="'+index+'"><option value="">Оберіть категорію</option>'+opts+'</select></label>'+
+       '<label class="hidden" data-mono-target-wrap="'+index+'">Куди переказано<select data-mono-target="'+index+'"><option value="">Оберіть рахунок OSETR</option>'+targetOpts+'</select></label>'+
        '<small class="hint">Невизначені перекази не позначай як покупки. Переказ між власними рахунками змінить обидва залишки, але не витрати.</small>'
        :'<small class="hint">'+(incoming?"Надходження — поки не імпортується":tx.status!=="booked"?"Очікує проведення — не імпортується":"Понад 2 знаки після коми — поточний облік не підтримує")+"</small>")+
       "</div></div>";
