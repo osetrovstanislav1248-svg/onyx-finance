@@ -34,7 +34,13 @@ function markReviewedThrough(){
   if(!state.loadedRange)return;
   try{
     const key=cursorKey(state.loadedRange.accountRef),previous=Number(localStorage.getItem(key)||0);
-    if(!Number.isFinite(previous)||state.loadedRange.to>previous)localStorage.setItem(key,String(state.loadedRange.to));
+    // Never jump across an unreviewed gap: catch-up relies on a contiguous cursor.
+    // A first reviewed range establishes the initial baseline.
+    const {from,to}=state.loadedRange;
+    if(!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||from<=0||to<from)return;
+    if(!Number.isSafeInteger(previous)||previous<=0||(from<=previous+1&&to>previous)){
+      localStorage.setItem(key,String(to));
+    }
   }catch{}
 }
 function localDateInput(seconds){
