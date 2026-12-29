@@ -523,7 +523,7 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 <p class="hint">Ставка й умови зберігаються в записі. OSETR поки не нараховує відсотки автоматично — залишок змінюється лише після внесення погашень.</p>
 <label>Додаткова нотатка</label><input id="debtNote" maxlength="240" placeholder="Деталі для себе">
 <button type="submit" id="debtSubmit">Зберегти запис</button><button type="button" class="secondary hidden" id="debtCancelEdit" onclick="cancelDebtEdit()">Скасувати редагування</button><p id="debtFormStatus" class="hint" role="status"></p></form></section></div></details>
-<details class="asset-panel" id="assetPanelBanks"><summary><span><strong>Підключені банки</strong><small>Monobank · спочатку лише витрати</small></span><span class="panel-chevron">⌄</span></summary><div class="asset-panel-content">
+<details class="asset-panel" id="assetPanelBanks"><summary><span><strong>Підключені банки</strong><small>Monobank · покупки, комісії та власні перекази</small></span><span class="panel-chevron">⌄</span></summary><div class="asset-panel-content">
 <section class="bank-connect-hero">
  <div class="eyebrow">OSETR BANK CONNECTION · READ ONLY</div>
  <div class="bank-connect-status"><span class="bank-status-dot"></span><strong>Потрібен вхід до OSETR</strong></div>
@@ -561,7 +561,7 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
   <label for="monoExternalAccount">Рахунок Monobank</label><select id="monoExternalAccount"></select>
   <div class="grid"><div><label for="monoFrom">Від дати</label><input id="monoFrom" type="date"></div><div><label for="monoTo">До дати</label><input id="monoTo" type="date"></div></div>
   <button type="button" class="secondary" id="monoLoadStatement" data-mono-action>Завантажити виписку</button>
-  <p class="hint">Максимум 31 день за один запит. Через обмеження API Monobank повторний запит можливий не частіше одного разу на 60 секунд.</p>
+  <p class="hint">Можна вибрати й минулі дати, якщо Monobank зберігає для рахунку ці операції. Один запит — до 31 доби + 1 години та максимум 500 записів; для більшої історії завантажуй окремі проміжки. Повторний запит — не частіше одного разу на 60 секунд.</p>
  </section>
  <section id="monoImportControls" class="hidden">
   <h3>Перевірка та імпорт</h3>
@@ -2368,16 +2368,15 @@ nav[aria-label="Головна навігація"] button:focus-visible {
 <script>
 /* Narrow bridge from the isolated bank client to OSETR's existing local ledger. */
 window.OSETRMonobankBridge={
- getAccounts:()=>accounts.map(a=>({id:a.id,name:a.name,currency:a.currency||'UAH'})),
+ getAccounts:()=>accounts.map(a=>({id:a.id,name:a.name,currency:(a.currency||'UAH').toUpperCase()})),
  getCategories:()=>({expense:operationCategoryList('expense'),income:operationCategoryList('income')}),
  async importRows(rows,account,connectionId){
   if(!Array.isArray(rows)||!rows.length)throw new Error('Немає операцій для імпорту.');
-  if(rows.some(x=>!x||!Number.isSafeInteger(Number(x.amountMinor))||Number(x.amountMinor)>=0))throw new Error('На цьому етапі Monobank дозволено імпортувати лише витрати. Надходження будуть додані пізніше.');
   if(!account||!accounts.some(a=>String(a.id)===String(account.id)))throw new Error('Рахунок OSETR більше не доступний.');
   if(!connectionId)throw new Error('Немає ідентифікатора захищеного підключення.');
+  if(rows.some(x=>!x||!Number.isSafeInteger(Number(x.amountMinor))||Number(x.amountMinor)>=0||x.status!=='booked'||!['purchase','fee','own_transfer'].includes(x.reviewType)))throw new Error('Виписка містить неперевірену або непідтримувану операцію.');
   const old=ops.slice(),currency=String(account.currency||'UAH').toUpperCase();
-  const incoming=rows.map(x=>({...x,status:'booked'}));
-  const plan=OSETRBankImport.prepareImport(ops.filter(x=>x.source==='bank-import'),incoming,{providerId:'monobank',connectionId:'monobank-personal'});
+  const plan=OSETRBankImport.prepareImport(ops.filter(x=>x.source==='bank-import'),rows.map(x=>({...x,status:'booked'})),{providerId:'monobank',connectionId:'monobank-personal'});
   if(!plan.additions.length)return {added:0,duplicates:plan.counts.duplicates};
   const backup=await ONYXBackup.create(currentData());
   downloadJson(backup,'osetr-before-monobank-import-'+new Date().toISOString().slice(0,10)+'.json');
@@ -2386,20 +2385,25 @@ window.OSETRMonobankBridge={
    for(const row of plan.additions){
     const source=rows.find(x=>String(x.externalTransactionId)===String(row.externalTransactionId));
     if(!source)throw new Error('Не вдалося зіставити рядок виписки.');
-    const exponent=Number(row.currencyExponent),minor=Number(row.amountMinor),category=String(source.category||'').trim();
+    const exponent=Number(row.currencyExponent),minor=Number(row.amountMinor);
     if(row.status!=='booked')continue;
     if(row.currency!==currency)throw new Error('Валюта операції не збігається з рахунком OSETR.');
     if(!Number.isSafeInteger(minor)||!Number.isInteger(exponent)||exponent<0||exponent>2)throw new Error('Операція має непідтримувану точність суми.');
     const amount=Math.abs(minor)/Math.pow(10,exponent),scaled=amount*100,ledgerMinor=Math.round(scaled);
     if(!Number.isSafeInteger(ledgerMinor)||Math.abs(scaled-ledgerMinor)>1e-7)throw new Error('Операція не може бути збережена без округлення.');
-    const kind=minor<0?'expense':'income';
-    if(!operationCategoryList(kind).includes(category))throw new Error('Обери чинну категорію для кожної операції.');
-    const mapped=kind==='expense'
-      ?OSETRBankLedgerAdapter.toLedgerOperation({...row,userReviewed:true,reviewedAt:new Date().toISOString()},{account,category})
-      :({...row,id:row.id,n:amount,kind:'income',k:'income',c:category,sc:'',accountId:account.id,currency:row.currency,amountMinor:ledgerMinor,
-        bankAmountMinor:minor,bankCurrencyExponent:exponent,date:new Date(row.bookingDate||row.valueDate).toISOString(),
-        note:String(row.description||'').trim(),source:'bank-import',linkedAccountId:account.id,categoryId:category,
-        userReviewed:true,reviewedAt:new Date().toISOString()});
+    let mapped;
+    if(source.reviewType==='own_transfer'){
+     const destination=accounts.find(a=>String(a.id)===String(source.targetAccountId));
+     if(!destination||String(destination.id)===String(account.id))throw new Error('Для власного переказу обери інший чинний рахунок OSETR.');
+     if(String(destination.currency||'UAH').toUpperCase()!==currency)throw new Error('Власний переказ можна імпортувати лише між рахунками однієї валюти.');
+     const transfer=window.ONYXFinanceCore.createTransfer({id:row.id,from:account.id,to:destination.id,sourceAmount:amount,destinationAmount:amount,sourceCurrency:currency,destinationCurrency:currency,note:String(row.description||'Переказ між власними рахунками'),date:new Date(row.bookingDate||row.valueDate).toISOString()});
+     mapped={...row,...transfer,id:row.id,source:'bank-import',providerId:row.providerId,connectionId:row.connectionId,externalAccountId:row.externalAccountId,externalTransactionId:row.externalTransactionId,userReviewed:true,reviewedAt:new Date().toISOString()};
+    }else{
+     const category=source.reviewType==='fee'?'Банківські комісії':String(source.category||'').trim();
+     if(!operationCategoryList('expense').includes(category))throw new Error('Обери чинну категорію витрат для покупки.');
+     mapped=OSETRBankLedgerAdapter.toLedgerOperation({...row,userReviewed:true,reviewedAt:new Date().toISOString()},{account,category});
+     mapped.reviewType=source.reviewType;
+    }
     additions.push(mapped);
    }
    if(!additions.length)return {added:0,duplicates:plan.counts.duplicates};
