@@ -1,6 +1,6 @@
 # OSETR Monobank integration
 
-Status: secure backend deployed (Edge Function version 4); PWA sign-in, connection, statement preview and review-first local import are implemented. A real bank connection has not yet been verified because the owner has not authorized a Monobank API token.
+Status: secure backend deployed (Edge Function JWT verification enabled); PWA sign-in, connection, statement preview and review-first local import are implemented. A real bank connection has not yet been verified because the owner has not authorized a Monobank API token.
 
 ## Architecture
 
@@ -39,7 +39,7 @@ The PWA sends the current app URL as `emailRedirectTo`. Keep email magic-link si
 
 - Migration `20261229000100_bank_provider_connections.sql` creates the encrypted connection table with RLS and no client policies.
 - Migration `20261229000200_monobank_sync_throttle.sql` creates the atomic per-user statement request throttle.
-- Edge Function `monobank-connection` is deployed with JWT verification enabled (version 4).
+- Edge Function `monobank-connection` is deployed with JWT verification enabled (JWT verification enabled).
 - Function actions: `connect`, `status`, `disconnect`, `sync`.
 
 ## Verification still required
