@@ -1,0 +1,41 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+const client = fs.readFileSync('src/monobank-client.js', 'utf8');
+const edge = fs.readFileSync('supabase/functions/monobank-connection/index.ts', 'utf8');
+const html = fs.readFileSync('index.html', 'utf8');
+
+test('Monobank API token is sent only to the authenticated backend and cleared from the form', () => {
+  assert.match(client, /callFunction\("connect",\s*\{token\}\)/);
+  assert.match(client, /if\(input\)input\.value=""/);
+  assert.doesNotMatch(client, /localStorage\.(?:setItem|getItem)\([^)]*(?:token|bank)/i);
+  assert.doesNotMatch(client, /sessionStorage\.(?:setItem|getItem)\([^)]*(?:token|bank)/i);
+  assert.match(client, /cache:"no-store"/);
+  assert.match(client, /credentials:"omit"/);
+});
+
+test('Bank account identifiers stay server-side behind stable HMAC-derived references', () => {
+  assert.match(edge, /name: "HKDF"/);
+  assert.match(edge, /ref: await opaqueAccountRef\(item\.id, user\.id\)/);
+  assert.match(edge, /externalAccountId: accountRef/);
+  assert.match(edge, /encodeURIComponent\(account\.id\)/);
+  const summary = edge.match(/function safeAccountSummary\([\s\S]*?\n\}/)?.[0] || '';
+  assert.ok(summary);
+  assert.doesNotMatch(summary, /id:\s*item\.id/);
+});
+
+test('A truncated statement cannot be imported partially', () => {
+  assert.match(client, /state\.truncated=result\.truncated===true/);
+  assert.match(client, /if\(state\.truncated\)/);
+  assert.match(client, /el\.id==="monoImportButton"&&state\.truncated/);
+});
+
+test('The PWA exposes a review-first Monobank flow without enabling payment actions', () => {
+  assert.match(html, /id="monoAuthForm"/);
+  assert.match(html, /id="monoConnectForm"/);
+  assert.match(html, /data-mono-category=/);
+  assert.match(html, /Познач лише ті проведені операції/);
+  assert.match(html, /лише читання/);
+  assert.doesNotMatch(client, /personal\/payment|personal\/statement\/.*POST/i);
+});
