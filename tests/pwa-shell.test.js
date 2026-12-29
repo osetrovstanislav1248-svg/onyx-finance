@@ -7,15 +7,15 @@ test('service worker cache version is bumped for each offline shell change', () 
   const source = fs.readFileSync('sw.js', 'utf8');
   const match = source.match(/const CACHE_NAME = '([^']+)'/);
   assert.ok(match, 'cache version must be declared');
-  assert.match(match[1], /^osetr-app-v\\d+$/);
-  assert.equal(Number(match[1].match(/v(\\d+)$/)[1]), 178);
+  assert.match(match[1], /^osetr-app-v\d+$/);
+  assert.equal(Number(match[1].match(/v(\d+)$/)[1]), 178);
 });
 
 test('every precached application shell resource exists', () => {
   const source = fs.readFileSync('sw.js', 'utf8');
-  const shell = source.match(/const APP_SHELL = \\[([\\s\\S]*?)\\n\\];/);
+  const shell = source.match(/const APP_SHELL = \[([\s\S]*?)\n\];/);
   assert.ok(shell, 'APP_SHELL must be declared');
-  const resources = [...shell[1].matchAll(/BASE_PATH(?: \\+ '([^']+)')?/g)]
+  const resources = [...shell[1].matchAll(/BASE_PATH(?: \+ '([^']+)')?/g)]
     .map(match => match[1] || '');
   assert.ok(resources.length > 0, 'app shell must not be empty');
   for (const resource of resources) {
