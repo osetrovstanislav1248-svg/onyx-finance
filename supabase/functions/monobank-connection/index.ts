@@ -115,12 +115,22 @@ Deno.serve(async (req: Request) => {
   const action = String(body?.action || "");
   if (action === "status") {
     const { data, error } = await admin.from("bank_provider_connections")
-      .select("id, account_count, last_validated_at, created_at")
+      .select("id, account_count, last_validated_at, created_at, encrypted_payload, nonce, key_version")
       .eq("user_id", user.id).eq("provider_id", PROVIDER).maybeSingle();
     if (error) return response({ error: "Could not read connection status" }, 500, configuredOrigin);
+    let accounts: unknown[] = [];
+    if (data) {
+      try {
+        const payload = await decryptPayload(data.encrypted_payload, data.nonce, data.key_version, user.id);
+        accounts = Array.isArray(payload?.accounts) ? await safeAccountSummary(payload.accounts, user.id) : [];
+      } catch {
+        return response({ error: "Could not decrypt the stored bank connection; reconnect securely" }, 503, configuredOrigin);
+      }
+    }
     return response({
       connected: !!data, provider: PROVIDER, connectionId: data?.id || null,
-      accountCount: data?.account_count || 0, lastValidatedAt: data?.last_validated_at || null
+      accountCount: data?.account_count || 0, lastValidatedAt: data?.last_validated_at || null,
+      accounts
     }, 200, configuredOrigin);
   }
   if (action === "disconnect") {
