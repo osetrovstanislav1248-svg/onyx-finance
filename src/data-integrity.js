@@ -1,7 +1,16 @@
 /* ONYX Finance — read-only local data integrity diagnostics. */
 (function(root){
  'use strict';
- const validDate=v=>{const d=new Date(v);return v!=null&&v!==''&&Number.isFinite(d.getTime())};
+ const validDate=v=>{
+  if(v==null||v==='')return false;
+  if(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)){
+   const [year,month,day]=v.split('-').map(Number);
+   const date=new Date(Date.UTC(year,month-1,day));
+   return date.getUTCFullYear()===year&&date.getUTCMonth()===month-1&&date.getUTCDate()===day;
+  }
+  const date=new Date(v);
+  return Number.isFinite(date.getTime());
+ };
  const amount=v=>v!==null&&v!==undefined&&typeof v!=='boolean'&&!(typeof v==='string'&&!v.trim())&&Number.isFinite(Number(v));
  function auditData(data){
   const issues=[];

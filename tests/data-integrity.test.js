@@ -143,3 +143,23 @@ test('detects reconciliation records linked to missing accounts or invalid dates
  assert.ok(codes.includes('invalid-reconciliation-date'));
  assert.equal(r.issues.find(x=>x.code==='missing-reconciliation-account').index,1);
 });
+
+
+test('rejects impossible calendar dates while accepting leap days and full timestamps',()=>{
+ const r=integrity.auditData({
+  accounts:[{id:'cash',opening:0,currency:'UAH'}],
+  ops:[
+   {id:'bad-leap',n:1,kind:'income',c:'Other',accountId:'cash',date:'2027-02-29'},
+   {id:'bad-month',n:1,kind:'income',c:'Other',accountId:'cash',date:'2027-13-01'},
+   {id:'bad-day',n:1,kind:'income',c:'Other',accountId:'cash',date:'2027-04-31'},
+   {id:'good-leap',n:1,kind:'income',c:'Other',accountId:'cash',date:'2028-02-29'},
+   {id:'good-time',n:1,kind:'income',c:'Other',accountId:'cash',date:'2028-02-29T12:30:00.000Z'}
+  ],
+  assets:[],
+  debts:[{id:'d1',direction:'payable',amount:10,currency:'UAH',date:'2027-02-29',payments:[]}]
+ });
+ const invalidDates=r.issues.filter(x=>x.code==='invalid-operation-date');
+ assert.equal(invalidDates.length,3);
+ assert.equal(r.issues.filter(x=>x.code==='invalid-debt-date').length,1);
+ assert.equal(invalidDates.some(x=>x.index===3||x.index===4),false);
+});
