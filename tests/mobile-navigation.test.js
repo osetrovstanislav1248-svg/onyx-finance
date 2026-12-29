@@ -25,3 +25,8 @@ test('mobile typography and icons stay within a balanced size range', () => {
   assert.match(html, /\.big\s*\{\s*font-size:\s*clamp\(28px,\s*7vw,\s*32px\)/);
   assert.match(html, /button:before\s*\{\s*font-size:\s*17px/);
 });
+
+
+test('primary navigation exposes a visible keyboard focus state', () => {
+  assert.match(html, /nav\[aria-label="Головна навігація"\] button:focus-visible\s*\{[^}]*outline:\s*2px solid #00C878/);
+});
