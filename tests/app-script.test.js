@@ -82,3 +82,45 @@ test('debt save confirms the exact snapshot in local storage before reporting su
   assert.equal(ok, true);
   assert.deepEqual(JSON.parse(stored).debts, context.debts);
 });
+
+
+test('transaction deletion restores the original record when persistence fails', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const match = html.match(/function removeOp\(id\)\{[\s\S]*?\n\}/);
+  assert.ok(match, 'expected guarded transaction deletion');
+  const original = [{ id: 'a', n: 10 }, { id: 'b', n: 20 }];
+  const context = {
+    ops: JSON.parse(JSON.stringify(original)),
+    confirm: () => true,
+    save: () => false,
+    alert() {},
+    render() {},
+    $: () => null,
+    showOperationUndo() {}
+  };
+  vm.runInNewContext(match[0], context);
+  context.removeOp('a');
+  assert.deepEqual(JSON.parse(JSON.stringify(context.ops)), original);
+});
+
+test('transaction deletion removes only the selected operation after successful persistence', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const match = html.match(/function removeOp\(id\)\{[\s\S]*?\n\}/);
+  assert.ok(match, 'expected guarded transaction deletion');
+  const original = [{ id: 'a', n: 10 }, { id: 'b', n: 20 }];
+  let undo = null;
+  const context = {
+    ops: JSON.parse(JSON.stringify(original)),
+    confirm: () => true,
+    save: () => true,
+    alert() {},
+    render() {},
+    $: () => null,
+    showOperationUndo: (record, index) => { undo = { record, index }; }
+  };
+  vm.runInNewContext(match[0], context);
+  context.removeOp('a');
+  assert.deepEqual(JSON.parse(JSON.stringify(context.ops)), [original[1]]);
+  assert.equal(undo.record.id, 'a');
+  assert.equal(undo.index, 0);
+});
