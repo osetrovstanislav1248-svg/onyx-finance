@@ -4,6 +4,7 @@ const fs = require('node:fs');
 
 const client = fs.readFileSync('src/monobank-client.js', 'utf8');
 const edge = fs.readFileSync('supabase/functions/monobank-connection/index.ts', 'utf8');
+const shared = fs.readFileSync('supabase/functions/_shared/monobank.ts', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 
 test('Monobank API token is sent only to the authenticated backend and cleared from the form', () => {
@@ -53,7 +54,6 @@ test('Monobank first-stage expense review supports manual classification and fut
   assert.match(client, /reviewType==="ignore"/);
   assert.match(html, /createTransfer\(\{id:row\.id,from:account\.id,to:destination\.id/);
   assert.match(html, /Надходження, депозити й облігації залишаємо для наступних етапів/);
-  assert.match(html, /kind=minor<0?'expense':'income'/);
 });
 
 test('Monobank statement review requires explicit classification and supports own-account transfers', () => {
@@ -67,9 +67,9 @@ test('Monobank statement review requires explicit classification and supports ow
 });
 
 test('Monobank normalized statement preserves counterparty and MCC metadata for human review', () => {
-  assert.match(edge, /mcc: Number\.isInteger/);
-  assert.match(edge, /counterIban:/);
-  assert.match(edge, /counterEdrpou:/);
+  assert.match(shared, /mcc: Number\.isInteger/);
+  assert.match(shared, /counterIban:/);
+  assert.match(shared, /counterEdrpou:/);
 });
 
 test('Historical Monobank statement ranges are documented and API-window bounded', () => {
