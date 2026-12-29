@@ -34,5 +34,7 @@ test('primary navigation exposes a visible keyboard focus state', () => {
 test('final mobile navigation override preserves the full touch target height', () => {
   const rules = [...html.matchAll(/nav\[aria-label="Головна навігація"\] button\s*\{([^}]*)\}/g)];
   assert.ok(rules.length > 0, 'mobile navigation button rules exist');
-  assert.match(rules[rules.length - 1][1], /min-height:\s*56px/);
+  const heightRules = rules.filter(rule => /min-height\s*:/.test(rule[1]));
+  assert.ok(heightRules.length > 0, 'mobile navigation declares an explicit touch target height');
+  assert.match(heightRules[heightRules.length - 1][1], /min-height:\s*56px/);
 });
