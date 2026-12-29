@@ -47,6 +47,18 @@ async function encryptPayload(payload: unknown, userId: string) {
   );
   return { ciphertext: b64(new Uint8Array(ciphertext)), nonce: b64(nonce), keyVersion: 1 };
 }
+async function opaqueAccountRef(accountId: string, userId: string) {
+  const rawKey = fromB64(Deno.env.get("BANK_TOKEN_ENCRYPTION_KEY") || "");
+  if (rawKey.length !== 32) throw new Error("Encryption key is not configured");
+  const keyBuffer = new ArrayBuffer(32);
+  new Uint8Array(keyBuffer).set(rawKey);
+  const key = await crypto.subtle.importKey("raw", keyBuffer, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(userId + ":" + PROVIDER + ":" + accountId));
+  const hex = Array.from(new Uint8Array(signature).slice(0, 16))
+    .map(byte => byte.toString(16).padStart(2, "0")).join("");
+  return "acct_" + hex;
+}
+
 async function decryptPayload(ciphertext: string, nonceValue: string, keyVersion: number, userId: string) {
   if (keyVersion !== 1) throw new Error("Unsupported encryption key version");
   const rawKey = fromB64(Deno.env.get("BANK_TOKEN_ENCRYPTION_KEY") || "");
@@ -208,11 +220,16 @@ Deno.serve(async (req: Request) => {
     item && typeof item.id === "string" && item.id.length > 0 && Number.isInteger(Number(item.currencyCode))
   );
   if (!accounts.length) return response({ error: "No usable bank accounts were returned" }, 422, configuredOrigin);
-  const storedAccounts = accounts.map((item: any) => ({
-    id: item.id, ref: crypto.randomUUID(), currencyCode: Number(item.currencyCode),
-    type: typeof item.type === "string" ? item.type : "",
-    maskedPan: Array.isArray(item.maskedPan) ? item.maskedPan : []
-  }));
+  let storedAccounts: any[];
+  try {
+    storedAccounts = await Promise.all(accounts.map(async (item: any) => ({
+      id: item.id, ref: await opaqueAccountRef(item.id, user.id), currencyCode: Number(item.currencyCode),
+      type: typeof item.type === "string" ? item.type : "",
+      maskedPan: Array.isArray(item.maskedPan) ? item.maskedPan : []
+    })));
+  } catch {
+    return response({ error: "Could not create secure bank account references" }, 503, configuredOrigin);
+  }
   let encrypted;
   try {
     encrypted = await encryptPayload({
