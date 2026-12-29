@@ -164,7 +164,7 @@ Deno.serve(async (req: Request) => {
     let statementResponse: Response;
     try {
       const url = "https://api.monobank.ua/personal/statement/" +
-        encodeURIComponent(accountRef) + "/" + String(from) + "/" + String(to);
+        encodeURIComponent(account.id) + "/" + String(from) + "/" + String(to);
       statementResponse = await fetch(url, {
         method: "GET", headers: { "X-Token": token }, signal: AbortSignal.timeout(15000)
       });
