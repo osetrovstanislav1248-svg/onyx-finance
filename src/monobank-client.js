@@ -32,7 +32,10 @@ function cursorKey(ref){return "osetr-monobank-reviewed-through:"+ref}
 function requestKey(ref){return "osetr-monobank-last-request:"+ref}
 function markReviewedThrough(){
   if(!state.loadedRange)return;
-  try{localStorage.setItem(cursorKey(state.loadedRange.accountRef),String(state.loadedRange.to))}catch{}
+  try{
+    const key=cursorKey(state.loadedRange.accountRef),previous=Number(localStorage.getItem(key)||0);
+    if(!Number.isFinite(previous)||state.loadedRange.to>previous)localStorage.setItem(key,String(state.loadedRange.to));
+  }catch{}
 }
 function localDateInput(seconds){
   const d=new Date(seconds*1000),local=new Date(d.getTime()-d.getTimezoneOffset()*60000);
