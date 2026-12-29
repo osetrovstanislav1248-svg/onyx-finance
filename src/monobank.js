@@ -58,8 +58,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
     const status = await call("status");
     if (!status.connected) { accounts = []; showConnected(false); return; }
     // Account references are deliberately opaque and returned only to this signed-in user.
+    accounts = Array.isArray(status.accounts) ? status.accounts : [];
     if (!accounts.length) {
-      setMessage(ui.systemMessage, "З’єднання збережене. Для вибору рахунку онови підключення токеном monobank.");
+      setMessage(ui.systemMessage, "З’єднання збережене, але список рахунків недоступний. Перепідключи monobank.");
       showConnected(false);
       return;
     }
