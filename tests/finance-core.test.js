@@ -215,3 +215,13 @@ test('rejects transfers with invalid accounts, sub-minor amounts, or invalid dat
   assert.throws(() => core.createTransfer({ ...base, sourceAmount: 0.001 }), /at least one minor/);
   assert.throws(() => core.createTransfer({ ...base, date: '2026-02-30' }), /date must be valid/);
 });
+
+test('core backup validation accepts current OSETR and legacy ONYX envelopes', () => {
+  const data = { accounts: [], ops: [], assets: [] };
+  for (const app of ['OSETR', 'ONYX Finance']) {
+    const restored = core.validateBackup({ app, backupVersion: 1, data });
+    assert.deepEqual(restored.accounts, []);
+    assert.deepEqual(restored.ops, []);
+    assert.deepEqual(restored.assets, []);
+  }
+});

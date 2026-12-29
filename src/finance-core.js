@@ -217,7 +217,7 @@
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
       throw new TypeError('Backup must be a JSON object');
     }
-    const payload = raw.app === 'ONYX Finance' && raw.data && typeof raw.data === 'object'
+    const payload = ['OSETR', 'ONYX Finance'].includes(raw.app) && raw.data && typeof raw.data === 'object'
       ? raw.data : raw;
     if (!Array.isArray(payload.accounts) || !Array.isArray(payload.ops) ||
         !Array.isArray(payload.assets) || (payload.cryptoTransactions != null && !Array.isArray(payload.cryptoTransactions))) {
