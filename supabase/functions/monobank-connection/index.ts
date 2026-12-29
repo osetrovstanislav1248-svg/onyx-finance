@@ -31,13 +31,18 @@ async function encryptPayload(payload: unknown, userId: string) {
   const encodedKey = Deno.env.get("BANK_TOKEN_ENCRYPTION_KEY") || "";
   const rawKey = fromB64(encodedKey);
   if (rawKey.length !== 32) throw new Error("Encryption key is not configured");
-  const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["encrypt"]);
-  const nonce = crypto.getRandomValues(new Uint8Array(12));
+  const keyBuffer = new ArrayBuffer(32);
+  new Uint8Array(keyBuffer).set(rawKey);
+  const key = await crypto.subtle.importKey("raw", keyBuffer, "AES-GCM", false, ["encrypt"]);
+  const nonceBuffer = new ArrayBuffer(12);
+  const nonce = new Uint8Array(nonceBuffer);
+  crypto.getRandomValues(nonce);
   const additionalData = encoder.encode(userId + ":" + PROVIDER + ":v1");
+  const plaintext = encoder.encode(JSON.stringify(payload));
   const ciphertext = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv: nonce, additionalData },
+    { name: "AES-GCM", iv: nonceBuffer, additionalData },
     key,
-    encoder.encode(JSON.stringify(payload))
+    plaintext
   );
   return { ciphertext: b64(new Uint8Array(ciphertext)), nonce: b64(nonce), keyVersion: 1 };
 }
