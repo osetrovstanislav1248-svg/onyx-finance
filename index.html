@@ -582,7 +582,7 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 </section>
 <section id="bankCsvImport">
 <h3>Імпорт банківської виписки · CSV</h3>
-<p class="hint">Поки офіційне API-підключення не активоване, можна завантажити CSV-виписку. Файл обробляється локально на пристрої та не надсилається на сервер.</p>
+<p class="hint">Як альтернатива прямому підключенню, можна завантажити CSV-виписку. Файл обробляється локально на пристрої та не надсилається на сервер.</p>
 <label for="bankCsvFile">Файл виписки CSV</label><input id="bankCsvFile" type="file" accept=".csv,text/csv">
 <div id="bankCsvMapping" class="hidden">
 <div class="grid"><div><label>Валюта</label><select id="bankCsvCurrency"><option value="UAH">UAH</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="PLN">PLN</option><option value="GBP">GBP</option><option value="JPY">JPY</option><option value="KWD">KWD</option></select></div><div><label>Банк / джерело</label><select id="bankCsvProvider"><option value="monobank">monobank</option><option value="raiffeisen">Raiffeisen</option><option value="other">Інший банк</option></select></div></div>
@@ -592,13 +592,13 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 <div id="bankCsvCommitArea" class="hidden"><label><input id="bankCsvConfirm" type="checkbox" style="width:auto;margin-right:8px">Я перевірив виписку, рахунок, валюту та категорію. Імпортувати лише витрати.</label><button type="button" id="bankCsvCommitButton" disabled>Створити резервну копію та імпортувати</button></div>
 </section>
 <section>
- <h3>Як це працюватиме</h3>
- <ol class="bank-steps">
-  <li><strong>Ти обираєш банк.</strong><small>OSETR перенаправляє на офіційний захищений процес банку або провайдера.</small></li>
-  <li><strong>Ти підтверджуєш доступ.</strong><small>Банк показує, які рахунки й дані дозволено читати та на який строк.</small></li>
-  <li><strong>OSETR синхронізує операції.</strong><small>Витрати будуть у фокусі, надходження — в окремому перегляді, власні перекази не рахуватимуться доходами чи витратами.</small></li>
- </ol>
- <p class="hint">Реальне підключення поки не активне: спочатку потрібні авторизований AIS-провайдер або відповідна реєстрація, захищений сервер і тестовий доступ банку. Ми не показуємо фальшивий статус «Підключено» і не просимо вводити банківські дані сюди.</p>
+ <h3>Безпека та межі інтеграції</h3>
+ <ul class="bank-steps">
+  <li><strong>Monobank — персональний API.</strong><small>Ти самостійно створюєш токен у Monobank і передаєш його через захищену форму OSETR.</small></li>
+  <li><strong>Лише читання.</strong><small>Ми отримуємо рахунки й виписки. Платежі, перекази та керування картками не підтримуються.</small></li>
+  <li><strong>Імпорт під твоїм контролем.</strong><small>Кожна операція показується до збереження; рахунок і категорію обираєш ти.</small></li>
+ </ul>
+ <p class="hint">Raiffeisen та інші банки поки не підключені. Не передавай OSETR PIN-коди, паролі банку або коди підтвердження. CSV-імпорт залишається локальною альтернативою.</p>
 </section>
 </div></details>
 <details class="asset-panel" id="assetPanelCrypto"><summary><span><strong>Криптопортфель</strong><small>Баланс, результат, ринок та угоди</small></span><span class="panel-chevron">⌄</span></summary><div class="asset-panel-content"><section><div class="crypto-summary-top"><div><h3>Криптопортфель</h3><small>Окремий облік монет і результату інвестицій.</small></div><button type="button" class="secondary" id="refreshCryptoButton" onclick="refreshCryptoQuotes(true)">Оновити ціни</button></div>
