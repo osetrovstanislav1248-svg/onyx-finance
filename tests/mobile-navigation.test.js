@@ -30,3 +30,9 @@ test('mobile typography and icons stay within a balanced size range', () => {
 test('primary navigation exposes a visible keyboard focus state', () => {
   assert.match(html, /nav\[aria-label="Головна навігація"\] button:focus-visible\s*\{[^}]*outline:\s*2px solid #00C878/);
 });
+
+test('final mobile navigation override preserves the full touch target height', () => {
+  const rules = [...html.matchAll(/nav\[aria-label="Головна навігація"\] button\s*\{([^}]*)\}/g)];
+  assert.ok(rules.length > 0, 'mobile navigation button rules exist');
+  assert.match(rules[rules.length - 1][1], /min-height:\s*56px/);
+});
