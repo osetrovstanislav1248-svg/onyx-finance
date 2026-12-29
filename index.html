@@ -2377,7 +2377,7 @@ window.OSETRMonobankBridge={
   if(!connectionId)throw new Error('Немає ідентифікатора захищеного підключення.');
   const old=ops.slice(),currency=String(account.currency||'UAH').toUpperCase();
   const incoming=rows.map(x=>({...x,status:'booked'}));
-  const plan=OSETRBankImport.prepareImport(ops.filter(x=>x.source==='bank-import'),incoming,{providerId:'monobank',connectionId});
+  const plan=OSETRBankImport.prepareImport(ops.filter(x=>x.source==='bank-import'),incoming,{providerId:'monobank',connectionId:'monobank-personal'});
   if(!plan.additions.length)return {added:0,duplicates:plan.counts.duplicates};
   const backup=await ONYXBackup.create(currentData());
   downloadJson(backup,'osetr-before-monobank-import-'+new Date().toISOString().slice(0,10)+'.json');
