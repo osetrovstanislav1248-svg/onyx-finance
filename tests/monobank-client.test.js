@@ -46,13 +46,14 @@ test('Sign-out clears bank statement data from the active interface', () => {
 });
 
 
-test('Monobank first-stage import is strictly expense-only while preserving later income support', () => {
-  assert.match(client, /const income=tx\.amountMinor>=0,kind="expense"/);
-  assert.match(client, /canImport=!income&&tx\.status==="booked"/);
-  assert.match(client, /state\.preview\[i\]\.amountMinor>=0/);
-  assert.match(html, /Number\(x\.amountMinor\)>=0\)\)throw new Error\('На цьому етапі Monobank дозволено імпортувати лише витрати/);
+test('Monobank first-stage expense review supports manual classification and future income remains separate', () => {
+  assert.match(client, /const incoming=tx.amountMinor>0/);
+  assert.match(client, /canReview=!incoming&&tx.amountMinor<0&&tx.status==="booked"/);
+  assert.match(client, /data-mono-kind=/);
+  assert.match(client, /reviewType==="ignore"/);
+  assert.match(html, /createTransfer\(\{id:row\.id,from:account\.id,to:destination\.id/);
   assert.match(html, /Надходження, депозити й облігації залишаємо для наступних етапів/);
-  assert.match(html, /kind=minor<0\?'expense':'income'/);
+  assert.match(html, /kind=minor<0?'expense':'income'/);
 });
 
 test('Monobank statement review requires explicit classification and supports own-account transfers', () => {
@@ -66,9 +67,9 @@ test('Monobank statement review requires explicit classification and supports ow
 });
 
 test('Monobank normalized statement preserves counterparty and MCC metadata for human review', () => {
-  assert.match(shared, /mcc: Number\.isInteger/);
-  assert.match(shared, /counterIban:/);
-  assert.match(shared, /counterEdrpou:/);
+  assert.match(edge, /mcc: Number\.isInteger/);
+  assert.match(edge, /counterIban:/);
+  assert.match(edge, /counterEdrpou:/);
 });
 
 test('Historical Monobank statement ranges are documented and API-window bounded', () => {
