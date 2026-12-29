@@ -72,7 +72,9 @@ async function refreshStatus() {
   if(!state.session){state.connection=null;state.accounts=[];renderAuth();return}
   try{
     state.connection=await callFunction("status");
+    state.accounts=Array.isArray(state.connection.accounts)?state.connection.accounts:[];
     renderAuth();
+    renderBankAccounts();
   }catch(error){status(error.message,true)}
 }
 function renderBankAccounts() {
