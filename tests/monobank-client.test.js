@@ -110,7 +110,7 @@ test('Server readiness diagnostics never invite token entry when encryption is u
 });
 
 test('Connected-state diagnostics are reported only after authenticated database checks', () => {
-  assert.match(edge, /auth\.getUser\(token\)/);
+  assert.match(edge, /auth\.getUser\(authorization\.slice\(7\)\)/);
   assert.match(edge, /diagnostics: \{ authenticated: true, database: \"ok\", appOrigin: \"ok\", encryptionKey:/);
   assert.match(client, /Monobank підключено\. Авторизація, база та серверне шифрування перевірені/);
 });
