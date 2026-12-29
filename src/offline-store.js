@@ -104,8 +104,8 @@
   }
   if(latest&&latest.savedAt>localTime)return {snapshot:latest.payload,restored:true,persistentStorage,hasIndexedDB:true,savedAt:latest.savedAt};
   if(latest&&localTime>=latest.savedAt&&JSON.stringify(initialSnapshot)!==JSON.stringify(latest.payload)){
-   // localStorage is newer: mirror that exact snapshot and ensure it is represented
-   // in the outbox even if the browser closed before the previous IDB write began.
+   // localStorage is newer (or ties but differs): preserve that exact snapshot and
+   // ensure it is represented in the outbox even if the browser closed before IDB completed.
    const json=JSON.stringify(initialSnapshot),payload=JSON.parse(json),checksum=await digest(json);
    const revision='local-recovery-'+localTime+'-'+(root.crypto&&root.crypto.randomUUID?root.crypto.randomUUID():Math.random().toString(36).slice(2));
    const tx=createTransaction(db,[STATE_STORE,OUTBOX_STORE,META_STORE],'readwrite'),done=transactionDone(tx);
