@@ -152,7 +152,7 @@ Deno.serve(async (req: Request) => {
     } catch {
       return response({ error: "Could not decrypt the stored bank connection; reconnect securely" }, 503, configuredOrigin);
     }
-    const accountMatch = /^account-(\\d{1,3})$/.exec(accountRef);
+    const accountMatch = /^account-(\d{1,3})$/.exec(accountRef);
     const accountIndex = accountMatch ? Number(accountMatch[1]) : -1;
     const account = Array.isArray(payload?.accounts) && Number.isInteger(accountIndex) && accountIndex >= 0
       ? payload.accounts[accountIndex] : null;
