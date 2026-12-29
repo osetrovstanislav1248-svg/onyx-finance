@@ -569,8 +569,8 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
   <label for="monoTargetAccount">Рахунок OSETR для імпорту</label><select id="monoTargetAccount"></select>
   <p id="monoTargetHint" class="hint"></p>
   <div id="monoStatementPreview"></div>
-  <button type="button" id="monoImportButton" data-mono-action>Створити резервну копію та імпортувати вибране</button>
-  <p class="hint">На першому етапі імпортуються лише проведені витрати. Надходження, депозити й облігації залишаємо для наступних етапів. Власні перекази та повернення не позначай як витрати. Очікувані операції та суми з точністю понад 2 знаки не імпортуються.</p>
+  <button type="button" id="monoImportButton" data-mono-action>Створити резервну копію та імпортувати перевірені операції</button>
+  <p class="hint">На першому етапі імпортуються проведені покупки, банківські комісії та перекази між власними рахунками. Надходження, депозити й облігації — наступним етапом. Перекази іншим людям і повернення не позначай як покупки: їх можна пропустити. Очікувані операції та суми з точністю понад 2 знаки не імпортуються.</p>
  </section>
 </div>
 <p id="monoStatus" class="hint" role="status" aria-live="polite">Підключення захищеного банківського сервісу…</p>
