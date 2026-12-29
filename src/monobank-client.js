@@ -47,7 +47,7 @@ async function catchUpMissed(){
   const now=Math.floor(Date.now()/1000);
   if(!Number.isSafeInteger(last)||last<=0||now-last<=60)return;
   if(Date.now()-lastRequest<65000){status("Є пропущений період. Monobank дозволяє запит виписки раз на 60 секунд — повторна перевірка буде доступна трохи пізніше.");return}
-  const from=last+1,to=Math.min(now,from+31*86400+3600);
+  const from=Math.max(1,last-7*86400),to=Math.min(now,from+31*86400+3600);
   if(to<=from)return;
   $("monoFrom").value=localDateInput(from);
   $("monoTo").value=localDateInput(to);
