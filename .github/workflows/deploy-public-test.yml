@@ -1,3 +1,4 @@
+# Rebuild GitHub Pages after the Monobank transfer and offline catch-up release.
 name: Deploy OSETR from main
 on:
   push:
