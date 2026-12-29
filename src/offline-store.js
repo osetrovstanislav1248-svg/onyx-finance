@@ -103,7 +103,7 @@
    return {snapshot:null,restored:false,persistentStorage,hasIndexedDB:true,savedAt,recoveredCorrupt:true};
   }
   if(latest&&latest.savedAt>localTime)return {snapshot:latest.payload,restored:true,persistentStorage,hasIndexedDB:true,savedAt:latest.savedAt};
-  if(latest&&localTime>latest.savedAt){
+  if(latest&&localTime>=latest.savedAt&&JSON.stringify(initialSnapshot)!==JSON.stringify(latest.payload)){
    // localStorage is newer: mirror that exact snapshot and ensure it is represented
    // in the outbox even if the browser closed before the previous IDB write began.
    const json=JSON.stringify(initialSnapshot),payload=JSON.parse(json),checksum=await digest(json);
