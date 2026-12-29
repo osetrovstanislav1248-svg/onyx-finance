@@ -523,7 +523,7 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 <p class="hint">Ставка й умови зберігаються в записі. OSETR поки не нараховує відсотки автоматично — залишок змінюється лише після внесення погашень.</p>
 <label>Додаткова нотатка</label><input id="debtNote" maxlength="240" placeholder="Деталі для себе">
 <button type="submit" id="debtSubmit">Зберегти запис</button><button type="button" class="secondary hidden" id="debtCancelEdit" onclick="cancelDebtEdit()">Скасувати редагування</button><p id="debtFormStatus" class="hint" role="status"></p></form></section></div></details>
-<details class="asset-panel" id="assetPanelBanks"><summary><span><strong>Підключені банки</strong><small>Автоматичний імпорт витрат і надходжень</small></span><span class="panel-chevron">⌄</span></summary><div class="asset-panel-content">
+<details class="asset-panel" id="assetPanelBanks"><summary><span><strong>Підключені банки</strong><small>Monobank · спочатку лише витрати</small></span><span class="panel-chevron">⌄</span></summary><div class="asset-panel-content">
 <section class="bank-connect-hero">
  <div class="eyebrow">OSETR BANK CONNECTION · READ ONLY</div>
  <div class="bank-connect-status"><span class="bank-status-dot"></span><strong>Потрібен вхід до OSETR</strong></div>
@@ -570,7 +570,7 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
   <p id="monoTargetHint" class="hint"></p>
   <div id="monoStatementPreview"></div>
   <button type="button" id="monoImportButton" data-mono-action>Створити резервну копію та імпортувати вибране</button>
-  <p class="hint">Познач лише ті проведені операції, які потрібно внести. Категорію вибирай вручну. Перевір власні перекази та повернення — вони можуть виглядати як доходи. Очікувані операції та суми з точністю понад 2 знаки не імпортуються.</p>
+  <p class="hint">На першому етапі імпортуються лише проведені витрати. Надходження, депозити й облігації залишаємо для наступних етапів. Власні перекази та повернення не позначай як витрати. Очікувані операції та суми з точністю понад 2 знаки не імпортуються.</p>
  </section>
 </div>
 <p id="monoStatus" class="hint" role="status" aria-live="polite">Підключення захищеного банківського сервісу…</p>
@@ -2372,6 +2372,7 @@ window.OSETRMonobankBridge={
  getCategories:()=>({expense:operationCategoryList('expense'),income:operationCategoryList('income')}),
  async importRows(rows,account,connectionId){
   if(!Array.isArray(rows)||!rows.length)throw new Error('Немає операцій для імпорту.');
+  if(rows.some(x=>!x||!Number.isSafeInteger(Number(x.amountMinor))||Number(x.amountMinor)>=0))throw new Error('На цьому етапі Monobank дозволено імпортувати лише витрати. Надходження будуть додані пізніше.');
   if(!account||!accounts.some(a=>String(a.id)===String(account.id)))throw new Error('Рахунок OSETR більше не доступний.');
   if(!connectionId)throw new Error('Немає ідентифікатора захищеного підключення.');
   const old=ops.slice(),currency=String(account.currency||'UAH').toUpperCase();
