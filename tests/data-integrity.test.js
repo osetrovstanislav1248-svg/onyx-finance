@@ -44,6 +44,8 @@ test('reports malformed assets and unknown operation kinds without mutating inpu
  assert.ok(r.issues.some(x=>x.code==='invalid-asset-value'));
  assert.ok(r.issues.some(x=>x.code==='missing-asset-name'));
  assert.equal(JSON.stringify(input),before);
+ const missingDate=integrity.auditData({accounts:[],ops:[],assets:[],cryptoTransactions:[{type:'buy',symbol:'SOL',quantity:1,priceUSD:10}],cryptoQuotes:{}});
+ assert.equal(missingDate.issues.filter(x=>x.code==='invalid-crypto-date').length,1);
 });
 
 test('checks debt repayment totals and invalid debt records',()=>{
