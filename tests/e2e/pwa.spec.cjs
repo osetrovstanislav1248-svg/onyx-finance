@@ -291,6 +291,12 @@ test('rejects a corrupted IndexedDB snapshot while preserving the localStorage c
 test('recreates a missing outbox record when localStorage is newer than IndexedDB', async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
+  // Wait until the app's first-run IndexedDB initialization is complete before
+  // simulating an interrupted localStorage write.
+  await page.waitForFunction(() => {
+    const status = document.getElementById('storageStatus');
+    return status && status.dataset.state === 'ready';
+  });
   await page.evaluate(async () => {
     const latest = await window.ONYXOfflineStore.readLatest();
     const snapshot = JSON.parse(localStorage.getItem('fincontrol_v1'));
@@ -308,11 +314,15 @@ test('recreates a missing outbox record when localStorage is newer than IndexedD
   });
   await page.reload();
   await page.waitForFunction(() => Boolean(window.ONYXOfflineStore));
+  await page.waitForFunction(() => {
+    const status = document.getElementById('storageStatus');
+    return status && status.dataset.state !== 'pending';
+  });
   await expect.poll(async () => page.evaluate(async () => {
     const latest = await window.ONYXOfflineStore.readLatest();
     const pending = await window.ONYXOfflineStore.listPending();
     return latest.payload.ops.some(op => op.id === 'interrupted-local-op') && pending.length === 1 && pending[0].status === 'pending';
-  })).toBe(true);
+  }), { timeout: 10000 }).toBe(true);
 });
 
 
