@@ -1,0 +1,232 @@
+/* OSETR — authenticated Monobank read-only integration.
+ * Bank API tokens are sent once over HTTPS and never written to browser storage.
+ */
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
+
+const SUPABASE_URL = "https://xrsgvgyrepdkbdovvecx.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_WBQ2a35Aw_Lc-pe4G0f5UA_w5XgLkn6";
+const FUNCTION_URL = SUPABASE_URL + "/functions/v1/monobank-connection";
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  global: { headers: { "X-Client-Info": "osetr-pwa-monobank/1.0" } }
+});
+
+const $ = id => document.getElementById(id);
+const state = { session: null, connection: null, accounts: [], preview: [], busy: false };
+const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[ch]));
+const money = (minor, exponent, currency) =>
+  new Intl.NumberFormat("uk-UA", { style:"currency", currency, maximumFractionDigits:Math.min(2, exponent) })
+    .format(Number(minor) / Math.pow(10, exponent));
+function status(message, error=false) {
+  const el=$("monoStatus");
+  if(el){el.textContent=message;el.classList.toggle("red",!!error);el.classList.toggle("green",!error)}
+}
+function busy(value) {
+  state.busy=value;
+  document.querySelectorAll("[data-mono-action]").forEach(el=>{el.disabled=value});
+}
+function show(id, yes=true){const el=$(id);if(el)el.classList.toggle("hidden",!yes)}
+function renderAuth() {
+  const signed=!!state.session?.user;
+  show("monoAuthForm",!signed);
+  show("monoSignedIn",signed);
+  show("monoBankTools",signed);
+  const who=$("monoSignedEmail");
+  if(who)who.textContent=state.session?.user?.email||"Авторизовано";
+  const dot=document.querySelector(".bank-connect-status");
+  if(dot){
+    const connected=!!state.connection?.connected;
+    dot.querySelector("strong").textContent=connected
+      ? "Monobank підключено · "+(state.connection.accountCount||0)+" рах."
+      : signed ? "Авторизовано · банк ще не підключено" : "Потрібен вхід до OSETR";
+    dot.classList.toggle("is-connected",connected);
+  }
+  const monoRow=$("monoProviderStatus");
+  if(monoRow)monoRow.textContent=state.connection?.connected?"Підключено":"Не підключено";
+  const assets=$("assetsBanksValue");
+  if(assets)assets.textContent=state.connection?.connected?"Monobank підключено":"Налаштувати Open Banking";
+}
+async function callFunction(action, payload={}) {
+  const {data:{session},error}=await supabase.auth.getSession();
+  if(error)throw error;
+  if(!session?.access_token)throw new Error("Спочатку увійди до OSETR.");
+  const response=await fetch(FUNCTION_URL,{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "Authorization":"Bearer "+session.access_token,
+      "apikey":SUPABASE_PUBLISHABLE_KEY
+    },
+    body:JSON.stringify({action,...payload}),
+    cache:"no-store",
+    credentials:"omit"
+  });
+  let result={};
+  try{result=await response.json()}catch{}
+  if(!response.ok)throw new Error(result.error||"Помилка захищеного банківського сервісу ("+response.status+").");
+  return result;
+}
+async function refreshStatus() {
+  if(!state.session){state.connection=null;state.accounts=[];renderAuth();return}
+  try{
+    state.connection=await callFunction("status");
+    renderAuth();
+  }catch(error){status(error.message,true)}
+}
+function renderBankAccounts() {
+  const select=$("monoExternalAccount");
+  if(!select)return;
+  select.innerHTML=state.accounts.map((a,i)=>{
+    const currency=currencyName(Number(a.currencyCode));
+    const pan=Array.isArray(a.maskedPan)?a.maskedPan.join(" · "):"";
+    return '<option value="'+i+'">'+esc(currency)+" · "+esc(a.type||"Рахунок")+(pan?" · "+esc(pan):"")+"</option>";
+  }).join("");
+  updateTargetAccounts();
+}
+function currencyName(code){return ({980:"UAH",840:"USD",978:"EUR",985:"PLN",826:"GBP",392:"JPY",414:"KWD"})[code]||"Невідома валюта"}
+function updateTargetAccounts(){
+  const ext=state.accounts[Number($("monoExternalAccount")?.value||0)];
+  const currency=ext?currencyName(Number(ext.currencyCode)):"";
+  const targets=(window.OSETRMonobankBridge?.getAccounts?.()||[]).filter(a=>(a.currency||"UAH").toUpperCase()===currency);
+  const select=$("monoTargetAccount");
+  if(!select)return;
+  select.innerHTML=targets.length
+    ?targets.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+" · "+esc(currency)+"</option>").join("")
+    :'<option value="">Немає рахунку OSETR у валюті '+esc(currency||"—")+"</option>";
+  $("monoTargetHint").textContent=targets.length
+    ?"Операції потраплять лише на вибраний рахунок OSETR тієї самої валюти."
+    :"Створи рахунок OSETR у валюті "+(currency||"банківського рахунку")+" у розділі «Гроші» перед імпортом.";
+}
+function renderPreview() {
+  const host=$("monoStatementPreview");
+  if(!host)return;
+  if(!state.preview.length){host.innerHTML='<div class="empty">Отримай виписку, щоб переглянути операції.</div>';return}
+  const cats=window.OSETRMonobankBridge?.getCategories?.()||{income:[],expense:[]};
+  host.innerHTML=state.preview.map((tx,index)=>{
+    const income=tx.amountMinor>0,kind=income?"income":"expense";
+    const opts=(cats[kind]||[]).map(c=>'<option value="'+esc(c)+'">'+esc(c)+"</option>").join("");
+    const canImport=tx.status==="booked"&&tx.currencyExponent<=2;
+    return '<div class="mono-transaction">'+
+      '<label class="mono-transaction-main"><input type="checkbox" data-mono-row="'+index+'" '+(canImport?"checked disabled":"disabled")+' style="width:auto;margin:0 8px 0 0">'+
+      '<span><strong>'+esc(new Date(tx.bookingDate).toLocaleString("uk-UA"))+'</strong><small>'+esc(tx.description)+(tx.counterpartyName?" · "+esc(tx.counterpartyName):"")+'</small></span>'+
+      '<b class="'+(income?"green":"red")+'">'+(income?"+":"−")+esc(money(Math.abs(tx.amountMinor),tx.currencyExponent,tx.currency))+'</b></label>'+
+      '<div class="mono-transaction-controls"><span class="pill">'+(tx.status==="pending"?"Очікує проведення":"Проведено")+'</span>'+
+      (canImport?'<select data-mono-category="'+index+'" aria-label="Категорія операції"><option value="">Оберіть категорію</option>'+opts+'</select>':'<small class="hint">'+(tx.status!=="booked"?"Очікує проведення — не імпортується": "Понад 2 знаки після коми — поточний облік не підтримує")+"</small>")+
+      "</div></div>";
+  }).join("");
+  show("monoImportControls",true);
+  $("monoPreviewSummary").textContent="Отримано: "+state.preview.length+" · проведено: "+state.preview.filter(x=>x.status==="booked").length+" · очікує: "+state.preview.filter(x=>x.status!=="booked").length;
+}
+async function sendMagicLink(event){
+  event.preventDefault();if(state.busy)return;
+  const email=$("monoEmail").value.trim();
+  if(!email){status("Вкажи електронну пошту.",true);return}
+  busy(true);
+  try{
+    const {error}=await supabase.auth.signInWithOtp({
+      email,
+      options:{emailRedirectTo:window.location.origin+window.location.pathname+window.location.search}
+    });
+    if(error)throw error;
+    status("Посилання для входу надіслано. Відкрий лист на цьому пристрої та перейди за посиланням.");
+  }catch(error){status(error.message||"Не вдалося надіслати лист.",true)}
+  finally{busy(false)}
+}
+async function connectBank(event){
+  event.preventDefault();if(state.busy)return;
+  const input=$("monoApiToken"),token=input?.value.trim()||"";
+  if(token.length<20){status("Встав чинний персональний API-токен Monobank.",true);return}
+  busy(true);status("Перевіряємо токен у Monobank та зберігаємо його зашифрованим…");
+  try{
+    const result=await callFunction("connect",{token});
+    state.connection=result;
+    state.accounts=Array.isArray(result.accounts)?result.accounts:[];
+    if(input)input.value="";
+    renderAuth();renderBankAccounts();
+    status("Monobank підключено. Токен зашифровано на сервері; у браузері він не зберігається.");
+  }catch(error){if(input)input.value="";status(error.message||"Не вдалося підключити Monobank.",true)}
+  finally{busy(false)}
+}
+async function disconnectBank(){
+  if(state.busy||!confirm("Від’єднати Monobank? Зашифрований токен буде видалено з сервера. Уже імпортовані операції OSETR залишаться."))return;
+  busy(true);
+  try{await callFunction("disconnect");state.connection={connected:false};state.accounts=[];state.preview=[];renderAuth();renderBankAccounts();renderPreview();status("Monobank від’єднано. Історію OSETR не змінено.")}
+  catch(error){status(error.message,true)}
+  finally{busy(false)}
+}
+async function loadStatement(){
+  if(state.busy)return;
+  const ext=state.accounts[Number($("monoExternalAccount")?.value||0)];
+  if(!ext){status("Спочатку підключи Monobank.",true);return}
+  const fromValue=$("monoFrom").value,toValue=$("monoTo").value;
+  if(!fromValue||!toValue){status("Вкажи початок і кінець періоду.",true);return}
+  const from=Math.floor(new Date(fromValue+"T00:00:00").getTime()/1000);
+  const to=Math.floor(new Date(toValue+"T23:59:59").getTime()/1000);
+  if(!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||to<=from||to-from>31*86400+3600){status("Період має бути коректним і не перевищувати 31 день.",true);return}
+  busy(true);status("Завантажуємо виписку лише для читання…");state.preview=[];
+  try{
+    const result=await callFunction("sync",{accountRef:ext.id,from,to});
+    state.preview=Array.isArray(result.transactions)?result.transactions:[];
+    renderPreview();
+    status("Виписку завантажено. Переглянь кожен рядок і категорію; жодну операцію ще не додано.");
+  }catch(error){status(error.message||"Не вдалося отримати виписку.",true)}
+  finally{busy(false)}
+}
+async function importSelected(){
+  if(state.busy||!state.preview.length)return;
+  const targetId=$("monoTargetAccount")?.value;
+  const account=(window.OSETRMonobankBridge?.getAccounts?.()||[]).find(a=>String(a.id)===String(targetId));
+  if(!account){status("Немає рахунку OSETR відповідної валюти.",true);return}
+  const selected=[];
+  for(let i=0;i<state.preview.length;i++){
+    const check=document.querySelector('[data-mono-row="'+i+'"]');
+    if(!check||!check.checked)continue;
+    const category=document.querySelector('[data-mono-category="'+i+'"]')?.value||"";
+    if(!category){status("Обери категорію для кожної позначеної операції.",true);return}
+    selected.push({...state.preview[i],category});
+  }
+  if(!selected.length){status("Познач хоча б одну проведену операцію для імпорту.",true);return}
+  if(!confirm("Створити резервну копію та додати "+selected.length+" перевірених операцій до рахунку «"+account.name+"»? Дублікати будуть пропущені."))return;
+  busy(true);
+  try{
+    const result=await window.OSETRMonobankBridge.importRows(selected,account);
+    status("Імпорт завершено: додано "+result.added+", дублікатів пропущено "+result.duplicates+". Резервну копію створено.");
+  }catch(error){status("Імпорт скасовано: "+(error.message||"невідома помилка"),true)}
+  finally{busy(false)}
+}
+async function signOut(){
+  if(state.busy)return;
+  busy(true);
+  try{const {error}=await supabase.auth.signOut();if(error)throw error;state.session=null;state.connection=null;state.accounts=[];state.preview=[];renderAuth();renderBankAccounts();renderPreview();status("Вийшов з облікового запису OSETR.")}
+  catch(error){status(error.message,true)}
+  finally{busy(false)}
+}
+function bind(){
+  $("monoAuthForm")?.addEventListener("submit",sendMagicLink);
+  $("monoConnectForm")?.addEventListener("submit",connectBank);
+  $("monoLoadStatement")?.addEventListener("click",loadStatement);
+  $("monoImportButton")?.addEventListener("click",importSelected);
+  $("monoDisconnect")?.addEventListener("click",disconnectBank);
+  $("monoSignOut")?.addEventListener("click",signOut);
+  $("monoExternalAccount")?.addEventListener("change",updateTargetAccounts);
+  const now=new Date(),to=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const fromDate=new Date(now);fromDate.setDate(fromDate.getDate()-6);
+  const from=new Date(fromDate.getTime()-fromDate.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  if($("monoFrom"))$("monoFrom").value=from;
+  if($("monoTo"))$("monoTo").value=to;
+  supabase.auth.onAuthStateChange((_event,session)=>{
+    state.session=session;
+    renderAuth();
+    if(session)setTimeout(()=>refreshStatus(),0);
+    else{state.connection=null;state.accounts=[];renderBankAccounts()}
+  });
+  supabase.auth.getSession().then(({data,error})=>{
+    if(error)throw error;
+    state.session=data.session;renderAuth();
+    if(state.session)refreshStatus();
+  }).catch(error=>status(error.message,true));
+  renderAuth();
+}
+document.addEventListener("DOMContentLoaded",bind,{once:true});
