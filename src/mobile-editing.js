@@ -1,4 +1,4 @@
-/* ONYX 142: stable, keyboard-aware editing shared by every form and category. */
+/* OSETR: keyboard-aware editing for nested mobile forms and iOS. */
 (function () {
   'use strict';
   const doc = document, root = doc.documentElement, vv = window.visualViewport;
@@ -9,25 +9,50 @@
 
   function cancelPending() {
     window.clearTimeout(settleTimer);
-    if (frame && window.cancelAnimationFrame) window.cancelAnimationFrame(frame);
+    if (frame) window.cancelAnimationFrame(frame);
     settleTimer = 0;
     frame = 0;
+  }
+
+  function scrollableAncestor(field) {
+    for (let node = field.parentElement; node && node !== doc.body; node = node.parentElement) {
+      const style = window.getComputedStyle(node);
+      const canScroll = /(auto|scroll|overlay)/.test(style.overflowY) &&
+        node.scrollHeight > node.clientHeight + 1;
+      if (canScroll) return node;
+    }
+    return null;
   }
 
   function revealFocusedField(version) {
     frame = 0;
     const field = active;
     if (version !== focusVersion || !field || doc.activeElement !== field || !field.isConnected) return;
+
     const viewportTop = vv ? vv.offsetTop : 0;
     const viewportBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
     const rect = field.getBoundingClientRect();
     const safeTop = viewportTop + 14;
     const safeBottom = viewportBottom - 18;
-    let delta = 0;
-    if (rect.bottom > safeBottom) delta = rect.bottom - safeBottom;
-    else if (rect.top < safeTop) delta = rect.top - safeTop;
-    // One correction after the keyboard settles; never chase every animation frame.
-    if (Math.abs(delta) >= 12) window.scrollBy(0, delta);
+    let delta = rect.bottom > safeBottom ? rect.bottom - safeBottom :
+      rect.top < safeTop ? rect.top - safeTop : 0;
+    if (Math.abs(delta) < 12) return;
+
+    // Prefer the nearest scrollable form/panel. Scrolling the document when a
+    // modal or drawer owns the scroll position leaves the focused field hidden.
+    const container = scrollableAncestor(field);
+    if (container) {
+      const bounds = container.getBoundingClientRect();
+      const top = Math.max(safeTop, bounds.top + 12);
+      const bottom = Math.min(safeBottom, bounds.bottom - 12);
+      const localDelta = rect.bottom > bottom ? rect.bottom - bottom :
+        rect.top < top ? rect.top - top : 0;
+      if (Math.abs(localDelta) >= 8) {
+        container.scrollTop += localDelta;
+        return;
+      }
+    }
+    window.scrollBy(0, delta);
   }
 
   function scheduleAfterKeyboardSettles(delay) {
@@ -47,7 +72,6 @@
     active = event.target;
     focusVersion++;
     root.classList.add('onyx-editing');
-    // Let iOS finish presenting the keyboard before measuring or scrolling.
     scheduleAfterKeyboardSettles(320);
   }, true);
 
@@ -68,13 +92,7 @@
   }, true);
 
   if (vv) {
-    vv.addEventListener('resize', () => {
-      // Keyboard resize events arrive in bursts. Wait for the final frame instead
-      // of repeatedly scrolling while the viewport is animating.
-      scheduleAfterKeyboardSettles(220);
-    }, { passive: true });
-    // Deliberately do not listen to visualViewport.scroll: scrolling the field
-    // must never trigger another measurement/scroll feedback loop.
+    vv.addEventListener('resize', () => scheduleAfterKeyboardSettles(220), { passive: true });
   }
 
   window.addEventListener('pageshow', () => {
