@@ -12,7 +12,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 
 const $ = id => document.getElementById(id);
-const state = { session: null, connection: null, accounts: [], preview: [], busy: false };
+const state = { session: null, connection: null, accounts: [], preview: [], truncated: false, busy: false };
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[ch]));
@@ -25,7 +25,7 @@ function status(message, error=false) {
 }
 function busy(value) {
   state.busy=value;
-  document.querySelectorAll("[data-mono-action]").forEach(el=>{el.disabled=value});
+  document.querySelectorAll("[data-mono-action]").forEach(el=>{el.disabled=value||(el.id==="monoImportButton"&&state.truncated)});
 }
 function show(id, yes=true){const el=$(id);if(el)el.classList.toggle("hidden",!yes)}
 function renderAuth() {
@@ -117,7 +117,7 @@ function renderPreview() {
       '<div class="mono-transaction-controls"><span class="pill">'+(tx.status==="pending"?"Очікує проведення":"Проведено")+'</span>'+
       (canImport?'<select data-mono-category="'+index+'" aria-label="Категорія операції"><option value="">Оберіть категорію</option>'+opts+'</select>':'<small class="hint">'+(tx.status!=="booked"?"Очікує проведення — не імпортується": "Понад 2 знаки після коми — поточний облік не підтримує")+"</small>")+
       "</div></div>";
-  }).join("");
+  }).join("") + (state.truncated ? '<p class="hint red">Monobank повернув максимум 500 операцій за цей запит. Імпорт вимкнено, щоб не пропустити частину виписки. Звузь період і завантаж виписку знову.</p>' : "");
   show("monoImportControls",true);
   $("monoPreviewSummary").textContent="Отримано: "+state.preview.length+" · проведено: "+state.preview.filter(x=>x.status==="booked").length+" · очікує: "+state.preview.filter(x=>x.status!=="booked").length;
 }
@@ -154,7 +154,7 @@ async function connectBank(event){
 async function disconnectBank(){
   if(state.busy||!confirm("Від’єднати Monobank? Зашифрований токен буде видалено з сервера. Уже імпортовані операції OSETR залишаться."))return;
   busy(true);
-  try{await callFunction("disconnect");state.connection={connected:false};state.accounts=[];state.preview=[];renderAuth();renderBankAccounts();renderPreview();status("Monobank від’єднано. Історію OSETR не змінено.")}
+  try{await callFunction("disconnect");state.connection={connected:false};state.accounts=[];state.preview=[];state.truncated=false;renderAuth();renderBankAccounts();renderPreview();status("Monobank від’єднано. Історію OSETR не змінено.")}
   catch(error){status(error.message,true)}
   finally{busy(false)}
 }
@@ -167,17 +167,19 @@ async function loadStatement(){
   const from=Math.floor(new Date(fromValue+"T00:00:00").getTime()/1000);
   const to=Math.floor(new Date(toValue+"T23:59:59").getTime()/1000);
   if(!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||to<=from||to-from>31*86400+3600){status("Період має бути коректним і не перевищувати 31 день.",true);return}
-  busy(true);status("Завантажуємо виписку лише для читання…");state.preview=[];renderPreview();
+  busy(true);status("Завантажуємо виписку лише для читання…");state.preview=[];state.truncated=false;renderPreview();
   try{
     const result=await callFunction("sync",{accountRef:ext.ref,from,to});
     state.preview=Array.isArray(result.transactions)?result.transactions:[];
+    state.truncated=result.truncated===true;
     renderPreview();
-    status("Виписку завантажено. Переглянь кожен рядок і категорію; жодну операцію ще не додано.");
+    status(state.truncated?"Завантажено 500 операцій із довшої виписки. Звузь період — імпорт часткового результату заблоковано.":"Виписку завантажено. Переглянь рядки й категорії; жодну операцію ще не додано.");
   }catch(error){status(error.message||"Не вдалося отримати виписку.",true)}
   finally{busy(false)}
 }
 async function importSelected(){
   if(state.busy||!state.preview.length)return;
+  if(state.truncated){status("Звузь період виписки: частковий імпорт заблоковано, щоб не втратити операції.",true);return}
   const targetId=$("monoTargetAccount")?.value;
   const account=(window.OSETRMonobankBridge?.getAccounts?.()||[]).find(a=>String(a.id)===String(targetId));
   if(!account){status("Немає рахунку OSETR відповідної валюти.",true);return}
