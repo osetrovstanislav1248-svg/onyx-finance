@@ -67,7 +67,7 @@ test('Monobank statement review requires explicit classification and supports ow
 });
 
 test('Monobank normalized statement preserves counterparty and MCC metadata for human review', () => {
-  assert.match(shared, /mcc: Number\.isInteger/);
+  assert.match(shared, /mcc: item\.mcc != null && Number\.isInteger/);
   assert.match(shared, /counterIban:/);
   assert.match(shared, /counterEdrpou:/);
 });
