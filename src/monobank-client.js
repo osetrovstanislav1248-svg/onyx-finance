@@ -11,10 +11,12 @@ try {
     const fail=event=>{event?.preventDefault();const el=document.getElementById("monoStatus");if(el){el.textContent=navigator.onLine?"Не завантажився модуль авторизації. Онови OSETR через Safari та повтори.":"Для першого входу потрібен інтернет.";el.classList.add("red");}};
     const install=()=>{document.getElementById("monoAuthForm")?.addEventListener("submit",fail);document.getElementById("monoConnectForm")?.addEventListener("submit",fail);fail();};
     if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();
-    throw secondError;
+    // Keep the finance shell operational when both authorization CDNs are unavailable.
+    // The fallback above reports the failure without leaking an uncaught module error.
   }
 }
 
+if (createClient) {
 const SUPABASE_URL = "https://xrsgvgyrepdkbdovvecx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_WBQ2a35Aw_Lc-pe4G0f5UA_w5XgLkn6";
 const FUNCTION_URL = SUPABASE_URL + "/functions/v1/monobank-connection";
@@ -198,7 +200,7 @@ async function sendMagicLink(event){
   try{
     const {error}=await supabase.auth.signInWithOtp({
       email,
-      options:{emailRedirectTo:window.location.origin+window.location.pathname+window.location.search}
+      options:{emailRedirectTo:window.location.origin+window.location.pathname}
     });
     if(error)throw error;
     status("Посилання для входу надіслано. Відкрий лист на цьому пристрої та перейди за посиланням.");
@@ -362,3 +364,5 @@ function bind(){
   renderAuth();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind,{once:true});else bind();
+
+}
