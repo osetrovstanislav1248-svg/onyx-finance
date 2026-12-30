@@ -1,7 +1,19 @@
 /* OSETR — authenticated Monobank read-only integration.
  * Bank API tokens are sent once over HTTPS and never written to browser storage.
  */
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
+let createClient;
+try {
+  ({createClient}=await import("https://esm.sh/@supabase/supabase-js@2.58.0"));
+} catch (firstError) {
+  try {
+    ({createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/+esm"));
+  } catch (secondError) {
+    const fail=event=>{event?.preventDefault();const el=document.getElementById("monoStatus");if(el){el.textContent=navigator.onLine?"Не завантажився модуль авторизації. Онови OSETR через Safari та повтори.":"Для першого входу потрібен інтернет.";el.classList.add("red");}};
+    const install=()=>{document.getElementById("monoAuthForm")?.addEventListener("submit",fail);document.getElementById("monoConnectForm")?.addEventListener("submit",fail);fail();};
+    if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();
+    throw secondError;
+  }
+}
 
 const SUPABASE_URL = "https://xrsgvgyrepdkbdovvecx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_WBQ2a35Aw_Lc-pe4G0f5UA_w5XgLkn6";
@@ -306,6 +318,8 @@ async function signOut(){
   finally{busy(false)}
 }
 function bind(){
+  if(window.__osetrMonoBound)return;
+  window.__osetrMonoBound=true;
   $("monoAuthForm")?.addEventListener("submit",sendMagicLink);
   $("monoConnectForm")?.addEventListener("submit",connectBank);
   $("monoLoadStatement")?.addEventListener("click",loadStatement);
@@ -347,4 +361,4 @@ function bind(){
   window.addEventListener("online",()=>{if(Date.now()-state.catchupAttemptAt>65000)setTimeout(()=>catchUpMissed(),1000)});
   renderAuth();
 }
-document.addEventListener("DOMContentLoaded",bind,{once:true});
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind,{once:true});else bind();
