@@ -1,5 +1,5 @@
 /* OSETR Finance — installable, local-first offline application shell. */
-const CACHE_NAME = 'osetr-app-v178';
+const CACHE_NAME = 'osetr-app-v179';
 const BASE_PATH = new URL('./', self.location).pathname;
 const APP_SHELL = [
   BASE_PATH,
@@ -106,7 +106,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Dynamic same-origin GETs (if added later) prefer fresh data, but can fall back
-  // to the last successful response while offline.
-  event.respondWith(networkFirst(request));
+  // Never cache arbitrary same-origin responses: future financial endpoints may
+  // contain private data. Only the explicit public application shell is cacheable.
+  event.respondWith(fetch(request));
 });
