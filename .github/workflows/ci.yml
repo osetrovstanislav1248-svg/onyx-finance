@@ -21,6 +21,10 @@ jobs:
           node-version: 22
       - name: Check finance core syntax
         run: node --check src/finance-core.js
+      - name: Check Monobank authentication module syntax
+        run: |
+          node --input-type=module --check < src/supabase-auth-lite.js
+          node --input-type=module --check < src/monobank-client.js
       - name: Run finance core tests
         run: node --test tests/*.test.js
       - name: Check inline application JavaScript syntax
