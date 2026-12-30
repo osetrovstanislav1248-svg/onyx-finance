@@ -2429,6 +2429,17 @@ window.OSETRMonobankBridge={
  }
 };
 </script>
-<script type="module" src="./src/monobank-client.js"></script>
+<script>
+/* Prevent a silent native form submission if the optional bank module fails to load. */
+(function(){
+  document.addEventListener("submit",function(e){
+    if(!e.target.matches("#monoAuthForm,#monoConnectForm")||window.__osetrMonoBound)return;
+    e.preventDefault();
+    var el=document.getElementById("monoStatus");
+    if(el){el.textContent=navigator.onLine?"Завантаження банківського модуля… Якщо повідомлення не зникне, онови сторінку.":"Для підключення потрібен інтернет.";el.classList.add("red");}
+  },true);
+})();
+</script>
+<script type="module" src="./src/monobank-client.js?v=179"></script>
 </body>
 </html>
