@@ -523,7 +523,8 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 <p class="hint">Ставка й умови зберігаються в записі. OSETR поки не нараховує відсотки автоматично — залишок змінюється лише після внесення погашень.</p>
 <label>Додаткова нотатка</label><input id="debtNote" maxlength="240" placeholder="Деталі для себе">
 <button type="submit" id="debtSubmit">Зберегти запис</button><button type="button" class="secondary hidden" id="debtCancelEdit" onclick="cancelDebtEdit()">Скасувати редагування</button><p id="debtFormStatus" class="hint" role="status"></p></form></section></div></details>
-<details class="asset-panel" id="assetPanelBanks"><summary><span><strong>Підключені банки</strong><small>Monobank · покупки, комісії та власні перекази</small></span><span class="panel-chevron">⌄</span></summary><div class="asset-panel-content">
+<details class="asset-panel" id="assetPanelBanks" open><summary><span><strong>Підключені банки</strong><small>Monobank · покупки, комісії та власні перекази</small></span><span class="panel-chevron">⌄</span></summary><div class="asset-panel-content">
+<section style="padding:16px;border:1px solid #25885b;border-radius:16px;margin:12px 0"><strong>Підключення Monobank</strong><p class="hint">Введи електронну пошту для входу в OSETR. Після підтвердження відкриється підключення банку.</p><button type="button" onclick="document.getElementById('monoAuthForm').scrollIntoView({block:'center'});document.getElementById('monoEmail').focus()">Ввести електронну пошту</button></section>
 <section class="bank-connect-hero">
  <div class="eyebrow">OSETR BANK CONNECTION · READ ONLY</div>
  <h3>Підключення Monobank — два прості кроки</h3>
@@ -546,7 +547,7 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 <section>
  <h3>Крок 1 з 2 — вхід в OSETR</h3>
  <form id="monoAuthForm">
-  <label for="monoEmail">Електронна пошта</label><input id="monoEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
+  <label for="monoEmail">Електронна пошта</label><input id="monoEmail" type="email" autocomplete="email" maxlength="254" placeholder="name@gmail.com" required>
   <button type="submit" data-mono-action>1. Надіслати посилання для входу</button>
   <p class="hint">Перевір «Вхідні» та «Спам». Відкрий посилання на цьому ж пристрої й у тому самому браузері, де відкритий OSETR. Після підтвердження повернися сюди.</p>
   <button type="button" class="secondary" id="monoCheckSession" data-mono-action>Я вже відкрив лист — перевірити вхід</button>
@@ -2432,14 +2433,26 @@ window.OSETRMonobankBridge={
 <script>
 /* Prevent a silent native form submission if the optional bank module fails to load. */
 (function(){
-  document.addEventListener("submit",function(e){
+  document.addEventListener("submit",async function(e){
     if(!e.target.matches("#monoAuthForm,#monoConnectForm")||window.__osetrMonoBound)return;
     e.preventDefault();
     var el=document.getElementById("monoStatus");
-    if(el){el.textContent=navigator.onLine?"Завантаження банківського модуля… Якщо повідомлення не зникне, онови сторінку.":"Для підключення потрібен інтернет.";el.classList.add("red");}
+    if(!navigator.onLine){if(el)el.textContent="Для підключення потрібен інтернет.";return;}
+    if(e.target.id!=="monoAuthForm"){if(el)el.textContent="Банківський модуль недоступний. Онови сторінку та спочатку увійди.";return;}
+    var email=document.getElementById("monoEmail").value.trim();
+    if(el)el.textContent="Надсилаємо лист…";
+    try{
+      var base="https://xrsgvgyrepdkbdovvecx.supabase.co";
+      var key="sb_publishable_WBQ2a35Aw_Lc-pe4G0f5UA_w5XgLkn6";
+      var response=await fetch(base+"/auth/v1/otp",{method:"POST",headers:{"apikey":key,"Content-Type":"application/json"},body:JSON.stringify({email:email,create_user:true,data:{},gotrue_meta_security:{},redirect_to:location.origin+location.pathname})});
+      var result=await response.json();
+      if(!response.ok)throw new Error(result.msg||result.message||result.error_description||"Помилка "+response.status);
+      if(el)el.textContent="Посилання надіслано. Перевір пошту та Спам.";
+    }catch(err){if(el){el.textContent="Не вдалося надіслати лист: "+err.message;el.classList.add("red");}}
+
   },true);
 })();
 </script>
-<script type="module" src="./src/monobank-client.js?v=180"></script>
+<script type="module" src="./src/monobank-client.js?v=181"></script>
 </body>
 </html>
