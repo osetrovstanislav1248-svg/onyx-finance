@@ -7,6 +7,7 @@ const API_KEY = "sb_publishable_WBQ2a35Aw_Lc-pe4G0f5UA_w5XgLkn6";
 const SESSION_KEY = "sb-xrsgvgyrepdkbdovvecx-auth-token";
 const VERIFIER_KEY = SESSION_KEY + "-code-verifier";
 const listeners = new Set();
+let exchangePromise = null;
 
 function base64url(bytes) {
   let binary = "";
@@ -57,17 +58,22 @@ async function exchangeCodeFromUrl() {
   const url = new URL(location.href);
   const code = url.searchParams.get("code");
   if (!code) return null;
-  const verifier = localStorage.getItem(VERIFIER_KEY);
-  if (!verifier) throw new Error("Не знайдено ключ підтвердження входу. Надішли нове посилання з цього браузера.");
-  const session = await request("/auth/v1/token?grant_type=pkce", { auth_code: code, code_verifier: verifier });
-  localStorage.removeItem(VERIFIER_KEY);
-  session.expires_at = session.expires_at || Math.floor(Date.now() / 1000) + Number(session.expires_in || 3600);
-  saveSession(session);
-  url.searchParams.delete("code");
-  url.searchParams.delete("type");
-  history.replaceState(history.state, "", url.pathname + url.search + url.hash);
-  notify("SIGNED_IN", session);
-  return session;
+  if (exchangePromise) return exchangePromise;
+  exchangePromise = (async () => {
+    const verifier = localStorage.getItem(VERIFIER_KEY);
+    if (!verifier) throw new Error("Не знайдено ключ підтвердження входу. Надішли нове посилання з цього браузера.");
+    const session = await request("/auth/v1/token?grant_type=pkce", { auth_code: code, code_verifier: verifier });
+    localStorage.removeItem(VERIFIER_KEY);
+    session.expires_at = session.expires_at || Math.floor(Date.now() / 1000) + Number(session.expires_in || 3600);
+    saveSession(session);
+    url.searchParams.delete("code");
+    url.searchParams.delete("type");
+    history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+    notify("SIGNED_IN", session);
+    return session;
+  })();
+  try { return await exchangePromise; }
+  finally { exchangePromise = null; }
 }
 async function currentSession() {
   let session = await exchangeCodeFromUrl() || readSession();
