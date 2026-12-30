@@ -1,18 +1,4 @@
-/* OSETR — authenticated Monobank read-only integration.
- * Bank API tokens are sent once over HTTPS and never written to browser storage.
- */
-let createClient;
-try {
-  ({createClient}=await import("https://esm.sh/@supabase/supabase-js@2.58.0"));
-} catch (firstError) {
-  try {
-    ({createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/+esm"));
-  } catch (secondError) {
-    // Let the inline form handler provide an explicit fallback rather than intercepting submissions.
-    const install=()=>{const el=document.getElementById("monoStatus");if(el){el.textContent="Модуль авторизації недоступний. Спробуй відкрити OSETR у Safari з інтернетом.";el.classList.add("red");}};
-    if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();
-  }
-}
+import { createClient } from "./supabase-auth-lite.js";
 
 if (createClient) {
 const SUPABASE_URL = "https://xrsgvgyrepdkbdovvecx.supabase.co";
