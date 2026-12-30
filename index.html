@@ -559,7 +559,7 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
   <h3>Крок 2 з 2 — підключення Monobank</h3>
   <form id="monoConnectForm">
    <label for="monoApiToken">Персональний API-токен Monobank</label>
-   <input id="monoApiToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="Встав токен Monobank" required>
+   <input id="monoApiToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="Встав токен Monobank" required><a href="https://api.monobank.ua/index.html#/tokens/personal" target="_blank" rel="noopener noreferrer">Отримати персональний токен на сайті Monobank ↗</a>
    <button type="submit" data-mono-action>Захищено підключити Monobank</button>
   </form>
   <p class="hint">Встав сюди персональний API-токен, отриманий в офіційному кабінеті Monobank. Токен передається захищеному серверу, зберігається зашифрованим і не залишається в браузері. Після надсилання поле очищується.</p>
@@ -2444,7 +2444,7 @@ window.OSETRMonobankBridge={
     try{
       var base="https://xrsgvgyrepdkbdovvecx.supabase.co";
       var key="sb_publishable_WBQ2a35Aw_Lc-pe4G0f5UA_w5XgLkn6";
-      var response=await fetch(base+"/auth/v1/otp",{method:"POST",headers:{"apikey":key,"Content-Type":"application/json"},body:JSON.stringify({email:email,create_user:true,data:{},gotrue_meta_security:{},redirect_to:location.origin+location.pathname})});
+      var response=await fetch(base+"/auth/v1/otp?redirect_to="+encodeURIComponent(location.origin+location.pathname),{method:"POST",headers:{"apikey":key,"Content-Type":"application/json"},body:JSON.stringify({email:email,create_user:true,data:{},gotrue_meta_security:{},redirect_to:location.origin+location.pathname})});
       var result=await response.json();
       if(!response.ok)throw new Error(result.msg||result.message||result.error_description||"Помилка "+response.status);
       if(el)el.textContent="Посилання надіслано. Перевір пошту та Спам.";
@@ -2453,6 +2453,6 @@ window.OSETRMonobankBridge={
   },true);
 })();
 </script>
-<script type="module" src="./src/monobank-client.js?v=181"></script>
+<script type="module" src="./src/monobank-client.js?v=182"></script>
 </body>
 </html>
