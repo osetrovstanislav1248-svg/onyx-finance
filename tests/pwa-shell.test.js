@@ -23,3 +23,9 @@ test('every precached application shell resource exists', () => {
     assert.ok(fs.existsSync(file), 'missing precached shell resource: ' + file);
   }
 });
+
+test('unknown same-origin requests are network-only and never cached', () => {
+  const source = fs.readFileSync('sw.js', 'utf8');
+  assert.match(source, /event\.respondWith\(fetch\(request\)\);/);
+  assert.doesNotMatch(source, /event\.respondWith\(networkFirst\(request\)\);/);
+});
