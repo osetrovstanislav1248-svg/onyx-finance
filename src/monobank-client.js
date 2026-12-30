@@ -8,11 +8,9 @@ try {
   try {
     ({createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/+esm"));
   } catch (secondError) {
-    const fail=event=>{event?.preventDefault();const el=document.getElementById("monoStatus");if(el){el.textContent=navigator.onLine?"Не завантажився модуль авторизації. Онови OSETR через Safari та повтори.":"Для першого входу потрібен інтернет.";el.classList.add("red");}};
-    const install=()=>{document.getElementById("monoAuthForm")?.addEventListener("submit",fail);document.getElementById("monoConnectForm")?.addEventListener("submit",fail);fail();};
+    // Let the inline form handler provide an explicit fallback rather than intercepting submissions.
+    const install=()=>{const el=document.getElementById("monoStatus");if(el){el.textContent="Модуль авторизації недоступний. Спробуй відкрити OSETR у Safari з інтернетом.";el.classList.add("red");}};
     if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();
-    // Keep the finance shell operational when both authorization CDNs are unavailable.
-    // The fallback above reports the failure without leaking an uncaught module error.
   }
 }
 
