@@ -855,7 +855,7 @@ function hydrateRuntimeFromSnapshot(snapshot){
  reconciliations=Array.isArray(restored.reconciliations)?restored.reconciliations:[];
  investmentTransactions=Array.isArray(restored.investmentTransactions)?restored.investmentTransactions:[];
 }
-async window.OSETRRestoreCloudData=async function(snapshot){
+window.OSETRRestoreCloudData=async function(snapshot){
  const validated=window.ONYXFinanceCore?window.ONYXFinanceCore.validateBackup(snapshot):snapshot;
  if(!validated||typeof validated!=='object')throw new Error('Дані з хмари не пройшли перевірку.');
  hydrateRuntimeFromSnapshot(validated);
@@ -866,7 +866,7 @@ async window.OSETRRestoreCloudData=async function(snapshot){
  setStorageStatus('ready','● CLOUD + OFFLINE · RESTORED');
  return true;
 };
-function initializeOfflineStorage(){
+async function initializeOfflineStorage(){
  if(!window.ONYXOfflineStore){setStorageStatus('fallback','● LOCAL ONLY');return false}
  setStorageStatus('pending','● CHECKING…');
  try{
