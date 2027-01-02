@@ -3,6 +3,7 @@ import { createClient } from "./supabase-auth-lite.js";
 const URL="https://xrsgvgyrepdkbdovvecx.supabase.co";
 const KEY="sb_publishable_WBQ2a35Aw_Lc-pe4G0f5UA_w5XgLkn6";
 const SESSION="sb-xrsgvgyrepdkbdovvecx-auth-token";
+// Never log email, access tokens, refresh tokens, passphrases, or encrypted payloads.
 const auth=createClient(URL,KEY);
 let cryptoKey=null, salt=null, serverVersion=0, timer=null, busy=false;
 const $=id=>document.getElementById(id);
