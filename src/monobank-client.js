@@ -184,7 +184,7 @@ async function sendMagicLink(event){
   try{
     const {error}=await supabase.auth.signInWithOtp({
       email,
-      options:{emailRedirectTo:window.location.origin+window.location.pathname}
+      options:{emailRedirectTo:window.location.origin+window.location.pathname+"?open=assets"}
     });
     if(error)throw error;
     status("Посилання для входу надіслано. Відкрий лист на цьому пристрої та перейди за посиланням.");
