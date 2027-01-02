@@ -30,6 +30,6 @@ test("cloud restore does not overwrite a newer local snapshot without approval",
 
 test("cloud restore protects goal-only and legacy local snapshots without a save timestamp",()=>{
  assert.match(source,/Object\.keys\(local\?\.goal\|\|\{\}\)\.length/);
- assert.match(source,/local\&\&\(!localSavedAt\|\|localSavedAt>remoteSavedAt\)/);
+ assert.match(source,/hasLocal\&\&\(!localSavedAt\|\|localSavedAt>remoteSavedAt\)/);
  assert.match(source,/accountsChanged/);
 });
