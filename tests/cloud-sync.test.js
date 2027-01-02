@@ -40,3 +40,11 @@ test("cloud backup exposes an explicit local sign-out action",()=>{
  assert.match(source,/auth\.auth\.signOut\(\)/);
  assert.match(source,/cryptoKey=null/);
 });
+
+test("PWA applies a restrictive same-origin Content Security Policy",()=>{
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ assert.match(html,/http-equiv="Content-Security-Policy"/);
+ assert.match(html,/connect-src[^"]*supabase\.co/);
+ assert.match(html,/object-src 'none'/);
+ assert.match(html,/base-uri 'self'/);
+});
