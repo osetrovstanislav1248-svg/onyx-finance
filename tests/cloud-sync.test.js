@@ -14,7 +14,7 @@ test("cloud sync uses authenticated REST calls and optimistic server versions",(
  assert.match(source,/Authorization:\"Bearer \"\+s\.access_token/);
  assert.match(source,/server_version=eq\./);
  assert.match(source,/server_version:serverVersion\+1/);
- assert.match(source,/RLS|не перезаписано/);
+ assert.match(source,/перезаписування зупинено/);
 });
 test("cloud restore validates encrypted envelope before decrypting",()=>{
  assert.match(source,/row\.algorithm!==\"AES-256-GCM\"/);
