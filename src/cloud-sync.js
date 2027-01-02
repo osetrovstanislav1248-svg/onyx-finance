@@ -12,7 +12,7 @@ const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const random=n=>crypto.getRandomValues(new Uint8Array(n));
 async function derive(pass,s){const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:s,iterations:310000,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
 async function encrypt(data){const nonce=random(12),plain=new TextEncoder().encode(JSON.stringify(data)),cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv:nonce},cryptoKey,plain);return {ciphertext:b64(cipher),nonce:b64(nonce)}}
-async function decrypt(row){const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(row.nonce)},cryptoKey,unb64(row.ciphertext));return JSON.parse(new TextDecoder().decode(plain))}
+async function decrypt(row){if(row.algorithm!=="AES-256-GCM"||row.kdf!=="PBKDF2-SHA-256")throw new Error("Формат хмарної копії не підтримується цією версією OSETR.");try{const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(row.nonce)},cryptoKey,unb64(row.ciphertext));return JSON.parse(new TextDecoder().decode(plain))}catch(e){if(e instanceof DOMException&&e.name==="OperationError")throw new Error("Фраза шифрування не підходить або хмарна копія пошкоджена.");throw e}}
 async function session(){const {data,error}=await auth.auth.getSession();if(error)throw error;if(!data.session)throw new Error("Спочатку увійди за посиланням із email.");return data.session}
 async function request(path,options={}){const s=await session();const r=await fetch(URL+"/rest/v1/"+path,{...options,headers:{"apikey":KEY,"Authorization":"Bearer "+s.access_token,"Content-Type":"application/json","Accept":"application/json",...(options.headers||{})},cache:"no-store",credentials:"omit"});const body=await r.text();if(!r.ok)throw new Error("Хмарне сховище: "+r.status+" "+body.slice(0,240));return body?JSON.parse(body):[]}
 async function getRemote(){const rows=await request("onyx_encrypted_snapshots?select=user_id,envelope_version,schema_version,key_version,algorithm,kdf,ciphertext,nonce,kdf_salt,client_revision,server_version,updated_at&limit=1");return rows[0]||null}
@@ -45,7 +45,7 @@ async function unlockAndSync(restoreOnly=false){
  finally{busy=false}
 }
 async function sendLink(){try{const email=$("cloudEmail")?.value.trim();if(!email)throw new Error("Вкажи email.");const {error}=await auth.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname+"?open=chat"}});if(error)throw error;status("Посилання надіслано. Відкрий лист на цьому пристрої, потім повернись сюди.");}catch(e){status(e.message,true)}}
-function schedule(data){if(!cryptoKey||!data)return;clearTimeout(timer);timer=setTimeout(async()=>{try{if(busy)return;busy=true;await push(data); }catch(e){status(e.message,true)}finally{busy=false}},1800)}
+function schedule(data){if(!cryptoKey||!data)return;clearTimeout(timer);timer=setTimeout(async()=>{if(busy){schedule(data);return}try{busy=true;await push(data)}catch(e){status(e.message,true)}finally{busy=false}},1800)}
 $("cloudSendLink")?.addEventListener("click",sendLink);
 $("cloudEnable")?.addEventListener("click",()=>unlockAndSync(false));
 $("cloudRestore")?.addEventListener("click",()=>unlockAndSync(true));
