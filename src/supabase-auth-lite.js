@@ -94,7 +94,7 @@ function createClient() {
         const challenge = await challengeFor(verifier);
         localStorage.setItem(VERIFIER_KEY, verifier);
         try {
-          await request("/auth/v1/otp?redirect_to=" + encodeURIComponent(options.emailRedirectTo || location.href), {
+          await request("/auth/v1/otp?redirect_to=" + encodeURIComponent(options.emailRedirectTo || (location.origin + location.pathname + "?open=assets")), {
             email,
             create_user: true,
             code_challenge: challenge,
