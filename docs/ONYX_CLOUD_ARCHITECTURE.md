@@ -2,7 +2,7 @@
 
 ## Product decision
 
-ONYX remains **Offline First**. Local browser storage (localStorage compatibility layer + IndexedDB durable snapshot/outbox) is authoritative for everyday use. Cloud authentication and sync are not enabled by this foundation and no financial data is uploaded.
+ONYX remains **Offline First**. Local browser storage (localStorage compatibility layer + IndexedDB durable snapshot/outbox) is authoritative for everyday use. Cloud backup is now implemented as an optional encrypted snapshot. It is enabled by the user after email authentication and a separate encryption passphrase; it is not active until the user completes the first upload.
 
 ## Target architecture
 
@@ -34,7 +34,7 @@ Migration: supabase/migrations/20261227000100_onyx_cloud_foundation.sql.
 
 ## Client contract
 
-src/cloud-contract.js defines a provider boundary and validates the future encrypted envelope. It deliberately makes no network calls. Cloud status stays disabled; this is intentional until encryption, recovery, conflict resolution and backup tests pass.
+`src/cloud-sync.js` encrypts snapshots in the browser with PBKDF2-SHA-256 (310,000 iterations) and AES-256-GCM before sending them to the authenticated PostgREST endpoint. The server stores ciphertext only. A separate passphrase is required after reinstall; it is never stored or sent to Supabase. Optimistic server-version checks stop concurrent overwrites. A newer local snapshot is never replaced without an explicit user choice.
 
 ## Planned rollout
 
