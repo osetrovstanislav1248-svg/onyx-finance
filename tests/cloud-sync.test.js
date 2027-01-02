@@ -48,3 +48,10 @@ test("PWA applies a restrictive same-origin Content Security Policy",()=>{
  assert.match(html,/object-src 'none'/);
  assert.match(html,/base-uri 'self'/);
 });
+
+test("cloud sync retries failed uploads and resumes when connectivity returns",()=>{
+ assert.match(source,/retryDelay=3000/);
+ assert.match(source,/Math\.min\(60000,retryDelay\*2\)/);
+ assert.match(source,/addEventListener\("online"/);
+ assert.match(source,/schedule\(window\.OSETRCurrentData\?\.\(\)\)/);
+});
