@@ -33,8 +33,11 @@ async function unlockAndSync(restoreOnly=false){
    const remoteData=await decrypt(remote);
    if(restoreOnly){if(!confirm("Замінити поточні дані OSETR зашифрованою копією з хмари? Перед відновленням експортуй локальну копію, якщо вона потрібна."))return;await window.OSETRRestoreCloudData(remoteData);status("Дані відновлено з хмари.");return}
    const local=window.OSETRCurrentData?.(),localSavedAt=Number(localStorage.getItem("fincontrol_v1_saved_at"))||0,remoteSavedAt=Date.parse(remote.updated_at)||0;
-   const hasLocal=!!(local&&((local.ops||[]).length||(local.accounts||[]).length>2||(local.assets||[]).length||(local.debts||[]).length));
-   if(hasLocal&&localSavedAt>remoteSavedAt){if(!confirm("На цьому iPhone є зміни новіші за хмарну копію. Завантажити саме ці дані в хмару? Якщо натиснеш «Скасувати», локальні дані залишаться без змін; для заміни їх копією з хмари використай окрему кнопку відновлення.")){status("Синхронізацію скасовано. Локальні дані не змінено.");return}await push(local);return}
+   const defaultAccounts=[{id:"cash-default",name:"Готівка",type:"Готівка",opening:0},{id:"card-default",name:"Банківська картка",type:"Банківська картка",opening:0}];
+   const accounts=Array.isArray(local?.accounts)?local.accounts:[];
+   const accountsChanged=accounts.length!==2||defaultAccounts.some((base,i)=>{const item=accounts[i];return !item||item.id!==base.id||item.name!==base.name||item.type!==base.type||Number(item.opening||0)!==0});
+   const hasLocal=!!(local&&((local.ops||[]).length||accountsChanged||(local.assets||[]).length||Object.keys(local.goal||{}).length||(local.cryptoTransactions||[]).length||(local.plannedEvents||[]).length||(local.debts||[]).length||(local.reconciliations||[]).length||(local.investmentTransactions||[]).length||(local.portfolioSnapshots||[]).length));
+   if(hasLocal&&(!localSavedAt||localSavedAt>remoteSavedAt)){const reason=!localSavedAt?"На цьому iPhone є дані, але немає часу їх останнього збереження.":"На цьому iPhone є зміни новіші за хмарну копію.";if(!confirm(reason+" Завантажити саме ці дані в хмару? Якщо натиснеш «Скасувати», локальні дані залишаться без змін; для заміни їх копією з хмари використай окрему кнопку відновлення.")){status("Синхронізацію скасовано. Локальні дані не змінено.");return}await push(local);return}
    await window.OSETRRestoreCloudData(remoteData);status("Дані відновлено з хмари.");
   }else{
    if(restoreOnly)throw new Error("Хмарної копії ще немає.");
