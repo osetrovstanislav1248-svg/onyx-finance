@@ -1944,6 +1944,7 @@ function editBudget(id){const b=budgetItems().find(x=>x.id===id);if(!b)return;ed
 function cancelBudgetEdit(){resetBudgetForm();$('budgetFormStatus').textContent='Редагування скасовано.'}
 async function deleteBudget(id){const b=budgetItems().find(x=>x.id===id);if(!b||!confirm('Видалити бюджет «'+b.category+'» за '+budgetMonthName(b.month)+'? Операції не зміняться.'))return;const old=settings.budgets;settings.budgets=budgetItems().filter(x=>x.id!==id);if(!await persistVerifiedSnapshot('settings.budgets',settings.budgets[0]?.id||'__none__')){settings.budgets=old;alert('Не вдалося підтвердити видалення бюджету. Дані відновлено.');return}renderBudgets()}
 function currentData(){return {schemaVersion,settings,ops,assets,goal,accounts,cryptoTransactions,cryptoQuotes,portfolioSnapshots,plannedEvents,debts,reconciliations,investmentTransactions}}
+window.OSETRCurrentData=()=>currentData();
 function downloadJson(payload,filename){const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 function runDataIntegrityCheck(trigger='ручна перевірка'){
  const box=$('integrityReport'),api=window.ONYXDataIntegrity;
