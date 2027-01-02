@@ -21,3 +21,9 @@ test("cloud restore validates encrypted envelope before decrypting",()=>{
  assert.match(source,/row\.kdf!==\"PBKDF2-SHA-256\"/);
  assert.match(source,/OSETRRestoreCloudData/);
 });
+
+test("cloud restore does not overwrite a newer local snapshot without approval",()=>{
+ assert.match(source,/localSavedAt>remoteSavedAt/);
+ assert.match(source,/Завантажити саме ці дані в хмару/);
+ assert.match(source,/Локальні дані не змінено/);
+});
