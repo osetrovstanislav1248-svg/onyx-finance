@@ -1,5 +1,5 @@
 /* OSETR Finance — installable, local-first offline application shell. */
-const CACHE_NAME = 'osetr-app-v189';
+const CACHE_NAME = 'osetr-app-v190';
 const BASE_PATH = new URL('./', self.location).pathname;
 const APP_SHELL = [
   BASE_PATH,
@@ -8,6 +8,7 @@ const APP_SHELL = [
   BASE_PATH + 'manifest.webmanifest',
   BASE_PATH + 'icon.svg',
   BASE_PATH + 'src/offline-store.js',
+  BASE_PATH + 'src/cloud-sync.js',
   BASE_PATH + 'src/backup.js',
   BASE_PATH + 'src/goals.js',
   BASE_PATH + 'src/finance-core.js',
