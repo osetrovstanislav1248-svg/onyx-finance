@@ -723,7 +723,7 @@ html.onyx-editing input,html.onyx-editing select,html.onyx-editing textarea{scro
 </form></section>
 <section><div class="line"><h3>Збережені бажання</h3><span class="pill" id="wishlistSubtitle">Мої плани</span></div><div id="wishlistCards"></div></section>
 </div>
-<div id="chat" class="hidden"><section class="interface-mode-card"><div class="eyebrow">OSETR EXPERIENCE</div><h3>Режим інтерфейсу</h3><label for="interfaceMode">Рівень функціональності</label><select id="interfaceMode" onchange="setInterfaceMode(this.value)"><option value="basic">Базовий</option><option value="advanced">Розширений</option><option value="pro">Професійний · PRO</option></select><p class="mode-description" id="interfaceModeDescription">Основні фінансові інструменти без зайвої складності. Дані та розрахунки залишаються повними.</p><p class="hint">Режим можна змінити будь-коли. Перемикання не видаляє, не переносить і не змінює твої фінансові дані.</p><p id="interfaceModeStatus" class="hint" role="status"></p></section><section><div class="eyebrow">TOOLS & SETTINGS</div><h2>Інструменти та налаштування</h2><p class="hint">Допоміжні можливості, які не повинні перевантажувати основні фінансові розділи.</p><button type="button" class="asset-category" onclick="openSettingsFromMore()"><span class="asset-category-icon">⚙</span><span class="asset-category-copy"><strong>Налаштування та дані</strong><small>Валюти, курси, резервні копії та перевірка цілісності</small></span><span class="asset-category-arrow">↗</span></button></section><section><h3>Фінансовий помічник</h3><small>Локальні команди для швидкого внесення операцій.</small><div class="chat" id="messages"></div><form class="flex" onsubmit="event.preventDefault();talk(msg.value);msg.value=''"><input id="msg" placeholder="-450 продукти" required><button>➤</button></form></section></div>
+<div id="chat" class="hidden"><section id="cloudBackupCard"><div class="eyebrow">OSETR CLOUD · ENCRYPTED BACKUP</div><h3>Захист даних від видалення застосунку</h3><p class="hint">Увійди через email і задай окрему фразу шифрування. Фінансові дані шифруються на iPhone перед відправленням; сервер зберігає лише зашифровану копію. Після перевстановлення увійди з тією самою поштою та фразою, щоб відновити дані.</p><label for="cloudEmail">Email для облікового запису OSETR</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="name@example.com"><button type="button" class="secondary" id="cloudSendLink">Надіслати посилання для входу</button><label for="cloudPassphrase">Фраза шифрування (не менше 12 символів)</label><input id="cloudPassphrase" type="password" autocomplete="new-password" minlength="12" placeholder="Створи власну довгу фразу"><p class="hint">Не використовуй пароль від банку. OSETR не надсилає цю фразу на сервер і не може відновити її за тебе. Збережи її в менеджері паролів.</p><div class="grid"><button type="button" id="cloudEnable">Увімкнути / розблокувати копію</button><button type="button" class="secondary" id="cloudRestore">Відновити з хмари</button></div><p id="cloudStatus" class="hint" role="status">Хмарна копія ще не налаштована.</p></section><section class="interface-mode-card"><div class="eyebrow">OSETR EXPERIENCE</div><h3>Режим інтерфейсу</h3><label for="interfaceMode">Рівень функціональності</label><select id="interfaceMode" onchange="setInterfaceMode(this.value)"><option value="basic">Базовий</option><option value="advanced">Розширений</option><option value="pro">Професійний · PRO</option></select><p class="mode-description" id="interfaceModeDescription">Основні фінансові інструменти без зайвої складності. Дані та розрахунки залишаються повними.</p><p class="hint">Режим можна змінити будь-коли. Перемикання не видаляє, не переносить і не змінює твої фінансові дані.</p><p id="interfaceModeStatus" class="hint" role="status"></p></section><section><div class="eyebrow">TOOLS & SETTINGS</div><h2>Інструменти та налаштування</h2><p class="hint">Допоміжні можливості, які не повинні перевантажувати основні фінансові розділи.</p><button type="button" class="asset-category" onclick="openSettingsFromMore()"><span class="asset-category-icon">⚙</span><span class="asset-category-copy"><strong>Налаштування та дані</strong><small>Валюти, курси, резервні копії та перевірка цілісності</small></span><span class="asset-category-arrow">↗</span></button></section><section><h3>Фінансовий помічник</h3><small>Локальні команди для швидкого внесення операцій.</small><div class="chat" id="messages"></div><form class="flex" onsubmit="event.preventDefault();talk(msg.value);msg.value=''"><input id="msg" placeholder="-450 продукти" required><button>➤</button></form></section></div>
 <div id="simulator" class="hidden" data-mode-min="advanced">
 <section class="sim-hero"><div class="eyebrow">OSETR WHAT-IF · FINANCIAL SIMULATOR</div><h2>Фінансовий симулятор</h2><p class="hint">Перевіряй різні сценарії доходів, витрат і заощаджень. Усі зміни тут — лише модель: фактичні рахунки, операції та цілі не змінюються.</p><div class="grid"><div class="stat"><small>КАПІТАЛ ЧЕРЕЗ ОБРАНИЙ ПЕРІОД</small><strong id="simNominal">—</strong></div><div class="stat"><small>У СЬОГОДНІШНІХ ЦІНАХ</small><strong id="simReal">—</strong></div><div class="stat"><small>ВІЛЬНИЙ ПОТІК / МІС.</small><strong id="simNet">—</strong></div><div class="stat"><small>ЕФЕКТ ДОХІДНОСТІ</small><strong id="simEffect">—</strong></div></div></section>
 <section><div class="eyebrow">MODEL INPUTS</div><h3>Зміни припущення</h3><p class="hint" id="simSourceNote">Автоматичні значення підтягуються з рахунків та історії за три останні повні місяці. Їх можна змінити лише для цієї моделі.</p>
@@ -800,6 +800,7 @@ function save(){
   localStorage.setItem(KEY,JSON.stringify(snapshot));
   localStorage.setItem(KEY+'_saved_at',String(savedAt));
   setStorageStatus('local','● LOCAL · OK');
+  window.OSETRCloudSync?.schedule(snapshot);
   if(window.ONYXOfflineStore){
    window.ONYXOfflineStore.persist(snapshot,{savedAt}).then(async()=>{
     const pending=await window.ONYXOfflineStore.listPending();
@@ -828,7 +829,7 @@ async function persistVerifiedSnapshot(collectionPath,recordId){
  const snapshot=currentData(),savedAt=Date.now(),readCollection=payload=>collectionPath.split('.').reduce((value,key)=>value&&value[key],payload),verify=items=>Array.isArray(items)&&(recordId==='__none__'?items.length===0:Array.isArray(recordId)?recordId.length>0&&recordId.every(id=>items.some(x=>String(x.id)===String(id))):items.some(x=>String(x.id)===String(recordId)));
  let localVerified=false;
  try{localStorage.setItem(KEY,JSON.stringify(snapshot));localStorage.setItem(KEY+'_saved_at',String(savedAt));const items=readCollection(JSON.parse(localStorage.getItem(KEY)||'null'));localVerified=verify(items)}catch(error){localVerified=false}
- if(localVerified){setStorageStatus('local','● LOCAL · OK');if(window.ONYXOfflineStore){window.ONYXOfflineStore.persist(snapshot,{savedAt}).then(async()=>{const pending=await window.ONYXOfflineStore.listPending();setStorageStatus('ready','● OFFLINE · '+pending.length+' У ЧЕРЗІ')}).catch(error=>{console.warn('OSETR IndexedDB mirror:',error);setStorageStatus('fallback','● LOCAL ONLY')})}return true}
+ if(localVerified){setStorageStatus('local','● LOCAL · OK');window.OSETRCloudSync?.schedule(snapshot);if(window.ONYXOfflineStore){window.ONYXOfflineStore.persist(snapshot,{savedAt}).then(async()=>{const pending=await window.ONYXOfflineStore.listPending();setStorageStatus('ready','● OFFLINE · '+pending.length+' У ЧЕРЗІ')}).catch(error=>{console.warn('OSETR IndexedDB mirror:',error);setStorageStatus('fallback','● LOCAL ONLY')})}return true}
  if(window.ONYXOfflineStore){try{const written=await window.ONYXOfflineStore.persist(snapshot,{savedAt}),latest=await window.ONYXOfflineStore.readLatest(),items=latest&&readCollection(latest.payload);if(!!written&&!!latest&&verify(items)){setStorageStatus('ready','● IDB · VERIFIED');return true}}catch(error){console.error('OSETR verified persistence failed:',error)}}
  setStorageStatus('error','● SAVE ERROR');return false
 }
@@ -854,7 +855,18 @@ function hydrateRuntimeFromSnapshot(snapshot){
  reconciliations=Array.isArray(restored.reconciliations)?restored.reconciliations:[];
  investmentTransactions=Array.isArray(restored.investmentTransactions)?restored.investmentTransactions:[];
 }
-async function initializeOfflineStorage(){
+async window.OSETRRestoreCloudData=async function(snapshot){
+ const validated=window.ONYXFinanceCore?window.ONYXFinanceCore.validateBackup(snapshot):snapshot;
+ if(!validated||typeof validated!=='object')throw new Error('Дані з хмари не пройшли перевірку.');
+ hydrateRuntimeFromSnapshot(validated);
+ const savedAt=Date.now();
+ localStorage.setItem(KEY,JSON.stringify(currentData()));localStorage.setItem(KEY+'_saved_at',String(savedAt));
+ if(window.ONYXOfflineStore)await window.ONYXOfflineStore.persist(currentData(),{savedAt});
+ render();renderHistory();refreshAccountSelects();applyInterfaceMode();
+ setStorageStatus('ready','● CLOUD + OFFLINE · RESTORED');
+ return true;
+};
+function initializeOfflineStorage(){
  if(!window.ONYXOfflineStore){setStorageStatus('fallback','● LOCAL ONLY');return false}
  setStorageStatus('pending','● CHECKING…');
  try{
@@ -2456,5 +2468,6 @@ window.OSETRMonobankBridge={
 })();
 </script>
 <script type="module" src="./src/monobank-client.js?v=188"></script>
+<script type="module" src="./src/cloud-sync.js?v=1"></script>
 </body>
 </html>
