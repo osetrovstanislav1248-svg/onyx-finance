@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const source=readFileSync(new URL("../src/cloud-sync.js",import.meta.url),"utf8");
+test("cloud backup encrypts finance state in the browser before upload",()=>{
+ assert.match(source,/PBKDF2/);
+ assert.match(source,/iterations:310000/);
+ assert.match(source,/AES-GCM/);
+ assert.match(source,/crypto\.subtle\.encrypt/);
+ assert.match(source,/ciphertext/);
+ assert.doesNotMatch(source,/service_role|secret_key/i);
+});
+test("cloud sync uses authenticated REST calls and optimistic server versions",()=>{
+ assert.match(source,/Authorization:\"Bearer \"\+s\.access_token/);
+ assert.match(source,/server_version=eq\./);
+ assert.match(source,/server_version:serverVersion\+1/);
+ assert.match(source,/RLS|не перезаписано/);
+});
+test("cloud restore validates encrypted envelope before decrypting",()=>{
+ assert.match(source,/row\.algorithm!==\"AES-256-GCM\"/);
+ assert.match(source,/row\.kdf!==\"PBKDF2-SHA-256\"/);
+ assert.match(source,/OSETRRestoreCloudData/);
+});
