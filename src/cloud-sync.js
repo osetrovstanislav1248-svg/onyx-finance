@@ -7,7 +7,7 @@ const auth=createClient(URL,KEY);
 let cryptoKey=null, salt=null, serverVersion=0, timer=null, busy=false;
 const $=id=>document.getElementById(id);
 const status=(s,error=false)=>{const el=$("cloudStatus");if(el){el.textContent=s;el.classList.toggle("red",!!error)}};
-const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const b64=b=>{const bytes=new Uint8Array(b);let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const random=n=>crypto.getRandomValues(new Uint8Array(n));
 async function derive(pass,s){const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:s,iterations:310000,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
@@ -32,8 +32,9 @@ async function unlockAndSync(restoreOnly=false){
    salt=unb64(remote.kdf_salt);cryptoKey=await derive(pass,salt);serverVersion=Number(remote.server_version)||1;
    const remoteData=await decrypt(remote);
    if(restoreOnly){if(!confirm("Замінити поточні дані OSETR зашифрованою копією з хмари? Перед відновленням експортуй локальну копію, якщо вона потрібна."))return;await window.OSETRRestoreCloudData(remoteData);status("Дані відновлено з хмари.");return}
-   const local=window.OSETRCurrentData?.();
-   if(local&&((local.ops||[]).length||(local.accounts||[]).length>2||(local.assets||[]).length)){if(!confirm("У хмарі вже є резервна копія. Натисни OK, щоб відновити її на цей пристрій. Щоб не перезаписати хмарну копію локальними даними, завантаження з цього пристрою скасовано."))return;await window.OSETRRestoreCloudData(remoteData);status("Дані відновлено з хмари.");return}
+   const local=window.OSETRCurrentData?.(),localSavedAt=Number(localStorage.getItem("fincontrol_v1_saved_at"))||0,remoteSavedAt=Date.parse(remote.updated_at)||0;
+   const hasLocal=!!(local&&((local.ops||[]).length||(local.accounts||[]).length>2||(local.assets||[]).length||(local.debts||[]).length));
+   if(hasLocal&&localSavedAt>remoteSavedAt){if(!confirm("На цьому iPhone є зміни новіші за хмарну копію. Завантажити саме ці дані в хмару? Якщо натиснеш «Скасувати», локальні дані залишаться без змін; для заміни їх копією з хмари використай окрему кнопку відновлення.")){status("Синхронізацію скасовано. Локальні дані не змінено.");return}await push(local);return}
    await window.OSETRRestoreCloudData(remoteData);status("Дані відновлено з хмари.");
   }else{
    if(restoreOnly)throw new Error("Хмарної копії ще немає.");
