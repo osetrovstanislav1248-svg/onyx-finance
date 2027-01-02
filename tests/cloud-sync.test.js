@@ -33,3 +33,10 @@ test("cloud restore protects goal-only and legacy local snapshots without a save
  assert.ok(source.includes("hasLocal&&(!localSavedAt||localSavedAt>remoteSavedAt)"));
  assert.ok(source.includes("accountsChanged"));
 });
+
+test("cloud backup exposes an explicit local sign-out action",()=>{
+ const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ assert.match(html,/id="cloudSignOut"/);
+ assert.match(source,/auth\.auth\.signOut\(\)/);
+ assert.match(source,/cryptoKey=null/);
+});
