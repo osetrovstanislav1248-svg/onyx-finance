@@ -11,7 +11,7 @@ test("cloud backup encrypts finance state in the browser before upload",()=>{
  assert.doesNotMatch(source,/service_role|secret_key/i);
 });
 test("cloud sync uses authenticated REST calls and optimistic server versions",()=>{
- assert.match(source,/Authorization:\"Bearer \"\+s\.access_token/);
+ assert.ok(source.includes('"Authorization":"Bearer "+s.access_token'));
  assert.match(source,/server_version=eq\./);
  assert.match(source,/server_version:serverVersion\+1/);
  assert.match(source,/перезаписування зупинено/);
