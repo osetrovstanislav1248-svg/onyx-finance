@@ -75,6 +75,16 @@
     scheduleAfterKeyboardSettles(320);
   }, true);
 
+  // A manual touch/drag after focusing a field means the user is taking
+  // control of the page position. Cancel delayed keyboard corrections so they
+  // cannot pull the document back to the previously focused input.
+  doc.addEventListener('touchstart', event => {
+    if (!active || !event.touches || event.touches.length !== 1) return;
+    if (editable(event.target)) return;
+    focusVersion++;
+    cancelPending();
+  }, { passive: true, capture: true });
+
   doc.addEventListener('focusout', () => {
     window.setTimeout(() => {
       const next = editable(doc.activeElement) ? doc.activeElement : null;
