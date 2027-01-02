@@ -7,6 +7,14 @@ const edge = fs.readFileSync('supabase/functions/monobank-connection/index.ts', 
 const shared = fs.readFileSync('supabase/functions/_shared/monobank.ts', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 
+test('Email magic-link returns to the Monobank connection screen after PKCE confirmation', () => {
+  const auth = fs.readFileSync('src/supabase-auth-lite.js', 'utf8');
+  assert.match(client, /emailRedirectTo:window\.location\.origin\+window\.location\.pathname\+"\?open=assets"/);
+  assert.match(auth, /options\.emailRedirectTo \|\| \(location\.origin \+ location\.pathname \+ "\?open=assets"\)/);
+  assert.match(html, /new URLSearchParams\(location\.search\)\.get\('open'\)==='assets'\?'assets':'home'/);
+  assert.match(auth, /url\.searchParams\.delete\("code"\)/);
+});
+
 test('Monobank API token is sent only to the authenticated backend and cleared from the form', () => {
   assert.match(client, /callFunction\("connect",\s*\{token\}\)/);
   assert.match(client, /if\(input\)input\.value=""/);
