@@ -143,3 +143,10 @@ test('Monobank review cursor advances only across contiguous ranges', () => {
   assert.equal(review(100,150),'300');
   assert.equal(review(0,900),'300');
 });
+
+test("Monobank dynamic transaction HTML escapes bank-provided text",()=>{
+ assert.match(client,/const esc = value => String\(value \?\? ""\)\.replace/);
+ assert.match(client,/esc\(tx\.description\)/);
+ assert.match(client,/esc\(tx\.counterpartyName\)/);
+ assert.match(client,/esc\(money\(/);
+});
