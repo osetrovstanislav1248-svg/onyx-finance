@@ -53,6 +53,7 @@ function schedule(data){if(!cryptoKey||!data)return;clearTimeout(timer);timer=se
 $("cloudSendLink")?.addEventListener("click",sendLink);
 $("cloudEnable")?.addEventListener("click",()=>unlockAndSync(false));
 $("cloudRestore")?.addEventListener("click",()=>unlockAndSync(true));
+$("cloudSignOut")?.addEventListener("click",async()=>{try{await auth.auth.signOut();cryptoKey=null;salt=null;serverVersion=0;clearTimeout(timer);if($("cloudPassphrase"))$("cloudPassphrase").value="";status("Вихід виконано. Зашифрована копія в хмарі не видалена.");}catch(e){status(e.message||"Не вдалося вийти.",true)}});
 const {data,error}=await auth.auth.getSession().catch(e=>({data:{session:null},error:e}));
 if(error)status(error.message,true);
 else if(data?.session)status("Вхід виконано · введи фразу шифрування та увімкни захищену копію.");
