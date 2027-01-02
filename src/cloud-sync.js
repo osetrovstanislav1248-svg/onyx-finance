@@ -5,7 +5,7 @@ const KEY="sb_publishable_WBQ2a35Aw_Lc-pe4G0f5UA_w5XgLkn6";
 const SESSION="sb-xrsgvgyrepdkbdovvecx-auth-token";
 // Never log email, access tokens, refresh tokens, passphrases, or encrypted payloads.
 const auth=createClient(URL,KEY);
-let cryptoKey=null, salt=null, serverVersion=0, timer=null, busy=false;
+let cryptoKey=null, salt=null, serverVersion=0, timer=null, busy=false, retryDelay=3000;
 const $=id=>document.getElementById(id);
 const status=(s,error=false)=>{const el=$("cloudStatus");if(el){el.textContent=s;el.classList.toggle("red",!!error)}};
 const b64=b=>{const bytes=new Uint8Array(b);let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)};
@@ -22,7 +22,7 @@ async function push(data,initial=false){const s=await session(),payload=await en
  if(serverVersion===0){rows=await request("onyx_encrypted_snapshots",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(row)});}
  else{rows=await request("onyx_encrypted_snapshots?user_id=eq."+encodeURIComponent(s.user.id)+"&server_version=eq."+serverVersion,{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(row)});}
  if(!rows.length)throw new Error("Хмарна копія змінилася на іншому пристрої. Автоматичне перезаписування зупинено — спочатку віднови актуальну копію.");
- serverVersion=Number(rows[0].server_version);status("Захищену копію оновлено · "+new Date(rows[0].updated_at).toLocaleString("uk-UA"));
+ serverVersion=Number(rows[0].server_version);retryDelay=3000;status("Захищену копію оновлено · "+new Date(rows[0].updated_at).toLocaleString("uk-UA"));
 }
 async function unlockAndSync(restoreOnly=false){
  if(busy)return;busy=true;
@@ -50,7 +50,8 @@ async function unlockAndSync(restoreOnly=false){
  finally{busy=false}
 }
 async function sendLink(){try{const email=$("cloudEmail")?.value.trim();if(!email)throw new Error("Вкажи email.");const {error}=await auth.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname+"?open=chat"}});if(error)throw error;status("Посилання надіслано. Відкрий лист на цьому пристрої, потім повернись сюди.");}catch(e){status(e.message,true)}}
-function schedule(data){if(!cryptoKey||!data)return;clearTimeout(timer);timer=setTimeout(async()=>{if(busy){schedule(data);return}try{busy=true;await push(data)}catch(e){status(e.message,true)}finally{busy=false}},1800)}
+function schedule(data,delay=1800){if(!cryptoKey||!data)return;clearTimeout(timer);timer=setTimeout(async()=>{if(busy){schedule(data);return}try{busy=true;await push(data)}catch(e){status(e.message,true);if(navigator.onLine){const next=retryDelay;retryDelay=Math.min(60000,retryDelay*2);schedule(window.OSETRCurrentData?.()||data,next)}}finally{busy=false}},delay)}
+window.addEventListener("online",()=>{if(cryptoKey){retryDelay=3000;schedule(window.OSETRCurrentData?.())}});
 $("cloudSendLink")?.addEventListener("click",sendLink);
 $("cloudEnable")?.addEventListener("click",()=>unlockAndSync(false));
 $("cloudRestore")?.addEventListener("click",()=>unlockAndSync(true));
